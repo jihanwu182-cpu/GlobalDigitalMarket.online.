@@ -79,6 +79,12 @@ router.post(
   walletController.withdrawFunds
 );
 
+router.get(
+  '/withdrawal-methods',
+  walletController.getActiveWithdrawalMethods
+);
+
+
 // ============================================================
 // TRANSACTION HISTORY
 // ============================================================
