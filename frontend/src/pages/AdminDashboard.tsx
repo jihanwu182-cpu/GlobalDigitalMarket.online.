@@ -243,6 +243,7 @@ interface UserSignal {
 
 interface PaymentMethod {
   id: number;
+  purpose?: 'DEPOSIT' | 'WITHDRAWAL';
   name: string;
   type: string;
   currency: string;
@@ -888,6 +889,7 @@ const [rejectKycDialogOpen, setRejectKycDialogOpen] =
 
   const emptyPaymentMethod = {
     name: '',
+    purpose: 'DEPOSIT' as 'DEPOSIT' | 'WITHDRAWAL',
     type: 'BANK',
     currency: 'USD',
     details: '',
@@ -2776,6 +2778,8 @@ const rejectKyc = async () => {
       setPaymentForm({
         name:
           method.name || '',
+        purpose:
+          method.purpose || 'DEPOSIT',
         type:
           method.type || 'BANK',
         currency:
@@ -2826,6 +2830,8 @@ const rejectKyc = async () => {
         const payload = {
           name:
             paymentForm.name.trim(),
+          purpose:
+            paymentForm.purpose,
           type:
             paymentForm.type
               .trim()
@@ -4884,6 +4890,13 @@ const rejectKyc = async () => {
                           )}
                         />
                       </Stack>
+
+                      <Typography>
+                        Purpose:{' '}
+                        <strong>
+                          {method.purpose || 'DEPOSIT'}
+                        </strong>
+                      </Typography>
 
                       <Typography>
                         Type:{' '}
@@ -7512,6 +7525,29 @@ case 'investment-plans':
                   })
                 }
               />
+            </Grid>
+
+            <Grid
+              item
+              xs={12}
+              sm={6}
+            >
+              <FormControl fullWidth>
+                <InputLabel>Purpose</InputLabel>
+                <Select
+                  label="Purpose"
+                  value={paymentForm.purpose}
+                  onChange={(event) =>
+                    setPaymentForm({
+                      ...paymentForm,
+                      purpose: event.target.value as 'DEPOSIT' | 'WITHDRAWAL',
+                    })
+                  }
+                >
+                  <MenuItem value="DEPOSIT">DEPOSIT</MenuItem>
+                  <MenuItem value="WITHDRAWAL">WITHDRAWAL</MenuItem>
+                </Select>
+              </FormControl>
             </Grid>
 
             <Grid
