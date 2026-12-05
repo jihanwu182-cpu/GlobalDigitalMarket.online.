@@ -8,17 +8,25 @@ import {
   CardContent,
   CircularProgress,
   Container,
+  FormControl,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
+
 import {
   AccountBalanceWallet as WalletIcon,
   ArrowBack as ArrowBackIcon,
   Send as SendIcon,
+  ContentCopy as CopyIcon,
 } from '@mui/icons-material';
+
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/apiClient';
+
 const GREEN = '#00843D';
 const DARK_GREEN = '#006B32';
 const BACKGROUND = '#F6F8F3';
@@ -27,6 +35,19 @@ const BORDER = '#E9EDE5';
 interface BalanceData {
   availableBalance?: number | string;
   currency?: string;
+}
+
+interface PaymentMethod {
+  id: string;
+  name: string;
+  type?: string;
+  currency?: string;
+  details?: string;
+  accountName?: string;
+  accountNumber?: string;
+  bankName?: string;
+  walletAddress?: string;
+  instructions?: string;
 }
 
 const Withdrawal: React.FC = () => {
@@ -40,12 +61,24 @@ const Withdrawal: React.FC = () => {
   const [availableBalance, setAvailableBalance] = useState(0);
   const [currency, setCurrency] = useState('USD');
 
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  const [loadingMethods, setLoadingMethods] = useState(true);
+  const [methodsError, setMethodsError] = useState('');
+
   const [loadingBalance, setLoadingBalance] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [transactionReference, setTransactionReference] = useState('');
+
+  const selectedMethod = paymentMethods.find(
+    (item) => item.id === method
+  );
+
+  // ==========================================================
+  // LOAD BALANCE
+  // ==========================================================
 
   const loadBalance = async () => {
     try {
@@ -57,16 +90,55 @@ const Withdrawal: React.FC = () => {
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-          'Unable to load your available balance. Please try again.'
+        'Unable to load your available balance. Please try again.'
       );
     } finally {
       setLoadingBalance(false);
     }
   };
 
+  // ==========================================================
+  // LOAD ADMIN WITHDRAWAL METHODS
+  // ==========================================================
+
+  const loadPaymentMethods = async () => {
+    try {
+      setLoadingMethods(true);
+      setMethodsError('');
+
+      const response = await apiClient.get(
+        '/wallet/withdrawal-methods'
+      );
+
+      const methods = response.data?.paymentMethods;
+
+      if (!Array.isArray(methods)) {
+        throw new Error(
+          'Invalid withdrawal methods response.'
+        );
+      }
+
+      setPaymentMethods(methods);
+      setMethod(methods.length > 0 ? methods[0].id : '');
+    } catch (err: any) {
+      setMethodsError(
+        err.response?.data?.message ||
+        err.message ||
+        'Unable to load withdrawal methods.'
+      );
+    } finally {
+      setLoadingMethods(false);
+    }
+  };
+
   useEffect(() => {
     loadBalance();
+    loadPaymentMethods();
   }, []);
+
+  // ==========================================================
+  // FORMAT MONEY
+  // ==========================================================
 
   const formatMoney = (value: number) => {
     try {
@@ -80,7 +152,29 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  // ==========================================================
+  // COPY PAYMENT DETAILS
+  // ==========================================================
+
+  const copyDetails = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setSuccess('Payment details copied successfully.');
+      setError('');
+    } catch {
+      setError(
+        'Unable to copy automatically. Please select and copy the details.'
+      );
+    }
+  };
+
+  // ==========================================================
+  // SUBMIT WITHDRAWAL
+  // ==========================================================
+
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
     setError('');
@@ -89,61 +183,83 @@ const Withdrawal: React.FC = () => {
 
     const numericAmount = Number(amount);
 
-    if (!Number.isFinite(numericAmount) || numericAmount < 10) {
+    if (
+      !Number.isFinite(numericAmount) ||
+      numericAmount < 10
+    ) {
       setError('The minimum withdrawal amount is 10.');
       return;
     }
 
     if (numericAmount > availableBalance) {
-      setError('Your withdrawal amount exceeds your available balance.');
+      setError(
+        'Your withdrawal amount exceeds your available balance.'
+      );
       return;
     }
 
-    if (!method.trim()) {
-      setError('Please enter your withdrawal method.');
+    if (!selectedMethod) {
+      setError('Please select an available withdrawal method.');
       return;
     }
 
     if (!identityDocumentNumber.trim()) {
-      setError('Please enter your verified identity document number.');
+      setError(
+        'Please enter your verified identity document number.'
+      );
       return;
     }
 
-    if (withdrawalCode.trim().length < 4 || withdrawalCode.trim().length > 100) {
-      setError('Please enter a valid withdrawal authorization code.');
+    if (
+      withdrawalCode.trim().length < 4 ||
+      withdrawalCode.trim().length > 100
+    ) {
+      setError(
+        'Please enter a valid withdrawal authorization code.'
+      );
       return;
     }
 
     setSubmitting(true);
 
     try {
-      const response = await apiClient.post('/wallet/withdraw', {
-        amount: numericAmount,
-        method: method.trim(),
-        identityDocumentNumber: identityDocumentNumber.trim(),
-        withdrawalCode: withdrawalCode.trim(),
-      });
+      const response = await apiClient.post(
+        '/wallet/withdraw',
+        {
+          amount: numericAmount,
+          method: selectedMethod.name,
+          identityDocumentNumber:
+            identityDocumentNumber.trim(),
+          withdrawalCode: withdrawalCode.trim(),
+        }
+      );
 
       setSuccess(
         response.data?.message ||
-          'Your withdrawal request has been submitted successfully.'
+        'Your withdrawal request has been submitted successfully.'
       );
 
       setTransactionReference(
         response.data?.transaction?.transactionReference ||
-          response.data?.transaction?.reference ||
-          ''
+        response.data?.transaction?.reference ||
+        ''
       );
 
       setAmount('');
       setWithdrawalCode('');
 
-      // Refresh the balance after the backend reserves the withdrawal amount.
       try {
-        const balanceResponse = await apiClient.get('/wallet/balance');
-        const balanceData: BalanceData = balanceResponse.data || {};
+        const balanceResponse = await apiClient.get(
+          '/wallet/balance'
+        );
 
-        setAvailableBalance(Number(balanceData.availableBalance) || 0);
+        const balanceData: BalanceData =
+          balanceResponse.data || {};
+
+        setAvailableBalance(
+          Number(balanceData.availableBalance) || 0
+        );
+
         setCurrency(balanceData.currency || currency);
       } catch {
         // The withdrawal was already submitted successfully.
@@ -151,11 +267,69 @@ const Withdrawal: React.FC = () => {
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-          'Withdrawal could not be submitted. Please check your details and try again.'
+        'Withdrawal could not be submitted. Please try again.'
       );
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // ==========================================================
+  // PAYMENT DETAIL ROW
+  // ==========================================================
+
+  const DetailRow = ({
+    label,
+    value,
+  }: {
+    label: string;
+    value?: string;
+  }) => {
+    if (!value) return null;
+
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          py: 1.2,
+          borderBottom: `1px solid ${BORDER}`,
+        }}
+      >
+        <Box flex={1} minWidth={0}>
+          <Typography
+            fontSize={11}
+            color="text.secondary"
+            fontWeight={700}
+          >
+            {label}
+          </Typography>
+
+          <Typography
+            fontSize={14}
+            fontWeight={700}
+            sx={{ wordBreak: 'break-word' }}
+          >
+            {value}
+          </Typography>
+        </Box>
+
+        <Button
+          size="small"
+          onClick={() => copyDetails(value)}
+          startIcon={<CopyIcon />}
+          sx={{
+            color: GREEN,
+            textTransform: 'none',
+            fontWeight: 700,
+          }}
+        >
+          Copy
+        </Button>
+      </Box>
+    );
   };
 
   return (
@@ -239,11 +413,17 @@ const Withdrawal: React.FC = () => {
                   </Typography>
 
                   {loadingBalance ? (
-                    <CircularProgress size={22} sx={{ color: GREEN }} />
+                    <CircularProgress
+                      size={22}
+                      sx={{ color: GREEN }}
+                    />
                   ) : (
                     <Typography
                       variant="h5"
-                      sx={{ color: DARK_GREEN, fontWeight: 800 }}
+                      sx={{
+                        color: DARK_GREEN,
+                        fontWeight: 800,
+                      }}
                     >
                       {formatMoney(availableBalance)}
                     </Typography>
@@ -259,11 +439,17 @@ const Withdrawal: React.FC = () => {
             amount will be reserved while the request is reviewed.
           </Alert>
 
-          {error && <Alert severity="error">{error}</Alert>}
+          {error && (
+            <Alert severity="error">
+              {error}
+            </Alert>
+          )}
 
           {success && (
             <Alert severity="success">
-              <Typography fontWeight={700}>{success}</Typography>
+              <Typography fontWeight={700}>
+                {success}
+              </Typography>
 
               {transactionReference && (
                 <Typography variant="body2" sx={{ mt: 1 }}>
@@ -286,7 +472,10 @@ const Withdrawal: React.FC = () => {
                 <Stack spacing={2.5}>
                   <Typography
                     variant="h6"
-                    sx={{ fontWeight: 800, color: '#172018' }}
+                    sx={{
+                      fontWeight: 800,
+                      color: '#172018',
+                    }}
                   >
                     Withdrawal Details
                   </Typography>
@@ -306,14 +495,171 @@ const Withdrawal: React.FC = () => {
                     required
                   />
 
-                  <TextField
-                    fullWidth
-                    label="Withdrawal Method"
-                    placeholder="e.g. Bank Transfer"
-                    value={method}
-                    onChange={(e) => setMethod(e.target.value)}
-                    required
-                  />
+                  <FormControl>
+                    <Typography
+                      fontWeight={800}
+                      fontSize={14}
+                      mb={1}
+                    >
+                      Select Withdrawal Method
+                    </Typography>
+
+                    {loadingMethods ? (
+                      <Stack
+                        direction="row"
+                        spacing={1.5}
+                        alignItems="center"
+                        py={2}
+                      >
+                        <CircularProgress
+                          size={21}
+                          sx={{ color: GREEN }}
+                        />
+                        <Typography
+                          fontSize={13}
+                          color="text.secondary"
+                        >
+                          Loading withdrawal methods...
+                        </Typography>
+                      </Stack>
+                    ) : methodsError ? (
+                      <Alert severity="error">
+                        {methodsError}
+                      </Alert>
+                    ) : paymentMethods.length === 0 ? (
+                      <Alert severity="warning">
+                        No active withdrawal methods are currently available.
+                        Please contact support or try again later.
+                      </Alert>
+                    ) : (
+                      <RadioGroup
+                        value={method}
+                        onChange={(e) => {
+                          setMethod(e.target.value);
+                          setSuccess('');
+                        }}
+                      >
+                        {paymentMethods.map((item) => (
+                          <FormControlLabel
+                            key={item.id}
+                            value={item.id}
+                            control={
+                              <Radio
+                                sx={{
+                                  color: GREEN,
+                                  '&.Mui-checked': {
+                                    color: GREEN,
+                                  },
+                                }}
+                              />
+                            }
+                            label={
+                              <Typography fontWeight={700}>
+                                {item.name}
+                                {item.currency
+                                  ? ` (${item.currency})`
+                                  : ''}
+                              </Typography>
+                            }
+                            sx={{
+                              mx: 0,
+                              mb: 0.5,
+                              p: 1,
+                              border: `1px solid ${
+                                method === item.id ? GREEN : BORDER
+                              }`,
+                              borderRadius: 2,
+                              background:
+                                method === item.id
+                                  ? '#EDF7EF'
+                                  : '#FFFFFF',
+                            }}
+                          />
+                        ))}
+                      </RadioGroup>
+                    )}
+                  </FormControl>
+
+                  {selectedMethod && (
+                    <Box
+                      sx={{
+                        p: 2.5,
+                        borderRadius: 3,
+                        border: `1px solid ${BORDER}`,
+                        background: '#F9FCF8',
+                      }}
+                    >
+                      <Typography
+                        fontWeight={800}
+                        fontSize={16}
+                        mb={2}
+                      >
+                        Withdrawal Payment Details
+                      </Typography>
+
+                      <Stack spacing={0}>
+                        <DetailRow
+                          label="Method"
+                          value={selectedMethod.name}
+                        />
+
+                        <DetailRow
+                          label="Bank Name"
+                          value={selectedMethod.bankName}
+                        />
+
+                        <DetailRow
+                          label="Account Name"
+                          value={selectedMethod.accountName}
+                        />
+
+                        <DetailRow
+                          label="Account Number"
+                          value={selectedMethod.accountNumber}
+                        />
+
+                        <DetailRow
+                          label="Wallet Address"
+                          value={selectedMethod.walletAddress}
+                        />
+
+                        <DetailRow
+                          label="Additional Details"
+                          value={selectedMethod.details}
+                        />
+                      </Stack>
+
+                      {selectedMethod.instructions && (
+                        <Box
+                          sx={{
+                            mt: 2,
+                            p: 2,
+                            background: '#EDF7EF',
+                            borderRadius: 2,
+                          }}
+                        >
+                          <Typography
+                            fontWeight={800}
+                            fontSize={12}
+                            color={DARK_GREEN}
+                            mb={0.5}
+                          >
+                            ADMIN WITHDRAWAL INSTRUCTIONS
+                          </Typography>
+
+                          <Typography
+                            fontSize={13}
+                            sx={{
+                              whiteSpace: 'pre-wrap',
+                              lineHeight: 1.7,
+                            }}
+                          >
+                            {selectedMethod.instructions}
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  )}
 
                   <TextField
                     fullWidth
@@ -331,7 +677,9 @@ const Withdrawal: React.FC = () => {
                     label="Withdrawal Authorization Code"
                     type="password"
                     value={withdrawalCode}
-                    onChange={(e) => setWithdrawalCode(e.target.value)}
+                    onChange={(e) =>
+                      setWithdrawalCode(e.target.value)
+                    }
                     helperText="Enter the active authorization code issued by the administrator."
                     autoComplete="off"
                     required
@@ -342,10 +690,21 @@ const Withdrawal: React.FC = () => {
                     fullWidth
                     variant="contained"
                     size="large"
-                    disabled={submitting || loadingBalance}
+                    disabled={
+                      submitting ||
+                      loadingBalance ||
+                      loadingMethods ||
+                      !!methodsError ||
+                      paymentMethods.length === 0 ||
+                      !selectedMethod ||
+                      !!transactionReference
+                    }
                     startIcon={
                       submitting ? (
-                        <CircularProgress size={19} color="inherit" />
+                        <CircularProgress
+                          size={19}
+                          color="inherit"
+                        />
                       ) : (
                         <SendIcon />
                       )
@@ -361,12 +720,15 @@ const Withdrawal: React.FC = () => {
                       },
                     }}
                   >
-                    {submitting ? 'Submitting Request...' : 'Submit Withdrawal'}
+                    {submitting
+                      ? 'Submitting Request...'
+                      : 'Submit Withdrawal'}
                   </Button>
 
                   <Button
                     fullWidth
                     onClick={() => navigate('/wallet')}
+                    disabled={submitting}
                     sx={{
                       color: DARK_GREEN,
                       fontWeight: 700,
