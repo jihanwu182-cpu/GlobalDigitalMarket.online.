@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -5,30 +6,17 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   CircularProgress,
   Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Grid,
-  MenuItem,
   Stack,
-  TextField,
   Typography,
-  Chip,
 } from '@mui/material';
 
-import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
-import PaymentsIcon from '@mui/icons-material/Payments';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import SavingsIcon from '@mui/icons-material/Savings';
-import GroupAddIcon from '@mui/icons-material/GroupAdd';
 import AddIcon from '@mui/icons-material/Add';
 import SendIcon from '@mui/icons-material/Send';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
+import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/apiClient';
@@ -40,8 +28,6 @@ interface WalletData {
   availableBalance: number;
   bonus: number;
   referrerBonus: number;
-  buyingPower: number;
-  marginAvailable: number;
   currency: string;
 }
 
@@ -55,20 +41,18 @@ interface Transaction {
   description?: string;
   proofOfPaymentUrl?: string | null;
   adminNote?: string | null;
-  withdrawalCode?: string | null;
   createdAt?: string;
-  updatedAt?: string;
 }
+
+const GREEN = '#00843D';
+const DARK_GREEN = '#006B32';
+const BACKGROUND = '#F6F8F3';
+const BORDER = '#E9EDE5';
 
 const Wallet: React.FC = () => {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
-
-  const [proofUploading, setProofUploading] = useState(false);
-  const [proofFileName, setProofFileName] = useState('');
-
   const [wallet, setWallet] = useState<WalletData>({
     balance: 0,
     deposit: 0,
@@ -76,45 +60,13 @@ const Wallet: React.FC = () => {
     availableBalance: 0,
     bonus: 0,
     referrerBonus: 0,
-    buyingPower: 0,
-    marginAvailable: 0,
     currency: 'USD',
   });
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-
   const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
 
-  const [openDeposit, setOpenDeposit] = useState(false);
-  const [openWithdraw, setOpenWithdraw] = useState(false);
-
-  const [depositAmount, setDepositAmount] = useState('');
-  const [withdrawAmount, setWithdrawAmount] = useState('');
-
-  const [depositMethod, setDepositMethod] =
-    useState('Bank Transfer');
-
-  const [withdrawMethod, setWithdrawMethod] =
-    useState('Bank Account');
-
-  const [proofOfPaymentUrl, setProofOfPaymentUrl] =
-    useState('');
-
-  const [
-    identityDocumentNumber,
-    setIdentityDocumentNumber,
-  ] = useState('');
-  const [
-  withdrawalCode,
-  setWithdrawalCode,
-] = useState('');
-
-  // ============================================================
-  // FORMAT MONEY
-  // ============================================================
-
-  const formatMoney = (value: number): string => {
+  const formatMoney = (value: number) => {
     const currency = wallet.currency || 'USD';
 
     try {
@@ -125,30 +77,20 @@ const Wallet: React.FC = () => {
         maximumFractionDigits: 2,
       }).format(Number(value || 0));
     } catch {
-      return `${currency} ${Number(value || 0).toLocaleString(
-        'en-US',
-        {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        }
-      )}`;
+      return `${currency} ${Number(value || 0).toFixed(2)}`;
     }
   };
-
-  // ============================================================
-  // LOAD WALLET
-  // ============================================================
 
   const loadWallet = async () => {
     try {
       setLoading(true);
       setErrorMessage('');
 
-      const balanceResponse =
-        await apiClient.get('/wallet/balance');
-
-      const transactionResponse =
-        await apiClient.get('/wallet/transactions');
+      const [balanceResponse, transactionResponse] =
+        await Promise.all([
+          apiClient.get('/wallet/balance'),
+          apiClient.get('/wallet/transactions'),
+        ]);
 
       const data = balanceResponse.data || {};
 
@@ -156,15 +98,9 @@ const Wallet: React.FC = () => {
         balance: Number(data.balance) || 0,
         deposit: Number(data.deposit) || 0,
         profits: Number(data.profits) || 0,
-        availableBalance:
-          Number(data.availableBalance) || 0,
+        availableBalance: Number(data.availableBalance) || 0,
         bonus: Number(data.bonus) || 0,
-        referrerBonus:
-          Number(data.referrerBonus) || 0,
-        buyingPower:
-          Number(data.buyingPower) || 0,
-        marginAvailable:
-          Number(data.marginAvailable) || 0,
+        referrerBonus: Number(data.referrerBonus) || 0,
         currency: data.currency || 'USD',
       });
 
@@ -177,122 +113,15 @@ const Wallet: React.FC = () => {
           : []
       );
     } catch (error: any) {
-      console.error(
-        'WALLET LOAD ERROR:',
-        error
-      );
+      console.error('WALLET LOAD ERROR:', error);
 
-      const status =
-        error?.response?.status;
-
-      const message =
+      setErrorMessage(
         error?.response?.data?.message ||
         error?.response?.data?.error ||
-        error?.message ||
-        'Unable to load wallet data.';
-
-      if (status === 401) {
-        setErrorMessage(
-          'Your login session has expired. Please login again.'
-        );
-      } else {
-        setErrorMessage(message);
-      }
+        'Unable to load wallet information. Please try again.'
+      );
     } finally {
       setLoading(false);
-    }
-  };
-
-  // ============================================================
-  // UPLOAD PAYMENT PROOF
-  // ============================================================
-
-  const handleProofUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    setErrorMessage('');
-    setSuccessMessage('');
-
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-      'application/pdf',
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-      setErrorMessage(
-        'Only JPG, PNG, WebP images and PDF files are allowed.'
-      );
-
-      event.target.value = '';
-
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMessage(
-        'Payment proof must be smaller than 10 MB.'
-      );
-
-      event.target.value = '';
-
-      return;
-    }
-
-    try {
-      setProofUploading(true);
-
-      const formData = new FormData();
-
-      formData.append('proof', file);
-
-      const response = await apiClient.post(
-        '/wallet/upload-proof',
-        formData
-      );
-
-      const uploadedUrl =
-        response.data?.proofOfPaymentUrl;
-
-      if (!uploadedUrl) {
-        throw new Error(
-          'Upload succeeded but no file URL was returned.'
-        );
-      }
-
-      setProofOfPaymentUrl(uploadedUrl);
-
-      setProofFileName(file.name);
-
-      setSuccessMessage(
-        'Payment proof uploaded successfully. You can now submit your deposit.'
-      );
-    } catch (error: any) {
-      console.error(
-        'PAYMENT PROOF UPLOAD ERROR:',
-        error
-      );
-
-      setProofOfPaymentUrl('');
-      setProofFileName('');
-
-      setErrorMessage(
-        error?.response?.data?.message ||
-          error?.response?.data?.error ||
-          error?.message ||
-          'Unable to upload payment proof.'
-      );
-    } finally {
-      setProofUploading(false);
-
-      event.target.value = '';
     }
   };
 
@@ -300,210 +129,25 @@ const Wallet: React.FC = () => {
     loadWallet();
   }, []);
 
-  // ============================================================
-  // DEPOSIT
-  // ============================================================
-
-  const handleDeposit = async () => {
-    const amount = Number(depositAmount);
-
-    setErrorMessage('');
-    setSuccessMessage('');
-
-    if (
-      !Number.isFinite(amount) ||
-      amount < 10
-    ) {
-      setErrorMessage(
-        `Minimum deposit amount is 10 ${wallet.currency}.`
-      );
-      return;
-    }
-
-    if (!depositMethod.trim()) {
-      setErrorMessage(
-        'Please select a deposit method.'
-      );
-      return;
-    }
-
-    if (!proofOfPaymentUrl.trim()) {
-      setErrorMessage(
-        'Proof of payment is required for every deposit.'
-      );
-      return;
-    }
-
-    try {
-      setActionLoading(true);
-
-      const response =
-        await apiClient.post(
-          '/wallet/deposit',
-          {
-            amount,
-            method: depositMethod,
-            proofOfPaymentUrl:
-              proofOfPaymentUrl.trim(),
-          }
-        );
-
-      setSuccessMessage(
-        response.data?.message ||
-          'Deposit request submitted successfully.'
-      );
-
-      setDepositAmount('');
-      setProofOfPaymentUrl('');
-      setProofFileName('');
-      setDepositMethod('Bank Transfer');
-
-      setOpenDeposit(false);
-
-      await loadWallet();
-    } catch (error: any) {
-      console.error(
-        'DEPOSIT ERROR:',
-        error
-      );
-
-      setErrorMessage(
-        error?.response?.data?.message ||
-          error?.response?.data?.error ||
-          'Unable to submit deposit request.'
-      );
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  // ============================================================
-  // WITHDRAWAL
-  // ============================================================
-
-  const handleWithdraw = async () => {
-    const amount = Number(withdrawAmount);
-
-    setErrorMessage('');
-    setSuccessMessage('');
-
-    if (
-      !Number.isFinite(amount) ||
-      amount < 10
-    ) {
-      setErrorMessage(
-        `Minimum withdrawal amount is 10 ${wallet.currency}.`
-      );
-      return;
-    }
-
-    if (
-      amount >
-      wallet.availableBalance
-    ) {
-      setErrorMessage(
-        'Withdrawal amount exceeds your available balance.'
-      );
-      return;
-    }
-
-    if (!withdrawMethod.trim()) {
-      setErrorMessage(
-        'Please select a withdrawal method.'
-      );
-  return;
-    }
-
-    if (!identityDocumentNumber.trim()) {
-      setErrorMessage(
-        'Your ID or passport number is required for withdrawal.'
-      );
-      return;
-      }
-      if (!withdrawalCode.trim()) {
-  setErrorMessage(
-    'A withdrawal authorization code is required before submitting your withdrawal request.'
-  );
-  return;
-}
-
-    try {
-      setActionLoading(true);
-
-     const response =
-  await apiClient.post(
-    '/wallet/withdraw',
-    {
-      amount,
-      method: withdrawMethod,
-      identityDocumentNumber:
-        identityDocumentNumber.trim(),
-      withdrawalCode:
-        withdrawalCode.trim(),
-    }
-  );
-      setSuccessMessage(
-        response.data?.message ||
-          'Withdrawal request submitted successfully.'
-      );
-
-      setWithdrawAmount('');
-      setIdentityDocumentNumber('');
-      setWithdrawalCode('');
-      setWithdrawMethod('Bank Account');
-
-      setOpenWithdraw(false);
-
-      await loadWallet();
-    } catch (error: any) {
-      console.error(
-        'WITHDRAW ERROR:',
-        error
-      );
-
-      setErrorMessage(
-        error?.response?.data?.message ||
-          error?.response?.data?.error ||
-          'Unable to submit withdrawal request.'
-      );
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  // ============================================================
-  // STATUS COLOR
-  // ============================================================
-
   const getStatusColor = (
     status: string
-  ):
-    | 'success'
-    | 'warning'
-    | 'error'
-    | 'default' => {
-    const value =
-      String(status || '').toUpperCase();
+  ): 'success' | 'warning' | 'error' | 'default' => {
+    const value = String(status || '').toUpperCase();
 
     if (
-      value === 'COMPLETED' ||
-      value === 'APPROVED' ||
-      value === 'SUCCESS'
+      ['COMPLETED', 'APPROVED', 'SUCCESS'].includes(value)
     ) {
       return 'success';
     }
 
     if (
-      value === 'FAILED' ||
-      value === 'REJECTED' ||
-      value === 'CANCELLED'
+      ['FAILED', 'REJECTED', 'CANCELLED'].includes(value)
     ) {
       return 'error';
     }
 
     if (
-      value === 'PENDING' ||
-      value === 'PROCESSING'
+      ['PENDING', 'PROCESSING'].includes(value)
     ) {
       return 'warning';
     }
@@ -511,209 +155,84 @@ const Wallet: React.FC = () => {
     return 'default';
   };
 
-  // ============================================================
-  // FORMAT DATE
-  // ============================================================
-
-  const formatDate = (
-    transaction: Transaction
-  ) => {
-    const value = transaction.createdAt;
-
-    if (!value) {
-      return '-';
-    }
+  const formatDate = (value?: string) => {
+    if (!value) return '-';
 
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
-      return String(value);
+      return value;
     }
 
-    return date.toLocaleDateString(
-      'en-US',
-      {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      }
-    );
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
   };
 
-  // ============================================================
-  // STAT CARD
-  // ============================================================
-
-  const StatCard = ({
-    title,
-    value,
-    subtitle,
-    icon,
-    iconColor,
-  }: {
-    title: string;
-    value: string;
-    subtitle: string;
-    icon: React.ReactNode;
-    iconColor: string;
-  }) => (
-    <Card
-      sx={{
-        height: '100%',
-        borderRadius: 3,
-        color: '#fff',
-        background:
-          'linear-gradient(145deg,#14287d,#0c1b58)',
-        border:
-          '1px solid rgba(100,150,255,0.2)',
-      }}
-    >
-      <CardContent>
-        <Box
-          sx={{
-            color: iconColor,
-            mb: 1,
-          }}
-        >
-          {icon}
-        </Box>
-
-        <Typography
-          sx={{
-            color: '#9eaff0',
-            fontSize: 12,
-            fontWeight: 700,
-          }}
-        >
-          {title}
-        </Typography>
-
-        <Typography
-          sx={{
-            fontSize: 24,
-            fontWeight: 800,
-            mt: 1,
-          }}
-        >
-          {loading ? (
-            <CircularProgress
-              size={24}
-              sx={{
-                color: '#fff',
-              }}
-            />
-          ) : (
-            value
-          )}
-        </Typography>
-
-        <Typography
-          sx={{
-            color: '#7186cd',
-            fontSize: 11,
-            mt: 0.5,
-          }}
-        >
-          {subtitle}
-        </Typography>
-      </CardContent>
-    </Card>
-  );
-
-  // ============================================================
-  // RENDER
-  // ============================================================
+  const summaryCards = [
+    { title: 'Total Deposits', value: wallet.deposit },
+    { title: 'Profits', value: wallet.profits },
+    { title: 'Bonus', value: wallet.bonus },
+    { title: 'Referral Bonus', value: wallet.referrerBonus },
+  ];
 
   return (
     <Box
       sx={{
         minHeight: '100vh',
-        background:
-          'linear-gradient(180deg,#030a2c 0%,#071453 50%,#091b68 100%)',
-        color: '#fff',
+        background: BACKGROUND,
+        color: '#172018',
         pb: 6,
       }}
     >
-      {/* HEADER */}
-
       <Box
         sx={{
-          borderBottom:
-            '1px solid rgba(125,150,255,0.2)',
-          background:
-            'rgba(3,10,44,0.96)',
+          background: '#FFFFFF',
+          borderBottom: `1px solid ${BORDER}`,
         }}
       >
-        <Container
-          maxWidth="xl"
-          sx={{
-            py: 2,
-          }}
-        >
+        <Container maxWidth="xl" sx={{ py: 2 }}>
           <Stack
-            direction={{
-              xs: 'column',
-              sm: 'row',
-            }}
-            alignItems={{
-              xs: 'flex-start',
-              sm: 'center',
-            }}
+            direction="row"
+            alignItems="center"
             justifyContent="space-between"
             spacing={2}
           >
             <Box>
-              <Typography
-                sx={{
-                  fontSize: {
-                    xs: 20,
-                    sm: 24,
-                  },
-                  fontWeight: 800,
-                }}
-              >
+              <Typography fontSize={22} fontWeight={800}>
                 Global Digital Market
               </Typography>
-
               <Typography
-                sx={{
-                  color: '#8da7ff',
-                  fontSize: 11,
-                }}
+                fontSize={11}
+                color="text.secondary"
+                fontWeight={700}
               >
-                WALLET & ACCOUNT
+                CUSTOMER WALLET
               </Typography>
             </Box>
 
-            <Stack
-              direction="row"
-              spacing={1}
-            >
+            <Stack direction="row" spacing={1}>
               <Button
                 onClick={loadWallet}
                 disabled={loading}
-                startIcon={
-                  <RefreshIcon />
-                }
+                startIcon={<RefreshIcon />}
                 sx={{
-                  color: '#fff',
-                  textTransform:
-                    'none',
+                  color: GREEN,
+                  textTransform: 'none',
+                  fontWeight: 700,
                 }}
               >
                 Refresh
               </Button>
 
-              {/* FIXED: Dashboard now goes to /dashboard */}
-
               <Button
-                onClick={() =>
-                  navigate('/dashboard')
-                }
+                onClick={() => navigate('/dashboard')}
                 sx={{
-                  color: '#fff',
-                  textTransform:
-                    'none',
+                  color: GREEN,
+                  textTransform: 'none',
+                  fontWeight: 700,
                 }}
               >
                 Dashboard
@@ -723,191 +242,109 @@ const Wallet: React.FC = () => {
         </Container>
       </Box>
 
-      {/* MAIN */}
-
-      <Container
-        maxWidth="xl"
-        sx={{
-          py: {
-            xs: 3,
-            md: 5,
-          },
-        }}
-      >
-        <Box sx={{ mb: 4 }}>
+      <Container maxWidth="xl" sx={{ py: { xs: 3, md: 5 } }}>
+        <Box mb={3}>
           <Typography
-            sx={{
-              fontSize: {
-                xs: 30,
-                md: 40,
-              },
-              fontWeight: 800,
-            }}
+            fontSize={{ xs: 30, md: 38 }}
+            fontWeight={800}
           >
-            Wallet
+            My Wallet
           </Typography>
-
-          <Typography
-            sx={{
-              color: '#9eaff0',
-              mt: 1,
-            }}
-          >
-            Manage your funds, account
-            balance and transaction
-            activity.
+          <Typography color="text.secondary" mt={0.5}>
+            View your account balance and transaction activity.
           </Typography>
         </Box>
-
-        {/* ALERTS */}
 
         {errorMessage && (
           <Alert
             severity="error"
-            sx={{ mb: 2 }}
-            onClose={() =>
-              setErrorMessage('')
-            }
+            sx={{ mb: 3 }}
+            onClose={() => setErrorMessage('')}
           >
             {errorMessage}
           </Alert>
         )}
 
-        {successMessage && (
-          <Alert
-            severity="success"
-            sx={{ mb: 2 }}
-            onClose={() =>
-              setSuccessMessage('')
-            }
-          >
-            {successMessage}
-          </Alert>
-        )}
-
-        {/* BALANCE */}
-
         <Card
           sx={{
             mb: 3,
             borderRadius: 4,
-            color: '#fff',
-            background:
-              'linear-gradient(135deg,#172a8a,#1459e8)',
-            border:
-              '1px solid rgba(143,170,255,0.28)',
-            boxShadow:
-              '0 20px 60px rgba(0,0,0,0.25)',
+            color: '#FFFFFF',
+            background: `linear-gradient(135deg, ${GREEN}, ${DARK_GREEN})`,
+            boxShadow: '0 12px 35px rgba(0,100,45,0.15)',
           }}
         >
-          <CardContent
-            sx={{
-              p: {
-                xs: 3,
-                md: 4,
-              },
-            }}
-          >
+          <CardContent sx={{ p: { xs: 3, md: 4 } }}>
             <Stack
-              direction={{
-                xs: 'column',
-                md: 'row',
-              }}
+              direction={{ xs: 'column', md: 'row' }}
               justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', md: 'center' }}
               spacing={3}
             >
               <Box>
-                <Typography
-                  sx={{
-                    color: '#b9c8ff',
-                    fontSize: 13,
-                    fontWeight: 700,
-                    letterSpacing: 1,
-                  }}
-                >
-                  AVAILABLE BALANCE
-                </Typography>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <AccountBalanceWalletIcon />
+                  <Typography fontWeight={700} fontSize={13}>
+                    AVAILABLE WALLET BALANCE
+                  </Typography>
+                </Stack>
 
                 <Typography
-                  sx={{
-                    fontSize: {
-                      xs: 40,
-                      md: 52,
-                    },
-                    fontWeight: 800,
-                    mt: 1,
-                  }}
+                  fontSize={{ xs: 34, md: 48 }}
+                  fontWeight={800}
+                  mt={1}
                 >
-                  {loading ? (
-                    <CircularProgress
-                      sx={{
-                        color: '#fff',
-                      }}
-                    />
-                  ) : (
-                    formatMoney(
-                      wallet.availableBalance
-                    )
-                  )}
+                  {loading
+                    ? 'Loading...'
+                    : formatMoney(wallet.availableBalance)}
                 </Typography>
 
-                <Typography
-                  sx={{
-                    color: '#cbd6ff',
-                    mt: 1,
-                  }}
-                >
-                  Currency:{' '}
-                  {wallet.currency}
+                <Typography fontSize={13} sx={{ opacity: 0.85 }}>
+                  Currency: {wallet.currency}
                 </Typography>
               </Box>
 
               <Stack
-                direction={{
-                  xs: 'column',
-                  sm: 'row',
-                }}
+                direction={{ xs: 'column', sm: 'row' }}
                 spacing={2}
-                justifyContent="center"
+                width={{ xs: '100%', md: 'auto' }}
               >
                 <Button
+                  fullWidth
                   variant="contained"
-                  startIcon={
-                    <AddIcon />
-                  }
-                  onClick={() =>
-                    setOpenDeposit(true)
-                  }
+                  startIcon={<AddIcon />}
+                  onClick={() => navigate('/deposit')}
                   sx={{
-                    minWidth: 150,
+                    background: '#FFFFFF',
+                    color: GREEN,
+                    px: 3,
                     py: 1.4,
-                    background:
-                      'linear-gradient(90deg,#14d8ff,#1d8cff)',
                     fontWeight: 800,
-                    textTransform:
-                      'none',
+                    textTransform: 'none',
+                    '&:hover': {
+                      background: '#EDF7EF',
+                    },
                   }}
                 >
                   Deposit
                 </Button>
 
                 <Button
+                  fullWidth
                   variant="outlined"
-                  startIcon={
-                    <SendIcon />
-                  }
-                  onClick={() =>
-                    setOpenWithdraw(true)
-                  }
+                  startIcon={<SendIcon />}
+                  onClick={() => navigate('/withdrawal')}
                   sx={{
-                    minWidth: 150,
+                    color: '#FFFFFF',
+                    borderColor: '#FFFFFF',
+                    px: 3,
                     py: 1.4,
-                    color: '#fff',
-                    borderColor:
-                      '#72ddff',
                     fontWeight: 800,
-                    textTransform:
-                      'none',
+                    textTransform: 'none',
+                    '&:hover': {
+                      borderColor: '#FFFFFF',
+                      background: 'rgba(255,255,255,0.1)',
+                    },
                   }}
                 >
                   Withdraw
@@ -917,197 +354,84 @@ const Wallet: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* ACCOUNT SUMMARY */}
-
-        <Typography
-          sx={{
-            fontSize: 21,
-            fontWeight: 800,
-            mb: 2,
-          }}
-        >
+        <Typography fontSize={21} fontWeight={800} mb={2}>
           Account Summary
         </Typography>
 
-        <Grid
-          container
-          spacing={2}
-          sx={{ mb: 4 }}
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: '1fr 1fr',
+              md: 'repeat(4, 1fr)',
+            },
+            gap: 2,
+            mb: 4,
+          }}
         >
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="DEPOSIT"
-              value={formatMoney(wallet.deposit)}
-              subtitle="Total deposited funds"
-              icon={
-                <PaymentsIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#59d8ff"
-            />
-          </Grid>
+          {summaryCards.map((item) => (
+            <Card
+              key={item.title}
+              sx={{
+                borderRadius: 3,
+                border: `1px solid ${BORDER}`,
+                boxShadow: 'none',
+              }}
+            >
+              <CardContent>
+                <Typography
+                  color="text.secondary"
+                  fontSize={12}
+                  fontWeight={700}
+                >
+                  {item.title.toUpperCase()}
+                </Typography>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="PROFITS"
-              value={formatMoney(wallet.profits)}
-              subtitle="Account profits"
-              icon={
-                <TrendingUpIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#4df28d"
-            />
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="AVAILABLE BALANCE"
-              value={formatMoney(
-                wallet.availableBalance
-              )}
-              subtitle="Available to use"
-              icon={
-                <AccountBalanceWalletIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#66dcff"
-            />
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="BONUS"
-              value={formatMoney(wallet.bonus)}
-              subtitle="Promotional bonus"
-              icon={
-                <SavingsIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#d99cff"
-            />
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="REFERRER BONUS"
-              value={formatMoney(
-                wallet.referrerBonus
-              )}
-              subtitle="Referral rewards"
-              icon={
-                <GroupAddIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#ffc45c"
-            />
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="BUYING POWER"
-              value={formatMoney(
-                wallet.buyingPower
-              )}
-              subtitle="Available trading power"
-              icon={
-                <TrendingUpIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#64e7ff"
-            />
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="MARGIN AVAILABLE"
-              value={formatMoney(
-                wallet.marginAvailable
-              )}
-              subtitle="Available margin"
-              icon={
-                <AccountBalanceWalletIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#b6c8ff"
-            />
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard
-              title="TOTAL BALANCE"
-              value={formatMoney(wallet.balance)}
-              subtitle="Account value"
-              icon={
-                <AccountBalanceWalletIcon
-                  sx={{ fontSize: 32 }}
-                />
-              }
-              iconColor="#72ddff"
-            />
-          </Grid>
-        </Grid>
-
-        {/* TRANSACTIONS */}
+                <Typography
+                  fontSize={{ xs: 17, md: 22 }}
+                  fontWeight={800}
+                  color={DARK_GREEN}
+                  mt={1}
+                >
+                  {loading ? '...' : formatMoney(item.value)}
+                </Typography>
+              </CardContent>
+            </Card>
+          ))}
+        </Box>
 
         <Card
           sx={{
             borderRadius: 3,
-            background:
-              'linear-gradient(145deg,#11246f,#08164c)',
-            color: '#fff',
+            border: `1px solid ${BORDER}`,
+            boxShadow: 'none',
           }}
         >
-          <CardContent>
+          <CardContent sx={{ p: { xs: 2, md: 3 } }}>
             <Stack
-              direction={{
-                xs: 'column',
-                sm: 'row',
-              }}
+              direction={{ xs: 'column', sm: 'row' }}
               justifyContent="space-between"
-              alignItems={{
-                xs: 'flex-start',
-                sm: 'center',
-              }}
-              spacing={2}
-              sx={{ mb: 2 }}
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              spacing={1}
+              mb={2}
             >
               <Box>
-                <Typography
-                  sx={{
-                    fontSize: 22,
-                    fontWeight: 800,
-                  }}
-                >
+                <Typography fontSize={21} fontWeight={800}>
                   Transaction History
                 </Typography>
-
-                <Typography
-                  sx={{
-                    color: '#8296e0',
-                    fontSize: 12,
-                  }}
-                >
-                  Deposits and withdrawals
+                <Typography color="text.secondary" fontSize={12}>
+                  Your deposits and withdrawals
                 </Typography>
               </Box>
 
               <Button
                 onClick={loadWallet}
-                startIcon={
-                  <RefreshIcon />
-                }
+                disabled={loading}
+                startIcon={<RefreshIcon />}
                 sx={{
-                  color: '#62dcff',
-                  textTransform:
-                    'none',
+                  color: GREEN,
+                  textTransform: 'none',
+                  fontWeight: 700,
                 }}
               >
                 Refresh
@@ -1115,565 +439,132 @@ const Wallet: React.FC = () => {
             </Stack>
 
             {loading ? (
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent:
-                    'center',
-                  py: 5,
-                }}
-              >
-                <CircularProgress
-                  sx={{
-                    color: '#fff',
-                  }}
-                />
+              <Box display="flex" justifyContent="center" py={5}>
+                <CircularProgress sx={{ color: GREEN }} />
               </Box>
             ) : transactions.length === 0 ? (
-              <Box
-                sx={{
-                  textAlign: 'center',
-                  py: 5,
-                }}
-              >
-                <Typography
-                  sx={{
-                    color: '#9eaff0',
-                    fontSize: 16,
-                  }}
-                >
+              <Box textAlign="center" py={5}>
+                <Typography color="text.secondary">
                   No transactions yet.
                 </Typography>
-
                 <Typography
-                  sx={{
-                    color: '#7186cd',
-                    fontSize: 12,
-                    mt: 1,
-                  }}
+                  color="text.secondary"
+                  fontSize={12}
+                  mt={1}
                 >
-                  Your deposit and withdrawal
-                  activity will appear here.
+                  Your deposit and withdrawal activity will appear here.
                 </Typography>
               </Box>
             ) : (
-              <Stack spacing={1}>
-                {transactions.map(
-                  (transaction) => {
-                    const type =
-                      String(
-                        transaction.transactionType ||
-                          ''
-                      ).toUpperCase();
+              <Stack spacing={1.5}>
+                {transactions.map((transaction) => {
+                  const type = String(
+                    transaction.transactionType || ''
+                  ).toUpperCase();
 
-                    const isDeposit =
-                      type === 'DEPOSIT';
+                  const isDeposit = type === 'DEPOSIT';
 
-                    return (
-                      <Box
-                        key={transaction.id}
-                        sx={{
-                          p: 2,
-                          borderRadius: 2,
-                          background:
-                            'rgba(255,255,255,0.05)',
-                        }}
+                  return (
+                    <Box
+                      key={transaction.id}
+                      sx={{
+                        p: 2,
+                        borderRadius: 2,
+                        border: `1px solid ${BORDER}`,
+                        background: '#FFFFFF',
+                      }}
+                    >
+                      <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        justifyContent="space-between"
+                        spacing={1.5}
                       >
-                        <Stack
-                          direction={{
-                            xs: 'column',
-                            sm: 'row',
-                          }}
-                          justifyContent="space-between"
-                          spacing={1}
-                        >
-                          <Box>
-                            <Typography
-                              sx={{
-                                fontWeight: 800,
-                              }}
-                            >
-                              {isDeposit
-                                ? '➕ Deposit'
-                                : '➖ Withdrawal'}
-                            </Typography>
+                        <Box>
+                          <Typography fontWeight={800}>
+                            {isDeposit ? 'Deposit' : 'Withdrawal'}
+                          </Typography>
 
-                            <Typography
-                              sx={{
-                                color: '#8296e0',
-                                fontSize: 11,
-                              }}
-                            >
-                              {transaction.paymentMethod ||
-                                'Account'}
-                            </Typography>
-
-                            <Typography
-                              sx={{
-                                color: '#7186cd',
-                                fontSize: 11,
-                                mt: 0.5,
-                              }}
-                            >
-                              {formatDate(
-                                transaction
-                              )}
-                            </Typography>
-
-                            {transaction.transactionReference && (
-                              <Typography
-                                sx={{
-                                  color: '#6175b8',
-                                  fontSize: 10,
-                                  mt: 0.5,
-                                }}
-                              >
-                                Ref:{' '}
-                                {
-                                  transaction.transactionReference
-                                }
-                              </Typography>
-                            )}
-
-                            {transaction.adminNote && (
-                              <Typography
-                                sx={{
-                                  color: '#ffcc66',
-                                  fontSize: 11,
-                                  mt: 1,
-                                }}
-                              >
-                                Admin note:{' '}
-                                {
-                                  transaction.adminNote
-                                }
-                              </Typography>
-                            )}
-
-                            {transaction.proofOfPaymentUrl &&
-                              isDeposit && (
-                                <Button
-                                  component="a"
-                                  href={
-                                    transaction.proofOfPaymentUrl
-                                  }
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  size="small"
-                                  sx={{
-                                    mt: 1,
-                                    color: '#62dcff',
-                                    textTransform:
-                                      'none',
-                                  }}
-                                >
-                                  View Payment Proof
-                                </Button>
-                              )}
-                          </Box>
-
-                          <Stack
-                            direction="row"
-                            alignItems="center"
-                            spacing={2}
+                          <Typography
+                            color="text.secondary"
+                            fontSize={12}
                           >
+                            {transaction.paymentMethod || 'Account'}
+                          </Typography>
+
+                          <Typography
+                            color="text.secondary"
+                            fontSize={11}
+                            mt={0.5}
+                          >
+                            {formatDate(transaction.createdAt)}
+                          </Typography>
+
+                          {transaction.transactionReference && (
                             <Typography
+                              color="text.secondary"
+                              fontSize={10}
+                              mt={0.5}
+                            >
+                              Ref: {transaction.transactionReference}
+                            </Typography>
+                          )}
+
+                          {transaction.adminNote && (
+                            <Typography
+                              color="warning.dark"
+                              fontSize={12}
+                              mt={1}
+                            >
+                              Admin note: {transaction.adminNote}
+                            </Typography>
+                          )}
+
+                          {transaction.proofOfPaymentUrl && isDeposit && (
+                            <Button
+                              component="a"
+                              href={transaction.proofOfPaymentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              size="small"
                               sx={{
-                                fontWeight: 800,
-                                color: isDeposit
-                                  ? '#4df28d'
-                                  : '#ff6681',
+                                mt: 0.5,
+                                color: GREEN,
+                                textTransform: 'none',
                               }}
                             >
-                              {isDeposit
-                                ? '+'
-                                : '-'}
-                              {formatMoney(
-                                Number(
-                                  transaction.amount
-                                ) || 0
-                              )}
-                            </Typography>
+                              View Payment Proof
+                            </Button>
+                          )}
+                        </Box>
 
-                            <Chip
-                              label={
-                                transaction.status ||
-                                'PENDING'
-                              }
-                              color={getStatusColor(
-                                transaction.status
-                              )}
-                              size="small"
-                            />
-                          </Stack>
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          spacing={2}
+                        >
+                          <Typography
+                            fontWeight={800}
+                            color={isDeposit ? GREEN : 'error.main'}
+                          >
+                            {isDeposit ? '+' : '-'}
+                            {formatMoney(Number(transaction.amount) || 0)}
+                          </Typography>
+
+                          <Chip
+                            label={transaction.status || 'PENDING'}
+                            color={getStatusColor(transaction.status)}
+                            size="small"
+                          />
                         </Stack>
-                      </Box>
-                    );
-                  }
-                )}
+                      </Stack>
+                    </Box>
+                  );
+                })}
               </Stack>
             )}
           </CardContent>
         </Card>
       </Container>
-
-      {/* DEPOSIT DIALOG */}
-
-      <Dialog
-        open={openDeposit}
-        onClose={() => {
-          if (
-            !actionLoading &&
-            !proofUploading
-          ) {
-            setOpenDeposit(false);
-          }
-        }}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>
-          Deposit Funds
-        </DialogTitle>
-
-        <DialogContent>
-          <Stack
-            spacing={2}
-            sx={{ pt: 2 }}
-          >
-            <Alert severity="info">
-              Your deposit will remain
-              pending until an administrator
-              verifies your payment.
-            </Alert>
-
-            <TextField
-              fullWidth
-              label={`Amount (${wallet.currency})`}
-              type="number"
-              value={depositAmount}
-              onChange={(event) =>
-                setDepositAmount(
-                  event.target.value
-                )
-              }
-              inputProps={{
-                min: 10,
-                step: 0.01,
-              }}
-              disabled={
-                actionLoading ||
-                proofUploading
-              }
-            />
-
-            <TextField
-              fullWidth
-              select
-              label="Deposit Method"
-              value={depositMethod}
-              onChange={(event) =>
-                setDepositMethod(
-                  event.target.value
-                )
-              }
-              disabled={
-                actionLoading ||
-                proofUploading
-              }
-            >
-              <MenuItem value="Bank Transfer">
-                Bank Transfer
-              </MenuItem>
-
-              <MenuItem value="Credit Card">
-                Credit Card
-              </MenuItem>
-
-              <MenuItem value="Debit Card">
-                Debit Card
-              </MenuItem>
-
-              <MenuItem value="Crypto">
-                Crypto
-              </MenuItem>
-            </TextField>
-
-            <Box>
-              <input
-                id="payment-proof-upload"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                onChange={handleProofUpload}
-                disabled={
-                  actionLoading ||
-                  proofUploading
-                }
-                style={{
-                  display: 'none',
-                }}
-              />
-
-              <label
-                htmlFor="payment-proof-upload"
-              >
-                <Button
-                  component="span"
-                  variant="outlined"
-                  fullWidth
-                  startIcon={
-                    proofUploading ? (
-                      <CircularProgress
-                        size={20}
-                      />
-                    ) : (
-                      <CloudUploadIcon />
-                    )
-                  }
-                  disabled={
-                    actionLoading ||
-                    proofUploading
-                  }
-                  sx={{
-                    py: 1.5,
-                    textTransform:
-                      'none',
-                    fontWeight: 700,
-                  }}
-                >
-                  {proofUploading
-                    ? 'Uploading...'
-                    : 'Upload Proof of Payment'}
-                </Button>
-              </label>
-
-              {proofFileName && (
-                <Typography
-                  sx={{
-                    mt: 1,
-                    fontSize: 13,
-                    color:
-                      'success.main',
-                  }}
-                >
-                  ✓ {proofFileName}
-                </Typography>
-              )}
-
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{
-                  display: 'block',
-                  mt: 1,
-                }}
-              >
-                JPG, PNG, WebP or PDF.
-                Maximum 10 MB.
-              </Typography>
-            </Box>
-
-            <Typography
-              variant="body2"
-              color="text.secondary"
-            >
-              Minimum deposit: 10{' '}
-              {wallet.currency}
-            </Typography>
-          </Stack>
-        </DialogContent>
-
-        <DialogActions>
-          <Button
-            onClick={() =>
-              setOpenDeposit(false)
-            }
-            disabled={
-              actionLoading ||
-              proofUploading
-            }
-          >
-            Cancel
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={handleDeposit}
-            disabled={
-              actionLoading ||
-              proofUploading ||
-              !depositAmount ||
-              !proofOfPaymentUrl.trim()
-            }
-          >
-            {actionLoading
-              ? 'Submitting...'
-              : proofUploading
-                ? 'Uploading...'
-                : 'Submit Deposit'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* WITHDRAWAL DIALOG */}
-
-      <Dialog
-        open={openWithdraw}
-        onClose={() => {
-          if (!actionLoading) {
-            setOpenWithdraw(false);
-          }
-        }}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>
-          Withdraw Funds
-        </DialogTitle>
-
-        <DialogContent>
-          <Stack
-            spacing={2}
-            sx={{ pt: 2 }}
-          >
-            <Alert
-              severity="warning"
-              icon={
-                <VerifiedUserIcon />
-              }
-            >
-              Identity verification must
-              be approved before a
-              withdrawal can be submitted.
-              The administrator will review
-              your request and generate the
-              withdrawal code if approved.
-            </Alert>
-
-            <TextField
-              fullWidth
-              label={`Amount (${wallet.currency})`}
-              type="number"
-              value={withdrawAmount}
-              onChange={(event) =>
-                setWithdrawAmount(
-                  event.target.value
-                )
-              }
-              inputProps={{
-                min: 10,
-                step: 0.01,
-                max:
-                  wallet.availableBalance,
-              }}
-              disabled={actionLoading}
-            />
-
-            <TextField
-              fullWidth
-              select
-              label="Withdrawal Method"
-              value={withdrawMethod}
-              onChange={(event) =>
-                setWithdrawMethod(
-                  event.target.value
-                )
-              }
-              disabled={actionLoading}
-            >
-              <MenuItem value="Bank Account">
-                Bank Account
-              </MenuItem>
-
-              <MenuItem value="Bank Transfer">
-                Bank Transfer
-              </MenuItem>
-
-              <MenuItem value="Crypto">
-                Crypto
-              </MenuItem>
-            </TextField>
-
-            <TextField
-            fullWidth
-            required
-            label="Withdrawal Authorization Code"
-            value={withdrawalCode}
-          onChange={(event) =>
-            setWithdrawalCode(event.target.value)
-          }
-           disabled={actionLoading}
-           helperText="Enter the one-time authorization code provided by the administrator."
-          inputProps={{
-          maxLength: 32,
-        }}
-       />
-
-         <TextField
-          fullWidth
-          required
-          label="ID / Passport Number"
-          value={identityDocumentNumber}
-          onChange={(event) =>
-            setIdentityDocumentNumber(
-              event.target.value
-           )
-          }
-           disabled={actionLoading}
-           helperText="Enter the same ID or passport number used during identity verification."
-          />
-
-            <Typography
-              variant="body2"
-              color="text.secondary"
-            >
-              Available balance:{' '}
-              {formatMoney(
-                wallet.availableBalance
-              )}
-            </Typography>
-
-            <Typography
-              variant="body2"
-              color="text.secondary"
-            >
-              Withdrawal requests are
-              reviewed by an administrator.
-              Your funds are not paid out
-              automatically.
-            </Typography>
-          </Stack>
-        </DialogContent>
-
-        <DialogActions>
-          <Button
-            onClick={() =>
-              setOpenWithdraw(false)
-            }
-            disabled={actionLoading}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={handleWithdraw}
-            disabled={
-              actionLoading ||
-              !withdrawAmount ||
-              Number(withdrawAmount) < 10 ||
-              Number(withdrawAmount) >
-              wallet.availableBalance ||
-             !identityDocumentNumber.trim() ||
-             !withdrawalCode.trim()
-            }
-          >
-            {actionLoading
-              ? 'Submitting...'
-              : 'Submit Withdrawal'}
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Box>
   );
 };
