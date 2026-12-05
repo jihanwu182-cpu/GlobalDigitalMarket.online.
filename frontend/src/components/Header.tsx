@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   AppBar,
@@ -61,10 +62,7 @@ const Header: React.FC = () => {
           gap: 1,
         }}
       >
-        {/* ==================================================
-            GLOBAL DIGITAL MARKET LOGO
-        ================================================== */}
-
+        {/* GLOBAL DIGITAL MARKET LOGO */}
         <Box
           component="img"
           src={logo}
@@ -87,10 +85,7 @@ const Header: React.FC = () => {
           }}
         />
 
-        {/* ==================================================
-            WEBSITE NAVIGATION
-        ================================================== */}
-
+        {/* WEBSITE NAVIGATION */}
         <Box
           sx={{
             display: 'flex',
@@ -119,23 +114,9 @@ const Header: React.FC = () => {
           >
             Home
           </Button>
-
-          <Button
-            color="inherit"
-            onClick={() => navigate('/company')}
-            sx={{
-              minWidth: 'auto',
-              fontWeight: 600,
-            }}
-          >
-            Company
-          </Button>
         </Box>
 
-        {/* ==================================================
-            WELCOME MESSAGE
-        ================================================== */}
-
+        {/* WELCOME MESSAGE */}
         <Typography
           variant="h6"
           component="div"
@@ -155,10 +136,7 @@ const Header: React.FC = () => {
           Welcome, {user?.firstName || 'User'}
         </Typography>
 
-        {/* ==================================================
-            USER MENU
-        ================================================== */}
-
+        {/* USER MENU */}
         <Box>
           <IconButton
             size="large"
