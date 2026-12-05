@@ -4733,6 +4733,13 @@ const ensurePaymentMethodTable = async () => {
         NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // Add purpose to existing installations without requiring manual SQL.
+  await pool.query(`
+    ALTER TABLE payment_methods
+    ADD COLUMN IF NOT EXISTS purpose VARCHAR(20)
+      NOT NULL DEFAULT 'DEPOSIT'
+  `);
 };
 
 const getPaymentMethods = async (
@@ -4760,6 +4767,9 @@ const getPaymentMethods = async (
 
         type:
           method.type,
+
+        purpose:
+          method.purpose || 'DEPOSIT',
 
         currency:
           method.currency,
@@ -4834,6 +4844,11 @@ const createPaymentMethod = async (
         req.body?.currency || 'USD'
       ).toUpperCase();
 
+    const purpose =
+      normalizeStatus(
+        req.body?.purpose || 'DEPOSIT'
+      );
+
     const details =
       cleanString(
         req.body?.details
@@ -4886,12 +4901,23 @@ const createPaymentMethod = async (
       });
     }
 
+    if (
+      purpose !== 'DEPOSIT' &&
+      purpose !== 'WITHDRAWAL'
+    ) {
+      return res.status(400).json({
+        message:
+          'Payment method purpose must be DEPOSIT or WITHDRAWAL.',
+      });
+    }
+
     const result =
       await pool.query(
         `
         INSERT INTO payment_methods (
           name,
           type,
+          purpose,
           currency,
           details,
           account_name,
@@ -4914,7 +4940,8 @@ const createPaymentMethod = async (
           $8,
           $9,
           $10,
-          $11
+          $11,
+          $12
         )
 
         RETURNING *
@@ -4922,6 +4949,7 @@ const createPaymentMethod = async (
         [
           name,
           type,
+          purpose,
           currency,
           details || null,
           accountName || null,
@@ -4984,6 +5012,11 @@ const updatePaymentMethod = async (
         req.body?.currency || 'USD'
       ).toUpperCase();
 
+    const purpose =
+      normalizeStatus(
+        req.body?.purpose || 'DEPOSIT'
+      );
+
     const details =
       cleanString(
         req.body?.details
@@ -5036,6 +5069,16 @@ const updatePaymentMethod = async (
       });
     }
 
+    if (
+      purpose !== 'DEPOSIT' &&
+      purpose !== 'WITHDRAWAL'
+    ) {
+      return res.status(400).json({
+        message:
+          'Payment method purpose must be DEPOSIT or WITHDRAWAL.',
+      });
+    }
+
     const result =
       await pool.query(
         `
@@ -5044,23 +5087,25 @@ const updatePaymentMethod = async (
         SET
           name = $1,
           type = $2,
-          currency = $3,
-          details = $4,
-          account_name = $5,
-          account_number = $6,
-          bank_name = $7,
-          wallet_address = $8,
-          instructions = $9,
-          status = $10,
+          purpose = $3,
+          currency = $4,
+          details = $5,
+          account_name = $6,
+          account_number = $7,
+          bank_name = $8,
+          wallet_address = $9,
+          instructions = $10,
+          status = $11,
           updated_at = CURRENT_TIMESTAMP
 
-        WHERE id = $11
+        WHERE id = $12
 
         RETURNING *
         `,
         [
           name,
           type,
+          purpose,
           currency,
           details || null,
           accountName || null,
