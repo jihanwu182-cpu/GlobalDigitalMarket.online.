@@ -64,6 +64,12 @@ router.post(
   walletController.depositFunds
 );
 
+
+router.get(
+  '/payment-methods',
+  walletController.getActivePaymentMethods
+);
+
 // ============================================================
 // WITHDRAWAL
 // ============================================================
