@@ -1,5 +1,6 @@
 
-import React, { useRef, useState } from 'react';
+
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -22,6 +23,7 @@ import {
   CloudUpload as CloudUploadIcon,
   ArrowBack as ArrowBackIcon,
   AccountBalanceWallet as WalletIcon,
+  ContentCopy as CopyIcon,
 } from '@mui/icons-material';
 
 import { useNavigate } from 'react-router-dom';
@@ -32,13 +34,6 @@ const DARK_GREEN = '#006B32';
 const BACKGROUND = '#F6F8F3';
 const BORDER = '#E9EDE5';
 
-const PAYMENT_METHODS = [
-  'Bank Transfer',
-  'Credit Card',
-  'Debit Card',
-  'Crypto',
-];
-
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_FILE_TYPES = [
@@ -48,18 +43,39 @@ const ALLOWED_FILE_TYPES = [
   'application/pdf',
 ];
 
+interface PaymentMethod {
+  id: string;
+  name: string;
+  type?: string;
+  currency?: string;
+  details?: string;
+  accountName?: string;
+  accountNumber?: string;
+  bankName?: string;
+  walletAddress?: string;
+  instructions?: string;
+}
+
 const Deposit: React.FC = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState('Bank Transfer');
+  const [method, setMethod] = useState('');
   const [proof, setProof] = useState<File | null>(null);
+
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  const [methodsLoading, setMethodsLoading] = useState(true);
+  const [methodsError, setMethodsError] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [transactionReference, setTransactionReference] = useState('');
+
+  const selectedMethod = paymentMethods.find(
+    (item) => item.id === method
+  );
 
   const numericAmount = Number(amount);
 
@@ -67,6 +83,71 @@ const Deposit: React.FC = () => {
     Number.isFinite(numericAmount) &&
     numericAmount >= 10 &&
     numericAmount <= 1000000;
+
+  // ==========================================================
+  // LOAD ADMIN PAYMENT METHODS
+  // ==========================================================
+
+  useEffect(() => {
+    const loadPaymentMethods = async () => {
+      try {
+        setMethodsLoading(true);
+        setMethodsError('');
+
+        const response = await apiClient.get(
+          '/wallet/payment-methods'
+        );
+
+        const methods = response.data?.paymentMethods;
+
+        if (!Array.isArray(methods)) {
+          throw new Error(
+            'The server returned an invalid payment methods response.'
+          );
+        }
+
+        setPaymentMethods(methods);
+
+        if (methods.length > 0) {
+          setMethod(methods[0].id);
+        } else {
+          setMethod('');
+        }
+      } catch (error: any) {
+        console.error('LOAD PAYMENT METHODS ERROR:', error);
+
+        setMethodsError(
+          error?.response?.data?.message ||
+          error?.message ||
+          'Unable to load deposit payment methods. Please try again.'
+        );
+      } finally {
+        setMethodsLoading(false);
+      }
+    };
+
+    loadPaymentMethods();
+  }, []);
+
+  // ==========================================================
+  // COPY PAYMENT DETAILS
+  // ==========================================================
+
+  const copyDetails = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setSuccessMessage('Payment details copied successfully.');
+      setErrorMessage('');
+    } catch {
+      setErrorMessage(
+        'Unable to copy automatically. Please select and copy the details.'
+      );
+    }
+  };
+
+  // ==========================================================
+  // SELECT PAYMENT PROOF
+  // ==========================================================
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>
@@ -93,15 +174,16 @@ const Deposit: React.FC = () => {
       setProof(null);
       event.target.value = '';
 
-      setErrorMessage(
-        'File size must not exceed 10 MB.'
-      );
-
+      setErrorMessage('File size must not exceed 10 MB.');
       return;
     }
 
     setProof(selectedFile);
   };
+
+  // ==========================================================
+  // SUBMIT DEPOSIT
+  // ==========================================================
 
   const handleSubmit = async (
     event: React.FormEvent<HTMLFormElement>
@@ -119,8 +201,8 @@ const Deposit: React.FC = () => {
       return;
     }
 
-    if (!method.trim()) {
-      setErrorMessage('Please select a payment method.');
+    if (!selectedMethod) {
+      setErrorMessage('Please select an available deposit method.');
       return;
     }
 
@@ -160,13 +242,12 @@ const Deposit: React.FC = () => {
         '/wallet/deposit',
         {
           amount: numericAmount,
-          method,
+          method: selectedMethod.name,
           proofOfPaymentUrl,
         }
       );
 
-      const transaction =
-        depositResponse.data?.transaction;
+      const transaction = depositResponse.data?.transaction;
 
       setTransactionReference(
         transaction?.transactionReference || ''
@@ -195,6 +276,65 @@ const Deposit: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  // ==========================================================
+  // PAYMENT DETAIL ROW
+  // ==========================================================
+
+  const DetailRow = ({
+    label,
+    value,
+  }: {
+    label: string;
+    value?: string;
+  }) => {
+    if (!value) return null;
+
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 2,
+          py: 1.2,
+          borderBottom: `1px solid ${BORDER}`,
+        }}
+      >
+        <Box flex={1} minWidth={0}>
+          <Typography
+            fontSize={11}
+            color="text.secondary"
+            fontWeight={700}
+          >
+            {label}
+          </Typography>
+
+          <Typography
+            fontSize={14}
+            fontWeight={700}
+            sx={{ wordBreak: 'break-word' }}
+          >
+            {value}
+          </Typography>
+        </Box>
+
+        <Button
+          size="small"
+          onClick={() => copyDetails(value)}
+          startIcon={<CopyIcon />}
+          sx={{
+            minWidth: 'auto',
+            color: GREEN,
+            textTransform: 'none',
+            fontWeight: 700,
+          }}
+        >
+          Copy
+        </Button>
+      </Box>
+    );
   };
 
   return (
@@ -258,7 +398,7 @@ const Deposit: React.FC = () => {
           </Typography>
 
           <Typography color="text.secondary" mt={0.5}>
-            Submit your deposit request and payment confirmation.
+            Follow the payment instructions below and submit your payment confirmation.
           </Typography>
         </Box>
 
@@ -273,7 +413,10 @@ const Deposit: React.FC = () => {
         )}
 
         {successMessage && (
-          <Alert severity="success" sx={{ mb: 3 }}>
+          <Alert
+            severity="success"
+            sx={{ mb: 3 }}
+          >
             <Typography fontWeight={700}>
               {successMessage}
             </Typography>
@@ -284,22 +427,26 @@ const Deposit: React.FC = () => {
               </Typography>
             )}
 
-            <Typography fontSize={12} mt={0.5}>
-              Your payment proof will be reviewed before your wallet is credited.
-            </Typography>
+            {transactionReference && (
+              <Typography fontSize={12} mt={0.5}>
+                Your payment proof will be reviewed before your wallet is credited.
+              </Typography>
+            )}
 
-            <Button
-              onClick={() => navigate('/wallet')}
-              size="small"
-              sx={{
-                mt: 1,
-                color: DARK_GREEN,
-                fontWeight: 800,
-                textTransform: 'none',
-              }}
-            >
-              Return to Wallet
-            </Button>
+            {transactionReference && (
+              <Button
+                onClick={() => navigate('/wallet')}
+                size="small"
+                sx={{
+                  mt: 1,
+                  color: DARK_GREEN,
+                  fontWeight: 800,
+                  textTransform: 'none',
+                }}
+              >
+                Return to Wallet
+              </Button>
+            )}
           </Alert>
         )}
 
@@ -324,10 +471,7 @@ const Deposit: React.FC = () => {
               </Typography>
             </Stack>
 
-            <Box
-              component="form"
-              onSubmit={handleSubmit}
-            >
+            <Box component="form" onSubmit={handleSubmit}>
               <Stack spacing={3}>
                 <TextField
                   fullWidth
@@ -367,34 +511,153 @@ const Deposit: React.FC = () => {
                       },
                     }}
                   >
-                    Payment Method
+                    Select Deposit Method
                   </FormLabel>
 
-                  <RadioGroup
-                    value={method}
-                    onChange={(event) =>
-                      setMethod(event.target.value)
-                    }
-                  >
-                    {PAYMENT_METHODS.map((item) => (
-                      <FormControlLabel
-                        key={item}
-                        value={item}
-                        control={
-                          <Radio
-                            sx={{
-                              color: GREEN,
-                              '&.Mui-checked': {
-                                color: GREEN,
-                              },
-                            }}
-                          />
-                        }
-                        label={item}
+                  {methodsLoading ? (
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      spacing={1.5}
+                      py={2}
+                    >
+                      <CircularProgress
+                        size={21}
+                        sx={{ color: GREEN }}
                       />
-                    ))}
-                  </RadioGroup>
+                      <Typography fontSize={13} color="text.secondary">
+                        Loading available payment methods...
+                      </Typography>
+                    </Stack>
+                  ) : methodsError ? (
+                    <Alert severity="error">
+                      {methodsError}
+                    </Alert>
+                  ) : paymentMethods.length === 0 ? (
+                    <Alert severity="warning">
+                      No active deposit methods are currently available. Please contact support or try again later.
+                    </Alert>
+                  ) : (
+                    <RadioGroup
+                      value={method}
+                      onChange={(event) => {
+                        setMethod(event.target.value);
+                        setSuccessMessage('');
+                      }}
+                    >
+                      {paymentMethods.map((item) => (
+                        <FormControlLabel
+                          key={item.id}
+                          value={item.id}
+                          control={
+                            <Radio
+                              sx={{
+                                color: GREEN,
+                                '&.Mui-checked': {
+                                  color: GREEN,
+                                },
+                              }}
+                            />
+                          }
+                          label={
+                            <Typography fontWeight={700}>
+                              {item.name}
+                              {item.currency ? ` (${item.currency})` : ''}
+                            </Typography>
+                          }
+                          sx={{
+                            mx: 0,
+                            mb: 0.5,
+                            p: 1,
+                            border: `1px solid ${
+                              method === item.id ? GREEN : BORDER
+                            }`,
+                            borderRadius: 2,
+                            background:
+                              method === item.id ? '#EDF7EF' : '#FFFFFF',
+                          }}
+                        />
+                      ))}
+                    </RadioGroup>
+                  )}
                 </FormControl>
+
+                {selectedMethod && (
+                  <Box
+                    sx={{
+                      p: 2.5,
+                      borderRadius: 3,
+                      border: `1px solid ${BORDER}`,
+                      background: '#F9FCF8',
+                    }}
+                  >
+                    <Typography fontWeight={800} fontSize={16} mb={2}>
+                      Payment Instructions
+                    </Typography>
+
+                    <Stack spacing={0}>
+                      <DetailRow
+                        label="Payment Method"
+                        value={selectedMethod.name}
+                      />
+
+                      <DetailRow
+                        label="Bank Name"
+                        value={selectedMethod.bankName}
+                      />
+
+                      <DetailRow
+                        label="Account Name"
+                        value={selectedMethod.accountName}
+                      />
+
+                      <DetailRow
+                        label="Account Number"
+                        value={selectedMethod.accountNumber}
+                      />
+
+                      <DetailRow
+                        label="Wallet Address"
+                        value={selectedMethod.walletAddress}
+                      />
+
+                      <DetailRow
+                        label="Additional Details"
+                        value={selectedMethod.details}
+                      />
+                    </Stack>
+
+                    {selectedMethod.instructions && (
+                      <Box
+                        sx={{
+                          mt: 2,
+                          p: 2,
+                          background: '#EDF7EF',
+                          borderRadius: 2,
+                        }}
+                      >
+                        <Typography
+                          fontWeight={800}
+                          fontSize={12}
+                          color={DARK_GREEN}
+                          mb={0.5}
+                        >
+                          ADMIN PAYMENT INSTRUCTIONS
+                        </Typography>
+
+                        <Typography
+                          fontSize={13}
+                          sx={{
+                            whiteSpace: 'pre-wrap',
+                            lineHeight: 1.7,
+                          }}
+                        >
+                          {selectedMethod.instructions}
+                        </Typography>
+                      </Box>
+                    )}
+                  </Box>
+                )}
 
                 <Box>
                   <Typography fontWeight={800} mb={1}>
@@ -422,6 +685,7 @@ const Deposit: React.FC = () => {
                     variant="outlined"
                     startIcon={<CloudUploadIcon />}
                     onClick={() => fileInputRef.current?.click()}
+                    disabled={loading}
                     sx={{
                       minHeight: 58,
                       borderStyle: 'dashed',
@@ -484,7 +748,14 @@ const Deposit: React.FC = () => {
                   type="submit"
                   fullWidth
                   variant="contained"
-                  disabled={loading || !!successMessage}
+                  disabled={
+                    loading ||
+                    methodsLoading ||
+                    !!methodsError ||
+                    paymentMethods.length === 0 ||
+                    !selectedMethod ||
+                    !!transactionReference
+                  }
                   sx={{
                     py: 1.7,
                     borderRadius: 2,
@@ -494,6 +765,10 @@ const Deposit: React.FC = () => {
                     textTransform: 'none',
                     '&:hover': {
                       background: DARK_GREEN,
+                    },
+                    '&.Mui-disabled': {
+                      background: '#A8B9AC',
+                      color: '#FFFFFF',
                     },
                   }}
                 >
