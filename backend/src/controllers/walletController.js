@@ -1221,6 +1221,74 @@ const uploadProofOfPayment = async (
   }
 };
 
+
+// ============================================================
+// GET ACTIVE DEPOSIT PAYMENT METHODS
+// ============================================================
+
+const getActivePaymentMethods = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    // Automatically add the purpose column if missing.
+    // Existing payment methods default to DEPOSIT.
+    await pool.query(`
+      ALTER TABLE payment_methods
+      ADD COLUMN IF NOT EXISTS purpose
+      VARCHAR(20) NOT NULL DEFAULT 'DEPOSIT'
+    `);
+
+    const result = await pool.query(`
+      SELECT
+        id,
+        name,
+        type,
+        currency,
+        details,
+        account_name,
+        account_number,
+        bank_name,
+        wallet_address,
+        instructions,
+        status
+      FROM payment_methods
+      WHERE UPPER(status) = 'ACTIVE'
+        AND UPPER(purpose) = 'DEPOSIT'
+      ORDER BY name ASC
+    `);
+
+    const paymentMethods = result.rows.map(
+      (method) => ({
+        id: method.id,
+        name: method.name,
+        type: method.type,
+        currency: method.currency,
+        details: method.details || '',
+        accountName: method.account_name || '',
+        accountNumber: method.account_number || '',
+        bankName: method.bank_name || '',
+        walletAddress: method.wallet_address || '',
+        instructions: method.instructions || '',
+      })
+    );
+
+    return res.status(200).json({
+      paymentMethods,
+      count: paymentMethods.length,
+    });
+
+  } catch (error) {
+    logger.error(
+      'Get active deposit payment methods error:',
+      error
+    );
+
+    return next(error);
+  }
+};
+
 // ============================================================
 // EXPORTS
 // ============================================================
@@ -1231,4 +1299,6 @@ module.exports = {
   withdrawFunds,
   getTransactions,
   uploadProofOfPayment,
+  getActivePaymentMethods,
 };
+
