@@ -1,8 +1,5 @@
- import React, {
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+
+import React, { useEffect, useMemo, useState } from 'react';
 import logo from '../GlobalDigitalMarket-logo-clean.png';
 import {
   Alert,
@@ -43,7 +40,6 @@ import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
@@ -56,9 +52,9 @@ import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import PublicIcon from '@mui/icons-material/Public';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
 import { useNavigate } from 'react-router-dom';
-
 import apiClient from '../services/apiClient';
 
 /* ============================================================
@@ -118,13 +114,6 @@ interface Allocation {
   percentage: number;
 }
 
-interface MarketItem {
-  symbol: string;
-  name: string;
-  price: number;
-  change: number;
-  changePercent: number;
-}
 interface UserNotification {
   id: number;
   title: string;
@@ -134,155 +123,31 @@ interface UserNotification {
   created_at: string;
   read_at?: string | null;
 }
-/* ============================================================
-   DEMO MARKET DATA
-   Replace with real market API later.
-============================================================ */
 
-const initialMarkets: MarketItem[] = [
-  {
-    symbol: 'EUR/USD',
-    name: 'Euro / US Dollar',
-    price: 1.1742,
-    change: 0.0028,
-    changePercent: 0.24,
-  },
-  {
-    symbol: 'GBP/USD',
-    name: 'British Pound / US Dollar',
-    price: 1.3471,
-    change: 0.0041,
-    changePercent: 0.31,
-  },
-  {
-    symbol: 'USD/JPY',
-    name: 'US Dollar / Japanese Yen',
-    price: 148.42,
-    change: -0.36,
-    changePercent: -0.24,
-  },
-  {
-    symbol: 'XAU/USD',
-    name: 'Gold / US Dollar',
-    price: 3408.5,
-    change: 12.6,
-    changePercent: 0.37,
-  },
-  {
-    symbol: 'NAS100',
-    name: 'NASDAQ 100',
-    price: 23542.8,
-    change: 86.4,
-    changePercent: 0.37,
-  },
-  {
-    symbol: 'SPX500',
-    name: 'S&P 500',
-    price: 6458.2,
-    change: 21.5,
-    changePercent: 0.33,
-  },
-];
+const GREEN = '#07864B';
+const DARK_GREEN = '#056B3D';
+const PALE_GREEN = '#E9F7EF';
+const TEXT = '#17251D';
+const MUTED = '#718078';
+const BORDER = '#E8EEE9';
+const BACKGROUND = '#F5F8F6';
 
-/* ============================================================
-   QUICK CARD
-============================================================ */
-
-interface QuickCardProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  onClick: () => void;
-}
-
-const QuickCard: React.FC<QuickCardProps> = ({
-  icon,
-  title,
-  description,
-  onClick,
-}) => {
-  return (
-    <Card
-      onClick={onClick}
-      sx={{
-        height: '100%',
-        cursor: 'pointer',
-        borderRadius: 3,
-        color: '#fff',
-        background:
-          'linear-gradient(145deg,#101f63,#08143f)',
-        border:
-          '1px solid rgba(100,150,255,0.20)',
-        transition:
-          'transform 0.2s ease, border-color 0.2s ease',
-        '&:hover': {
-          transform: 'translateY(-3px)',
-          borderColor:
-            'rgba(92,232,255,0.45)',
-        },
-      }}
-    >
-      <CardContent sx={{ p: 2.5 }}>
-        <Box
-          sx={{
-            width: 48,
-            height: 48,
-            borderRadius: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#5ce8ff',
-            background:
-              'rgba(92,232,255,0.10)',
-            mb: 2,
-          }}
-        >
-          {icon}
-        </Box>
-
-        <Typography
-          sx={{
-            fontSize: 18,
-            fontWeight: 900,
-          }}
-        >
-          {title}
-        </Typography>
-
-        <Typography
-          sx={{
-            color: '#8198df',
-            fontSize: 12,
-            lineHeight: 1.6,
-            mt: 0.8,
-          }}
-        >
-          {description}
-        </Typography>
-
-        <Button
-          endIcon={<ArrowForwardIcon />}
-          onClick={(event) => {
-            event.stopPropagation();
-            onClick();
-          }}
-          sx={{
-            mt: 1.5,
-            p: 0,
-            color: '#5ce8ff',
-            textTransform: 'none',
-            fontWeight: 800,
-          }}
-        >
-          Open
-        </Button>
-      </CardContent>
-    </Card>
-  );
+const emptyPerformance: PerformanceData = {
+  totalValue: 0,
+  totalGain: 0,
+  gainPercentage: 0,
+  deposit: 0,
+  profits: 0,
+  availableBalance: 0,
+  bonus: 0,
+  referrerBonus: 0,
+  buyingPower: 0,
+  marginAvailable: 0,
+  totalHoldingsValue: 0,
 };
 
 /* ============================================================
-   STAT CARD
+   REUSABLE COMPONENTS
 ============================================================ */
 
 interface StatCardProps {
@@ -301,278 +166,362 @@ const StatCard: React.FC<StatCardProps> = ({
   subtitle,
   positive,
   negative,
-}) => {
-  return (
-    <Card
-      sx={{
-        height: '100%',
-        borderRadius: 3,
-        color: '#fff',
-        background:
-          'linear-gradient(145deg,#101f63,#08143f)',
-        border:
-          '1px solid rgba(100,150,255,0.20)',
-      }}
-    >
-      <CardContent sx={{ p: 2.5 }}>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-        >
-          <Box>
-            <Typography
-              sx={{
-                color: '#8198df',
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: 0.7,
-                textTransform: 'uppercase',
-              }}
-            >
-              {title}
-            </Typography>
-
-            <Typography
-              sx={{
-                mt: 1,
-                fontSize: {
-                  xs: 22,
-                  sm: 26,
-                },
-                fontWeight: 900,
-              }}
-            >
-              {value}
-            </Typography>
-
-            {subtitle && (
-              <Typography
-                sx={{
-                  mt: 0.5,
-                  color: positive
-                    ? '#58f39b'
-                    : negative
-                    ? '#ff8297'
-                    : '#8198df',
-                  fontSize: 11,
-                  fontWeight: 700,
-                }}
-              >
-                {subtitle}
-              </Typography>
-            )}
-          </Box>
-
-          <Box
+}) => (
+  <Card
+    elevation={0}
+    sx={{
+      height: '100%',
+      border: `1px solid ${BORDER}`,
+      borderRadius: 3,
+      background: '#fff',
+    }}
+  >
+    <CardContent sx={{ p: 2.5 }}>
+      <Stack direction="row" justifyContent="space-between" spacing={1}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
             sx={{
-              width: 44,
-              height: 44,
-              borderRadius: 2,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#5ce8ff',
-              background:
-                'rgba(92,232,255,0.10)',
+              color: MUTED,
+              fontSize: 11,
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: 0.5,
             }}
           >
-            {icon}
-          </Box>
-        </Stack>
-      </CardContent>
-    </Card>
-  );
-};
+            {title}
+          </Typography>
 
-/* ============================================================
-   MARKET TICKER
-============================================================ */
+          <Typography
+            sx={{
+              color: TEXT,
+              fontSize: { xs: 19, sm: 23 },
+              fontWeight: 900,
+              mt: 1,
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {value}
+          </Typography>
 
-interface MarketTickerProps {
-  markets: MarketItem[];
-}
-
-const MarketTicker: React.FC<MarketTickerProps> = ({
-  markets,
-}) => {
-  return (
-    <Box
-      sx={{
-        width: '100%',
-        overflow: 'hidden',
-        borderTop:
-          '1px solid rgba(110,160,255,0.12)',
-        borderBottom:
-          '1px solid rgba(110,160,255,0.12)',
-        background:
-          'rgba(3,10,38,0.78)',
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          width: 'max-content',
-          animation:
-            'marketTicker 35s linear infinite',
-          '@keyframes marketTicker': {
-            from: {
-              transform: 'translateX(0)',
-            },
-            to: {
-              transform:
-                'translateX(-50%)',
-            },
-          },
-        }}
-      >
-        {[...markets, ...markets].map(
-          (market, index) => (
-            <Box
-              key={`${market.symbol}-${index}`}
+          {subtitle && (
+            <Typography
               sx={{
-                minWidth: {
-                  xs: 170,
-                  sm: 205,
-                },
-                px: 2,
-                py: 1.25,
-                borderRight:
-                  '1px solid rgba(255,255,255,0.06)',
+                mt: 0.7,
+                fontSize: 11,
+                fontWeight: 700,
+                color: positive
+                  ? GREEN
+                  : negative
+                    ? '#D64B55'
+                    : MUTED,
               }}
             >
-              <Stack
-                direction="row"
-                spacing={1}
-                alignItems="center"
-              >
-                <Typography
-                  sx={{
-                    color: '#fff',
-                    fontSize: 12,
-                    fontWeight: 900,
-                  }}
-                >
-                  {market.symbol}
-                </Typography>
+              {subtitle}
+            </Typography>
+          )}
+        </Box>
 
-                <Typography
-                  sx={{
-                    color:
-                      market.changePercent >=
-                      0
-                        ? '#58f39b'
-                        : '#ff8297',
-                    fontSize: 11,
-                    fontWeight: 900,
-                  }}
-                >
-                  {market.changePercent >=
-                  0
-                    ? '▲'
-                    : '▼'}{' '}
-                  {Math.abs(
-                    market.changePercent
-                  ).toFixed(2)}
-                  %
-                </Typography>
-              </Stack>
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            minWidth: 44,
+            borderRadius: 2.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: GREEN,
+            background: PALE_GREEN,
+          }}
+        >
+          {icon}
+        </Box>
+      </Stack>
+    </CardContent>
+  </Card>
+);
 
-              <Typography
-                sx={{
-                  color: '#a9b9eb',
-                  fontSize: 12,
-                  mt: 0.3,
-                }}
-              >
-                {market.price.toLocaleString(
-                  'en-US',
-                  {
-                    maximumFractionDigits: 4,
-                  }
-                )}
-              </Typography>
-            </Box>
-          )
-        )}
+interface QuickCardProps {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  onClick: () => void;
+}
+
+const QuickCard: React.FC<QuickCardProps> = ({
+  icon,
+  title,
+  description,
+  onClick,
+}) => (
+  <Card
+    elevation={0}
+    onClick={onClick}
+    sx={{
+      height: '100%',
+      cursor: 'pointer',
+      border: `1px solid ${BORDER}`,
+      borderRadius: 3,
+      transition: 'all .2s ease',
+      '&:hover': {
+        borderColor: GREEN,
+        transform: 'translateY(-3px)',
+        boxShadow: '0 10px 25px rgba(7,134,75,0.08)',
+      },
+    }}
+  >
+    <CardContent sx={{ p: 2.5 }}>
+      <Box
+        sx={{
+          width: 46,
+          height: 46,
+          borderRadius: 2.5,
+          background: PALE_GREEN,
+          color: GREEN,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          mb: 2,
+        }}
+      >
+        {icon}
       </Box>
+
+      <Typography sx={{ fontWeight: 900, color: TEXT, fontSize: 16 }}>
+        {title}
+      </Typography>
+
+      <Typography sx={{ color: MUTED, fontSize: 12, mt: 0.7, lineHeight: 1.6 }}>
+        {description}
+      </Typography>
+
+      <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 1.5 }}>
+        <Typography sx={{ color: GREEN, fontSize: 12, fontWeight: 800 }}>
+          Open
+        </Typography>
+        <ArrowForwardIcon sx={{ color: GREEN, fontSize: 16 }} />
+      </Stack>
+    </CardContent>
+  </Card>
+);
+
+const SectionTitle: React.FC<{
+  title: string;
+  subtitle?: string;
+  action?: React.ReactNode;
+}> = ({ title, subtitle, action }) => (
+  <Stack
+    direction="row"
+    justifyContent="space-between"
+    alignItems="center"
+    spacing={1}
+    sx={{ mb: 2 }}
+  >
+    <Box>
+      <Typography sx={{ fontSize: 19, fontWeight: 900, color: TEXT }}>
+        {title}
+      </Typography>
+      {subtitle && (
+        <Typography sx={{ fontSize: 12, color: MUTED, mt: 0.3 }}>
+          {subtitle}
+        </Typography>
+      )}
     </Box>
-  );
-};
+    {action}
+  </Stack>
+);
+
+const SidebarHeading: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => (
+  <Typography
+    sx={{
+      px: 2.5,
+      pt: 2.5,
+      pb: 1,
+      color: '#91A198',
+      fontSize: 10,
+      fontWeight: 900,
+      letterSpacing: 1,
+    }}
+  >
+    {children}
+  </Typography>
+);
+
+interface MenuItemProps {
+  icon: React.ReactNode;
+  text: string;
+  onClick: () => void;
+  active?: boolean;
+  badge?: string;
+}
+
+const MenuItem: React.FC<MenuItemProps> = ({
+  icon,
+  text,
+  onClick,
+  active,
+  badge,
+}) => (
+  <Button
+    fullWidth
+    onClick={onClick}
+    sx={{
+      justifyContent: 'flex-start',
+      color: active ? DARK_GREEN : '#526158',
+      background: active ? PALE_GREEN : 'transparent',
+      borderRadius: 2,
+      px: 2,
+      py: 1.25,
+      minHeight: 46,
+      textTransform: 'none',
+      '&:hover': {
+        background: PALE_GREEN,
+        color: DARK_GREEN,
+      },
+    }}
+  >
+    <Box
+      sx={{
+        width: 34,
+        display: 'flex',
+        justifyContent: 'center',
+        mr: 1,
+      }}
+    >
+      {icon}
+    </Box>
+
+    <Typography
+      sx={{
+        fontSize: 13,
+        fontWeight: active ? 900 : 700,
+        flexGrow: 1,
+        textAlign: 'left',
+      }}
+    >
+      {text}
+    </Typography>
+
+    {badge && (
+      <Chip
+        label={badge}
+        size="small"
+        sx={{
+          height: 21,
+          background: '#F0F3F1',
+          color: MUTED,
+          fontSize: 9,
+          fontWeight: 800,
+        }}
+      />
+    )}
+  </Button>
+);
+
+const MiniFinancial: React.FC<{ title: string; value: string }> = ({
+  title,
+  value,
+}) => (
+  <Box
+    sx={{
+      p: 1.8,
+      borderRadius: 2.5,
+      background: '#F7FAF8',
+      border: `1px solid ${BORDER}`,
+      minWidth: 0,
+    }}
+  >
+    <Typography
+      sx={{
+        color: MUTED,
+        fontSize: 9,
+        fontWeight: 800,
+        textTransform: 'uppercase',
+        letterSpacing: 0.4,
+      }}
+    >
+      {title}
+    </Typography>
+    <Typography
+      sx={{
+        mt: 0.7,
+        color: TEXT,
+        fontSize: { xs: 12, sm: 15 },
+        fontWeight: 900,
+        overflowWrap: 'anywhere',
+      }}
+    >
+      {value}
+    </Typography>
+  </Box>
+);
+
+const ProfileItem: React.FC<{ title: string; value: string }> = ({
+  title,
+  value,
+}) => (
+  <Box
+    sx={{
+      p: 1.8,
+      mb: 1.5,
+      borderRadius: 2.5,
+      background: '#F7FAF8',
+      border: `1px solid ${BORDER}`,
+    }}
+  >
+    <Typography
+      sx={{
+        color: MUTED,
+        fontSize: 10,
+        fontWeight: 800,
+        textTransform: 'uppercase',
+      }}
+    >
+      {title}
+    </Typography>
+    <Typography
+      sx={{
+        color: TEXT,
+        fontSize: 14,
+        fontWeight: 700,
+        mt: 0.5,
+        wordBreak: 'break-word',
+      }}
+    >
+      {value}
+    </Typography>
+  </Box>
+);
 
 /* ============================================================
    MAIN DASHBOARD
 ============================================================ */
 
 const Dashboard: React.FC = () => {
-  const [notifications, setNotifications] = useState<UserNotification[]>([]);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  useEffect(() => {
-  const loadNotifications = async () => {
-    try {
-      const response = await apiClient.get('/notifications');
-
-      setNotifications(
-        response.data?.notifications || response.data || []
-      );
-    } catch (error) {
-      console.error('Failed to load notifications:', error);
-    }
-  };
-
-  loadNotifications();
-}, []);
   const navigate = useNavigate();
 
+  const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const [menuOpen, setMenuOpen] =
-    useState(false);
-
-  const [profileOpen, setProfileOpen] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState('');
-
-  const [profile, setProfile] =
-    useState<UserProfile>({
-      name: '',
-      email: '',
-      username: '',
-      accountId: '',
-    });
+  const [profile, setProfile] = useState<UserProfile>({
+    name: '',
+    email: '',
+    username: '',
+    accountId: '',
+  });
 
   const [performance, setPerformance] =
-    useState<PerformanceData>({
-      totalValue: 0,
-      totalGain: 0,
-      gainPercentage: 0,
-      deposit: 0,
-      profits: 0,
-      availableBalance: 0,
-      bonus: 0,
-      referrerBonus: 0,
-      buyingPower: 0,
-      marginAvailable: 0,
-      totalHoldingsValue: 0,
-    });
+    useState<PerformanceData>(emptyPerformance);
 
-  const [account, setAccount] =
-    useState<AccountData | null>(null);
-
-  const [holdings, setHoldings] =
-    useState<Holding[]>([]);
-
-  const [allocation, setAllocation] =
-    useState<Allocation[]>([]);
-
-  const [markets, setMarkets] =
-    useState<MarketItem[]>(
-      initialMarkets
-    );
+  const [account, setAccount] = useState<AccountData | null>(null);
+  const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [allocation, setAllocation] = useState<Allocation[]>([]);
 
   /* ==========================================================
      PROFILE
@@ -580,31 +529,16 @@ const Dashboard: React.FC = () => {
 
   const loadProfile = () => {
     try {
-      const keys = [
-        'user',
-        'currentUser',
-        'authUser',
-        'profile',
-      ];
-
+      const keys = ['user', 'currentUser', 'authUser', 'profile'];
       let storedUser: any = null;
 
       for (const key of keys) {
-        const value =
-          localStorage.getItem(key);
-
-        if (!value) {
-          continue;
-        }
+        const value = localStorage.getItem(key);
+        if (!value) continue;
 
         try {
-          const parsed =
-            JSON.parse(value);
-
-          if (
-            parsed &&
-            typeof parsed === 'object'
-          ) {
+          const parsed = JSON.parse(value);
+          if (parsed && typeof parsed === 'object') {
             storedUser = parsed;
             break;
           }
@@ -614,34 +548,22 @@ const Dashboard: React.FC = () => {
       }
 
       const token =
-        localStorage.getItem(
-          'authToken'
-        ) ||
-        localStorage.getItem(
-          'accessToken'
-        ) ||
-        localStorage.getItem(
-          'token'
-        );
+        localStorage.getItem('authToken') ||
+        localStorage.getItem('accessToken') ||
+        localStorage.getItem('token');
 
       let tokenUser: any = null;
 
       if (token) {
         try {
-          const parts =
-            token.split('.');
-
+          const parts = token.split('.');
           if (parts.length === 3) {
-            const normalized =
-              parts[1]
-                .replace(/-/g, '+')
-                .replace(/_/g, '/');
+            const normalized = parts[1]
+              .replace(/-/g, '+')
+              .replace(/_/g, '/');
 
-            const decoded =
-              atob(normalized);
-
-            tokenUser =
-              JSON.parse(decoded);
+            const decoded = atob(normalized);
+            tokenUser = JSON.parse(decoded);
           }
         } catch {
           tokenUser = null;
@@ -654,19 +576,14 @@ const Dashboard: React.FC = () => {
       };
 
       const firstName = String(
-        user.firstName ||
-          user.first_name ||
-          ''
+        user.firstName || user.first_name || '',
       ).trim();
 
       const lastName = String(
-        user.lastName ||
-          user.last_name ||
-          ''
+        user.lastName || user.last_name || '',
       ).trim();
 
-      const combinedName =
-        `${firstName} ${lastName}`.trim();
+      const combinedName = `${firstName} ${lastName}`.trim();
 
       setProfile({
         name: String(
@@ -674,19 +591,15 @@ const Dashboard: React.FC = () => {
             user.fullName ||
             user.full_name ||
             combinedName ||
-            ''
+            '',
         ).trim(),
 
         email: String(
-          user.email ||
-            user.emailAddress ||
-            ''
+          user.email || user.emailAddress || '',
         ).trim(),
 
         username: String(
-          user.username ||
-            user.userName ||
-            ''
+          user.username || user.userName || '',
         ).trim(),
 
         accountId: String(
@@ -694,14 +607,11 @@ const Dashboard: React.FC = () => {
             user.account_id ||
             user.id ||
             user._id ||
-            ''
+            '',
         ).trim(),
       });
     } catch (profileError) {
-      console.error(
-        'Profile loading error:',
-        profileError
-      );
+      console.error('Profile loading error:', profileError);
     }
   };
 
@@ -709,326 +619,174 @@ const Dashboard: React.FC = () => {
      DASHBOARD API
   ========================================================== */
 
-  const loadDashboardData =
-    async () => {
-      try {
-        setLoading(true);
-        setError('');
+  const loadDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError('');
 
-        const [
-          performanceResponse,
-          accountResponse,
-          holdingsResponse,
-          allocationResponse,
-        ] = await Promise.all([
-          apiClient.get(
-            '/portfolio/performance'
-          ),
+      const [
+        performanceResponse,
+        accountResponse,
+        holdingsResponse,
+        allocationResponse,
+      ] = await Promise.all([
+        apiClient.get('/portfolio/performance'),
+        apiClient.get('/portfolio/account'),
+        apiClient.get('/portfolio/holdings'),
+        apiClient.get('/portfolio/allocation'),
+      ]);
 
-          apiClient.get(
-            '/portfolio/account'
-          ),
+      const data = performanceResponse.data || {};
 
-          apiClient.get(
-            '/portfolio/holdings'
-          ),
+      setPerformance({
+        totalValue: Number(data.totalValue) || 0,
+        totalGain: Number(data.totalGain) || 0,
+        gainPercentage: Number(data.gainPercentage) || 0,
+        deposit: Number(data.deposit) || 0,
+        profits: Number(data.profits) || 0,
+        availableBalance: Number(data.availableBalance) || 0,
+        bonus: Number(data.bonus) || 0,
+        referrerBonus: Number(data.referrerBonus) || 0,
+        buyingPower: Number(data.buyingPower) || 0,
+        marginAvailable: Number(data.marginAvailable) || 0,
+        totalHoldingsValue: Number(data.totalHoldingsValue) || 0,
+      });
 
-          apiClient.get(
-            '/portfolio/allocation'
-          ),
-        ]);
+      setAccount(accountResponse.data?.account || null);
 
-        const performanceData =
-          performanceResponse.data ||
-          {};
+      const holdingsData =
+        holdingsResponse.data?.holdings ??
+        holdingsResponse.data;
 
-        setPerformance({
-          totalValue:
-            Number(
-              performanceData.totalValue
-            ) || 0,
+      setHoldings(
+        Array.isArray(holdingsData) ? holdingsData : [],
+      );
 
-          totalGain:
-            Number(
-              performanceData.totalGain
-            ) || 0,
+      const allocationData =
+        allocationResponse.data?.allocation ??
+        allocationResponse.data;
 
-          gainPercentage:
-            Number(
-              performanceData.gainPercentage
-            ) || 0,
+      setAllocation(
+        Array.isArray(allocationData) ? allocationData : [],
+      );
+    } catch (dashboardError: any) {
+      console.error('Dashboard loading error:', dashboardError);
 
-          deposit:
-            Number(
-              performanceData.deposit
-            ) || 0,
-
-          profits:
-            Number(
-              performanceData.profits
-            ) || 0,
-
-          availableBalance:
-            Number(
-              performanceData.availableBalance
-            ) || 0,
-
-          bonus:
-            Number(
-              performanceData.bonus
-            ) || 0,
-
-          referrerBonus:
-            Number(
-              performanceData.referrerBonus
-            ) || 0,
-
-          buyingPower:
-            Number(
-              performanceData.buyingPower
-            ) || 0,
-
-          marginAvailable:
-            Number(
-              performanceData.marginAvailable
-            ) || 0,
-
-          totalHoldingsValue:
-            Number(
-              performanceData.totalHoldingsValue
-            ) || 0,
-        });
-
-        setAccount(
-          accountResponse.data?.account ||
-            null
+      if (dashboardError?.response?.status === 401) {
+        setError(
+          'Your login session has expired. Please login again.',
         );
-
-        setHoldings(
-          Array.isArray(
-            holdingsResponse.data?.holdings
-          )
-            ? holdingsResponse.data
-                .holdings
-            : []
+      } else {
+        setError(
+          dashboardError?.response?.data?.message ||
+            dashboardError?.response?.data?.error ||
+            'Unable to load your dashboard data.',
         );
-
-        setAllocation(
-          Array.isArray(
-            allocationResponse.data
-              ?.allocation
-          )
-            ? allocationResponse.data
-                .allocation
-            : []
-        );
-      } catch (dashboardError: any) {
-        console.error(
-          'Dashboard loading error:',
-          dashboardError
-        );
-
-        if (
-          dashboardError?.response
-            ?.status === 401
-        ) {
-          setError(
-            'Your login session has expired. Please login again.'
-          );
-        } else {
-          setError(
-            dashboardError?.response
-              ?.data?.message ||
-              dashboardError?.response
-                ?.data?.error ||
-              'Unable to load your dashboard data.'
-          );
-        }
-      } finally {
-        setLoading(false);
       }
-    };
+    } finally {
+      setLoading(false);
+    }
+  };
 
   /* ==========================================================
-     MARKET MOVEMENT
+     NOTIFICATIONS
   ========================================================== */
 
-  useEffect(() => {
-    const interval =
-      window.setInterval(() => {
-        setMarkets(
-          (previous) =>
-            previous.map(
-              (market) => {
-                const movement =
-                  (Math.random() -
-                    0.5) *
-                  0.001;
+  const loadNotifications = async () => {
+    try {
+      const response = await apiClient.get('/notifications');
 
-                const nextPrice =
-                  Math.max(
-                    0.0001,
-                    market.price +
-                      market.price *
-                        movement
-                  );
+      const data =
+        response.data?.notifications ?? response.data;
 
-                const nextPercent =
-                  movement * 100;
-
-                return {
-                  ...market,
-                  price: nextPrice,
-                  change:
-                    market.change +
-                    nextPrice -
-                    market.price,
-                  changePercent:
-                    nextPercent,
-                };
-              }
-            )
-        );
-      }, 3500);
-
-    return () =>
-      window.clearInterval(
-        interval
+      setNotifications(Array.isArray(data) ? data : []);
+    } catch (notificationError) {
+      console.error(
+        'Failed to load notifications:',
+        notificationError,
       );
-  }, []);
+    }
+  };
 
   useEffect(() => {
     loadProfile();
     loadDashboardData();
+    loadNotifications();
   }, []);
 
   /* ==========================================================
-     DISPLAY
+     DISPLAY HELPERS
   ========================================================== */
 
-  const displayName =
-    useMemo(() => {
-      if (profile.name) {
-        return profile.name;
-      }
+  const displayName = useMemo(() => {
+    if (profile.name) return profile.name;
+    if (profile.username) return profile.username;
+    return 'Account Holder';
+  }, [profile.name, profile.username]);
 
-      if (profile.username) {
-        return profile.username;
-      }
+  const initials = useMemo(() => {
+    const value = displayName.trim();
+    if (!value) return 'A';
 
-      return 'Account Holder';
-    }, [
-      profile.name,
-      profile.username,
-    ]);
+    const parts = value.split(/\s+/);
 
-  const initials =
-    useMemo(() => {
-      const value =
-        displayName.trim();
-
-      if (!value) {
-        return 'A';
-      }
-
-      const parts =
-        value.split(/\s+/);
-
-      if (parts.length >= 2) {
-        return (
-          parts[0][0] +
-          parts[
-            parts.length - 1
-          ][0]
-        ).toUpperCase();
-      }
-
-      return value
-        .slice(0, 2)
-        .toUpperCase();
-    }, [displayName]);
-
-  const money = (value: number) => {
-  const currency =
-    account?.currency || 'USD';
-
-  if (!Number.isFinite(value)) {
-    value = 0;
-  }
-
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-  } catch {
-    return `${currency} ${Number(value).toLocaleString(
-      'en-US',
-      {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }
-    )}`;
-  }
-};
-
-  const number = (
-    value: number
-  ) => {
-    if (
-      !Number.isFinite(value)
-    ) {
-      return '0';
+    if (parts.length >= 2) {
+      return (
+        parts[0][0] + parts[parts.length - 1][0]
+      ).toUpperCase();
     }
 
-    return value.toLocaleString(
-      'en-US',
-      {
-        maximumFractionDigits: 4,
-      }
-    );
+    return value.slice(0, 2).toUpperCase();
+  }, [displayName]);
+
+  const money = (value: number) => {
+    const currency = account?.currency || 'USD';
+    const safeValue = Number.isFinite(value) ? value : 0;
+
+    try {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(safeValue);
+    } catch {
+      return `${currency} ${safeValue.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
   };
+
+  const number = (value: number) => {
+    if (!Number.isFinite(value)) return '0';
+
+    return value.toLocaleString('en-US', {
+      maximumFractionDigits: 4,
+    });
+  };
+
+  const unreadCount = notifications.filter(
+    (notification) => !notification.is_read,
+  ).length;
 
   /* ==========================================================
      NAVIGATION
   ========================================================== */
 
-  const goDashboard = () => {
+  const navigateTo = (path: string) => {
     setMenuOpen(false);
-    navigate('/dashboard');
+    setProfileOpen(false);
+    navigate(path);
   };
 
-  const goWallet = () => {
-    setMenuOpen(false);
-    navigate('/wallet');
-  };
-
-  const goPortfolio = () => {
-    setMenuOpen(false);
-    navigate('/portfolio');
-  };
-
-  const goMarket = () => {
-    setMenuOpen(false);
-    navigate('/market');
-  };
-
-  const goTrading = () => {
-    setMenuOpen(false);
-    navigate('/trading');
-  };
-
-  const goAccountStatement = () => {
-    setMenuOpen(false);
-    navigate('/account-statement');
-  };
-
-  const goSupport = () => {
-    setMenuOpen(false);
-    navigate('/support');
-  };
+  const goDashboard = () => navigateTo('/dashboard');
+  const goWallet = () => navigateTo('/wallet');
+  const goPortfolio = () => navigateTo('/portfolio');
+  const goMarket = () => navigateTo('/market');
+  const goTrading = () => navigateTo('/trading');
+  const goStatement = () => navigateTo('/account-statement');
+  const goSupport = () => navigateTo('/support');
 
   const logout = () => {
     const keys = [
@@ -1041,326 +799,252 @@ const Dashboard: React.FC = () => {
       'profile',
     ];
 
-    keys.forEach((key) => {
-      localStorage.removeItem(key);
-    });
+    keys.forEach((key) => localStorage.removeItem(key));
 
     setMenuOpen(false);
     setProfileOpen(false);
-
     navigate('/login');
   };
 
+  const showComingSoon = (message: string) => {
+    setMenuOpen(false);
+    setError(message);
+  };
+
+  const panelSx = {
+    border: `1px solid ${BORDER}`,
+    borderRadius: 3,
+    background: '#fff',
+    boxShadow: '0 4px 18px rgba(20,50,30,0.035)',
+  };
+
+  const cellSx = {
+    color: TEXT,
+    borderColor: BORDER,
+    fontSize: 12,
+    whiteSpace: 'nowrap',
+  };
+
   /* ==========================================================
-     SIDEBAR
+     SIDEBAR CONTENT
+  ========================================================== */
+
+  const sidebarContent = (
+    <Box
+      sx={{
+        width: { xs: '84vw', sm: 290 },
+        maxWidth: 310,
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        background: '#fff',
+        color: TEXT,
+      }}
+    >
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        sx={{ px: 2, py: 2, borderBottom: `1px solid ${BORDER}` }}
+      >
+        <Box
+          component="img"
+          src={logo}
+          alt="Global Digital Market"
+          sx={{ width: 190, height: 48, objectFit: 'contain' }}
+        />
+
+        <IconButton onClick={() => setMenuOpen(false)}>
+          <CloseIcon />
+        </IconButton>
+      </Stack>
+
+      <Box sx={{ flex: 1, overflowY: 'auto', px: 1.5, pb: 2 }}>
+        <SidebarHeading>OVERVIEW</SidebarHeading>
+
+        <MenuItem
+          icon={<DashboardIcon />}
+          text="Dashboard"
+          active
+          onClick={goDashboard}
+        />
+
+        <MenuItem
+          icon={<ReceiptLongIcon />}
+          text="Account Statement"
+          onClick={goStatement}
+        />
+
+        <SidebarHeading>PORTFOLIO & INVESTMENTS</SidebarHeading>
+
+        <MenuItem
+          icon={<AutoGraphIcon />}
+          text="Investment Plans"
+          badge="Coming Soon"
+          onClick={() =>
+            showComingSoon('Investment Plans is being prepared.')
+          }
+        />
+
+        <MenuItem
+          icon={<PieChartIcon />}
+          text="My Portfolio"
+          onClick={goPortfolio}
+        />
+
+        <MenuItem
+          icon={<ShowChartIcon />}
+          text="Performance History"
+          onClick={() =>
+            showComingSoon(
+              'Historical performance will appear when historical data is available.',
+            )
+          }
+        />
+
+        <SidebarHeading>TRADING & MARKETS</SidebarHeading>
+
+        <MenuItem
+          icon={<CandlestickChartIcon />}
+          text="Markets"
+          onClick={goMarket}
+        />
+
+        <MenuItem
+          icon={<ShowChartIcon />}
+          text="Trading"
+          onClick={goTrading}
+        />
+
+        <MenuItem
+          icon={<PersonOutlineIcon />}
+          text="Copy Trading"
+          badge="Pro"
+          onClick={() =>
+            showComingSoon('Copy Trading is being prepared.')
+          }
+        />
+
+        <MenuItem
+          icon={<AutoGraphIcon />}
+          text="AI Trading"
+          badge="AI"
+          onClick={() =>
+            showComingSoon('AI Trading is being prepared.')
+          }
+        />
+
+        <SidebarHeading>MARKET INTELLIGENCE</SidebarHeading>
+
+        <MenuItem
+          icon={<TrendingUpIcon />}
+          text="Premium Signals"
+          badge="Premium"
+          onClick={() =>
+            showComingSoon('Premium Signals is being prepared.')
+          }
+        />
+
+        <Divider sx={{ my: 1.5, borderColor: BORDER }} />
+
+        <SidebarHeading>ACCOUNT</SidebarHeading>
+
+        <MenuItem
+          icon={<VerifiedUserIcon />}
+          text="KYC Verification"
+          onClick={() => navigateTo('/kyc')}
+        />
+
+        <MenuItem
+          icon={<PersonOutlineIcon />}
+          text="Profile"
+          onClick={() => {
+            setMenuOpen(false);
+            setProfileOpen(true);
+          }}
+        />
+
+        <MenuItem
+          icon={<SecurityIcon />}
+          text="Security"
+          onClick={() => navigateTo('/security')}
+        />
+
+        <MenuItem
+          icon={<SettingsIcon />}
+          text="Settings"
+          onClick={() => navigateTo('/settings')}
+        />
+
+        <SidebarHeading>SUPPORT</SidebarHeading>
+
+        <MenuItem
+          icon={<SupportAgentIcon />}
+          text="Support"
+          onClick={goSupport}
+        />
+
+        <MenuItem
+          icon={<EmailOutlinedIcon />}
+          text="Email Support"
+          onClick={goSupport}
+        />
+      </Box>
+
+      <Box sx={{ p: 2, borderTop: `1px solid ${BORDER}` }}>
+        <Button
+          fullWidth
+          startIcon={<LogoutIcon />}
+          onClick={logout}
+          sx={{
+            color: '#D34C56',
+            border: '1px solid #F2DADD',
+            borderRadius: 2,
+            py: 1.1,
+            textTransform: 'none',
+            fontWeight: 800,
+          }}
+        >
+          Logout
+        </Button>
+      </Box>
+    </Box>
+  );
+
+  /* ==========================================================
+     MAIN
   ========================================================== */
 
   return (
     <Box
       sx={{
         minHeight: '100vh',
-        color: '#fff',
-        background:
-          'radial-gradient(circle at top right, rgba(25,84,199,0.30), transparent 30%), linear-gradient(180deg,#02071f 0%,#071453 55%,#091b68 100%)',
-        pb: 6,
+        background: BACKGROUND,
+        color: TEXT,
+        pb: 5,
       }}
     >
+      {/* SIDEBAR */}
+
       <Drawer
         anchor="left"
         open={menuOpen}
-        onClose={() =>
-          setMenuOpen(false)
-        }
-        PaperProps={{
-          sx: {
-            background:
-              'transparent',
-          },
-        }}
+        onClose={() => setMenuOpen(false)}
+        PaperProps={{ sx: { border: 0 } }}
       >
-        <Box
-          sx={{
-            width: {
-              xs: '86vw',
-              sm: 360,
-            },
-            maxWidth: 360,
-            height: '100%',
-            overflowY: 'auto',
-            color: '#fff',
-            background:
-              'linear-gradient(180deg,#050d35,#0b1d68,#102e86)',
-          }}
-        >
-          <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-            sx={{
-              px: 2,
-              py: 2,
-              borderBottom:
-                '1px solid rgba(255,255,255,0.12)',
-            }}
-          >
-            <Box>
-              <Typography
-                sx={{
-                  fontSize: 19,
-                  fontWeight: 900,
-                }}
-              >
-                Global Digital Market
-              </Typography>
-
-              <Typography
-                sx={{
-                  color: '#7fa0ff',
-                  fontSize: 9,
-                  letterSpacing: 1,
-                }}
-              >
-                BUILT FOR TRADERS & INVESTORS
-              </Typography>
-            </Box>
-
-            <IconButton
-              onClick={() =>
-                setMenuOpen(false)
-              }
-              sx={{
-                color: '#fff',
-              }}
-            >
-              <CloseIcon />
-            </IconButton>
-          </Stack>
-
-          <SidebarHeading>
-            OVERVIEW
-          </SidebarHeading>
-
-          <MenuItem
-            icon={<DashboardIcon />}
-            text="Dashboard"
-            onClick={goDashboard}
-          />
-
-          <MenuItem
-            icon={<ReceiptLongIcon />}
-            text="Account Statement"
-            onClick={goAccountStatement}
-          />
-
-          <SidebarHeading>
-            PORTFOLIO & INVESTMENTS
-          </SidebarHeading>
-
-          <MenuItem
-            icon={<AutoGraphIcon />}
-            text="Investment Plans"
-            badge="Coming Soon"
-            badgeColor="#5369a9"
-            onClick={() => {
-              setMenuOpen(false);
-              setError(
-                'Investment Plans is being prepared.'
-              );
-            }}
-          />
-
-          <MenuItem
-            icon={<PieChartIcon />}
-            text="My Portfolio"
-            onClick={goPortfolio}
-          />
-
-          <MenuItem
-            icon={<ShowChartIcon />}
-            text="Performance History"
-            onClick={() => {
-              setMenuOpen(false);
-              setError(
-                'Historical performance will appear when historical data is available.'
-              );
-            }}
-          />
-
-          <SidebarHeading>
-            TRADING & MARKETS
-          </SidebarHeading>
-
-          <MenuItem
-            icon={
-              <CandlestickChartIcon />
-            }
-            text="Live Markets"
-            badge="Live"
-            badgeColor="#18b86a"
-            onClick={goMarket}
-          />
-
-          <MenuItem
-            icon={<ShowChartIcon />}
-            text="Trading"
-            onClick={goTrading}
-          />
-
-          <MenuItem
-            icon={<PersonOutlineIcon />}
-            text="Copy Trading"
-            badge="Pro"
-            badgeColor="#8d45d9"
-            onClick={() => {
-              setMenuOpen(false);
-              setError(
-                'Copy Trading is being prepared.'
-              );
-            }}
-          />
-
-          <MenuItem
-            icon={<AutoGraphIcon />}
-            text="AI Trading"
-            badge="AI"
-            badgeColor="#367cae"
-            onClick={() => {
-              setMenuOpen(false);
-              setError(
-                'AI Trading is being prepared.'
-              );
-            }}
-          />
-
-          <SidebarHeading>
-            MARKET INTELLIGENCE
-          </SidebarHeading>
-
-          <MenuItem
-            icon={
-              <TrendingUpIcon />
-            }
-            text="Premium Signals"
-            badge="Premium"
-            badgeColor="#b48527"
-            onClick={() => {
-              setMenuOpen(false);
-              setError(
-                'Premium Signals is being prepared.'
-              );
-            }}
-          />
-
-          <Divider
-            sx={{
-              my: 2,
-              borderColor:
-                'rgba(255,255,255,0.10)',
-            }}
-          />
-
-          <SidebarHeading>
-            ACCOUNT
-          </SidebarHeading>
-         
-         <MenuItem
-         icon={<VerifiedUserIcon />}
-         text="KYC Verification"
-         onClick={() => {
-         setMenuOpen(false);
-         navigate('/kyc');
-       }}
-      />
-          <MenuItem
-            icon={
-              <PersonOutlineIcon />
-            }
-            text="Profile"
-            onClick={() => {
-              setMenuOpen(false);
-              setProfileOpen(true);
-            }}
-          />
-
-          <MenuItem
-            icon={<SecurityIcon />}
-            text="Security"
-            onClick={() => {
-              setMenuOpen(false);
-              navigate('/security');
-            }}
-          />
-
-          <MenuItem
-            icon={<SettingsIcon />}
-            text="Settings"
-            onClick={() => {
-              setMenuOpen(false);
-              navigate('/settings');
-            }}
-          />
-
-          <SidebarHeading>
-            SUPPORT
-          </SidebarHeading>
-
-          <MenuItem
-            icon={<SupportAgentIcon />}
-            text="Live Chat"
-            badge="Online"
-            badgeColor="#18b86a"
-            onClick={goSupport}
-          />
-
-          <MenuItem
-            icon={<EmailOutlinedIcon />}
-            text="Email Support"
-            onClick={goSupport}
-          />
-
-          <Box
-            sx={{
-              px: 2,
-              mt: 2,
-              pb: 3,
-            }}
-          >
-            <Button
-              fullWidth
-              startIcon={
-                <LogoutIcon />
-              }
-              onClick={logout}
-              sx={{
-                color: '#ff8297',
-                border:
-                  '1px solid rgba(255,100,130,0.25)',
-                textTransform:
-                  'none',
-                py: 1.2,
-              }}
-            >
-              Logout
-            </Button>
-          </Box>
-        </Box>
+        {sidebarContent}
       </Drawer>
 
-      {/* ======================================================
-          TOP BAR
-      ====================================================== */}
+      {/* TOP BAR */}
 
       <Box
         sx={{
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          background:
-            'rgba(2,7,31,0.96)',
-          backdropFilter:
-            'blur(14px)',
-          borderBottom:
-            '1px solid rgba(125,150,255,0.18)',
+          background: 'rgba(255,255,255,0.96)',
+          backdropFilter: 'blur(14px)',
+          borderBottom: `1px solid ${BORDER}`,
         }}
       >
         <Container maxWidth="xl">
@@ -1368,338 +1052,221 @@ const Dashboard: React.FC = () => {
             direction="row"
             alignItems="center"
             spacing={1.5}
-            sx={{
-              py: 1.5,
-            }}
+            sx={{ py: 1.2 }}
           >
             <IconButton
-              onClick={() =>
-                setMenuOpen(true)
-              }
+              onClick={() => setMenuOpen(true)}
               sx={{
-                color: '#fff',
-                background:
-                  'rgba(60,90,220,0.25)',
+                color: DARK_GREEN,
+                background: PALE_GREEN,
+                borderRadius: 2,
               }}
             >
               <MenuIcon />
             </IconButton>
 
-            <Box
-              sx={{
-                flexGrow: 1,
-              }}
-            >
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
               <Box
-  component="img"
-  src={logo}
-  alt="GlobalDigitalMarket"
-  sx={{
-    width: {
-      xs: 150,
-      sm: 190,
-    },
-    height: {
-      xs: 42,
-      sm: 52,
-    },
-    objectFit: 'contain',
-    display: 'block',
-  }}
-/>
-
+                component="img"
+                src={logo}
+                alt="Global Digital Market"
+                sx={{
+                  width: { xs: 145, sm: 185 },
+                  height: { xs: 38, sm: 46 },
+                  objectFit: 'contain',
+                  display: 'block',
+                }}
+              />
               <Typography
                 sx={{
-                  color: '#7691e5',
+                  color: MUTED,
                   fontSize: 9,
-                  letterSpacing: 1,
+                  letterSpacing: 0.8,
+                  mt: -0.2,
                 }}
               >
-                BUILT FOR TRADERS & INVESTORS
+                YOUR GLOBAL FINANCIAL DASHBOARD
               </Typography>
             </Box>
-                
-       <IconButton
-  aria-label="notifications"
-  onClick={() => setNotificationsOpen(true)}
-  sx={{
-    color: '#fff',
-  }}
->
-  <Badge
-    badgeContent={
-      notifications.filter(
-        (notification) => !notification.is_read
-      ).length
-    }
-    color="error"
-  >
-    <NotificationsNoneIcon />
-  </Badge>
-</IconButton>
 
-<Button
-  onClick={() => setProfileOpen(true)}
->
-  <Avatar
-    sx={{
-      width: 40,
-      height: 40,
-      fontSize: 14,
-      fontWeight: 900,
-      background:
-        'linear-gradient(135deg,#19d8ff,#285cff)',
-    }}
-  >
-    {initials}
-  </Avatar>
-</Button>
-</Stack>
-</Container>
-
-        <MarketTicker
-          markets={markets}
-        />
-      </Box>
-
-      {/* ======================================================
-          MAIN
-      ====================================================== */}
-
-      <Container
-        maxWidth="xl"
-        sx={{
-          py: {
-            xs: 3,
-            md: 5,
-          },
-        }}
-      >
-        {/* HERO */}
-
-        <Card
-          sx={{
-            mb: 3,
-            borderRadius: 4,
-            color: '#fff',
-            overflow: 'hidden',
-            background:
-              'linear-gradient(135deg,#0d1e62 0%,#144dc5 58%,#087fda 100%)',
-            border:
-              '1px solid rgba(130,190,255,0.28)',
-            boxShadow:
-              '0 20px 60px rgba(0,0,0,0.25)',
-          }}
-        >
-          <CardContent
-            sx={{
-              p: {
-                xs: 2.5,
-                md: 4,
-              },
-            }}
-          >
-            <Stack
-              direction={{
-                xs: 'column',
-                md: 'row',
-              }}
-              justifyContent="space-between"
-              spacing={3}
+            <IconButton
+              aria-label="notifications"
+              onClick={() => setNotificationsOpen(true)}
+              sx={{ color: TEXT }}
             >
-              <Box
+              <Badge badgeContent={unreadCount} color="error">
+                <NotificationsNoneIcon />
+              </Badge>
+            </IconButton>
+
+            <Button
+              onClick={() => setProfileOpen(true)}
+              sx={{ minWidth: 0, p: 0.3 }}
+            >
+              <Avatar
                 sx={{
-                  maxWidth: 720,
+                  width: 39,
+                  height: 39,
+                  fontSize: 13,
+                  fontWeight: 900,
+                  color: '#fff',
+                  background: `linear-gradient(135deg,${GREEN},${DARK_GREEN})`,
                 }}
               >
+                {initials}
+              </Avatar>
+            </Button>
+          </Stack>
+        </Container>
+      </Box>
+
+      <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 } }}>
+        {/* WELCOME */}
+
+        <Card
+          elevation={0}
+          sx={{
+            ...panelSx,
+            mb: 2.5,
+            overflow: 'hidden',
+            background:
+              'linear-gradient(115deg,#FFFFFF 0%,#F0FAF4 100%)',
+          }}
+        >
+          <CardContent sx={{ p: { xs: 2.5, md: 3.5 } }}>
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', md: 'center' }}
+              spacing={2.5}
+            >
+              <Box sx={{ maxWidth: 650 }}>
                 <Chip
                   icon={<PublicIcon />}
                   label="GLOBAL FINANCIAL MARKETS"
                   size="small"
                   sx={{
-                    color: '#fff',
-                    background:
-                      'rgba(0,0,0,0.18)',
+                    color: DARK_GREEN,
+                    background: PALE_GREEN,
                     fontWeight: 900,
-                    mb: 2,
+                    mb: 1.8,
                   }}
                 />
 
                 <Typography
                   sx={{
-                    fontSize: {
-                      xs: 29,
-                      md: 42,
-                    },
+                    fontSize: { xs: 25, sm: 32, md: 38 },
                     fontWeight: 900,
-                    lineHeight: 1.1,
+                    lineHeight: 1.15,
                     letterSpacing: -1,
+                    color: TEXT,
+                    overflowWrap: 'anywhere',
                   }}
                 >
-                  Welcome back,{' '}
-                  {displayName}
+                  Welcome back, {displayName}
                 </Typography>
 
                 <Typography
                   sx={{
-                    color: '#d0ddff',
-                    mt: 1.5,
-                    fontSize: {
-                      xs: 14,
-                      md: 16,
-                    },
+                    color: MUTED,
+                    mt: 1.2,
+                    fontSize: 14,
                     lineHeight: 1.7,
                   }}
                 >
-                  Trade and invest across
-                  global financial markets
-                  through CFDs on forex,
-                  indices, commodities and
-                  shares.
-                </Typography>
-
-                <Typography
-                  sx={{
-                    color: '#b7c9fa',
-                    mt: 1,
-                    fontSize: 12,
-                  }}
-                >
-                  Transparent pricing.
-                  Reliable execution.
-                  Responsive support.
+                  Your account overview, portfolio and trading
+                  workspace—all in one place.
                 </Typography>
               </Box>
 
               <Box
                 sx={{
-                  minWidth: {
-                    xs: '100%',
-                    md: 270,
-                  },
-                  alignSelf: {
-                    xs: 'stretch',
-                    md: 'center',
-                  },
-                  p: 2.5,
+                  width: { xs: '100%', md: 245 },
+                  p: 2.2,
                   borderRadius: 3,
-                  background:
-                    'rgba(0,0,0,0.15)',
-                  border:
-                    '1px solid rgba(255,255,255,0.12)',
+                  border: '1px solid #DDEDE2',
+                  background: '#fff',
                 }}
               >
                 <Typography
                   sx={{
-                    color: '#b9caff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    letterSpacing: 1,
+                    color: MUTED,
+                    fontSize: 10,
+                    fontWeight: 900,
+                    letterSpacing: 0.8,
                   }}
                 >
-                  MARKET STATUS
+                  ACCOUNT STATUS
                 </Typography>
 
                 <Stack
                   direction="row"
-                  spacing={1}
                   alignItems="center"
-                  sx={{
-                    mt: 1,
-                  }}
+                  spacing={1}
+                  sx={{ mt: 1 }}
                 >
                   <Box
                     sx={{
                       width: 9,
                       height: 9,
-                      borderRadius:
-                        '50%',
+                      borderRadius: '50%',
                       background:
-                        '#58f39b',
-                      boxShadow:
-                        '0 0 12px rgba(88,243,155,0.8)',
+                        account?.status?.toLowerCase() === 'active'
+                          ? GREEN
+                          : '#D6A33B',
                     }}
                   />
-
-                  <Typography
-                    sx={{
-                      fontWeight: 900,
-                    }}
-                  >
-                    Markets Active
+                  <Typography sx={{ color: TEXT, fontWeight: 900 }}>
+                    {account?.status || 'Status unavailable'}
                   </Typography>
                 </Stack>
 
                 <Typography
-                  sx={{
-                    color: '#b9caff',
-                    fontSize: 11,
-                    mt: 1,
-                  }}
+                  sx={{ color: MUTED, fontSize: 11, mt: 0.8 }}
                 >
-                  Monitor prices and manage
-                  your positions from your
-                  dashboard.
+                  Your account information is retrieved securely
+                  from your account.
                 </Typography>
               </Box>
             </Stack>
           </CardContent>
         </Card>
 
-        {/* ERROR */}
-
         {error && (
           <Alert
             severity="info"
-            onClose={() =>
-              setError('')
-            }
-            sx={{
-              mb: 3,
-            }}
+            onClose={() => setError('')}
+            sx={{ mb: 2.5, borderRadius: 2 }}
           >
             {error}
           </Alert>
         )}
 
-        {/* ====================================================
-            PORTFOLIO VALUE
-        ==================================================== */}
+        {/* PORTFOLIO VALUE */}
 
         <Card
+          elevation={0}
           sx={{
-            mb: 3,
-            borderRadius: 4,
+            mb: 2.5,
+            borderRadius: 3,
+            overflow: 'hidden',
             color: '#fff',
-            background:
-              'linear-gradient(135deg,#10216d 0%,#154ec7 60%,#087fda 100%)',
-            border:
-              '1px solid rgba(130,190,255,0.28)',
+            background: `linear-gradient(120deg,${DARK_GREEN},${GREEN})`,
           }}
         >
-          <CardContent
-            sx={{
-              p: {
-                xs: 2.5,
-                md: 4,
-              },
-            }}
-          >
+          <CardContent sx={{ p: { xs: 2.5, md: 3.5 } }}>
             <Stack
-              direction={{
-                xs: 'column',
-                md: 'row',
-              }}
+              direction={{ xs: 'column', md: 'row' }}
               justifyContent="space-between"
               spacing={3}
             >
               <Box>
                 <Typography
                   sx={{
-                    color: '#b9caff',
-                    fontSize: 12,
-                    fontWeight: 800,
-                    letterSpacing: 1.2,
+                    color: 'rgba(255,255,255,0.78)',
+                    fontSize: 11,
+                    fontWeight: 900,
+                    letterSpacing: 1,
                   }}
                 >
                   TOTAL PORTFOLIO VALUE
@@ -1707,26 +1274,20 @@ const Dashboard: React.FC = () => {
 
                 {loading ? (
                   <CircularProgress
-                    sx={{
-                      color: '#fff',
-                      mt: 2,
-                    }}
+                    sx={{ color: '#fff', mt: 2 }}
+                    size={30}
                   />
                 ) : (
                   <Typography
                     sx={{
-                      fontSize: {
-                        xs: 40,
-                        sm: 50,
-                        md: 58,
-                      },
-                      fontWeight: 900,
                       mt: 1,
+                      fontSize: { xs: 34, sm: 44, md: 52 },
+                      fontWeight: 900,
+                      letterSpacing: -1,
+                      overflowWrap: 'anywhere',
                     }}
                   >
-                    {money(
-                      performance.totalValue
-                    )}
+                    {money(performance.totalValue)}
                   </Typography>
                 )}
 
@@ -1735,49 +1296,34 @@ const Dashboard: React.FC = () => {
                   spacing={1}
                   flexWrap="wrap"
                   useFlexGap
-                  sx={{
-                    mt: 2,
-                  }}
+                  sx={{ mt: 2 }}
                 >
                   <Chip
                     icon={
                       <VerifiedUserIcon
-                        sx={{
-                          color:
-                            '#58f39b !important',
-                        }}
+                        sx={{ color: `${GREEN} !important` }}
                       />
                     }
-                    label="Account Active"
+                    label="Account Overview"
                     size="small"
                     sx={{
-                      color: '#fff',
-                      background:
-                        'rgba(0,0,0,0.18)',
-                      fontWeight: 700,
+                      color: DARK_GREEN,
+                      background: '#fff',
+                      fontWeight: 800,
                     }}
                   />
 
                   <Chip
                     icon={
-                      performance.totalGain >=
-                      0 ? (
-                        <TrendingUpIcon />
-                      ) : (
-                        <TrendingDownIcon />
-                      )
+                      performance.totalGain >= 0
+                        ? <TrendingUpIcon />
+                        : <TrendingDownIcon />
                     }
-                    label={`${performance.gainPercentage.toFixed(
-                      2
-                    )}%`}
+                    label={`${performance.gainPercentage.toFixed(2)}%`}
                     size="small"
                     sx={{
                       color: '#fff',
-                      background:
-                        performance.totalGain >=
-                        0
-                          ? 'rgba(55,220,130,0.20)'
-                          : 'rgba(255,100,130,0.20)',
+                      background: 'rgba(0,0,0,0.15)',
                       fontWeight: 800,
                     }}
                   />
@@ -1785,28 +1331,20 @@ const Dashboard: React.FC = () => {
               </Box>
 
               <Stack
-                direction={{
-                  xs: 'column',
-                  sm: 'row',
-                }}
-                spacing={1.5}
-                alignSelf={{
-                  xs: 'stretch',
-                  md: 'flex-end',
-                }}
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.2}
+                alignSelf={{ xs: 'stretch', md: 'flex-end' }}
               >
                 <Button
                   variant="contained"
-                  startIcon={
-                    <AddCircleOutlineIcon />
-                  }
+                  startIcon={<AddCircleOutlineIcon />}
                   onClick={goWallet}
                   sx={{
-                    color: '#041033',
-                    background: '#5ce8ff',
-                    textTransform:
-                      'none',
+                    color: DARK_GREEN,
+                    background: '#fff',
                     fontWeight: 900,
+                    textTransform: 'none',
+                    '&:hover': { background: '#EDF8F0' },
                   }}
                 >
                   Deposit
@@ -1814,17 +1352,13 @@ const Dashboard: React.FC = () => {
 
                 <Button
                   variant="outlined"
-                  startIcon={
-                    <RemoveCircleOutlineIcon />
-                  }
+                  startIcon={<RemoveCircleOutlineIcon />}
                   onClick={goWallet}
                   sx={{
                     color: '#fff',
-                    borderColor:
-                      'rgba(255,255,255,0.5)',
-                    textTransform:
-                      'none',
+                    borderColor: 'rgba(255,255,255,0.65)',
                     fontWeight: 800,
+                    textTransform: 'none',
                   }}
                 >
                   Withdraw
@@ -1832,17 +1366,13 @@ const Dashboard: React.FC = () => {
 
                 <Button
                   variant="outlined"
-                  startIcon={
-                    <SwapHorizIcon />
-                  }
+                  startIcon={<SwapHorizIcon />}
                   onClick={goWallet}
                   sx={{
                     color: '#fff',
-                    borderColor:
-                      'rgba(255,255,255,0.5)',
-                    textTransform:
-                      'none',
+                    borderColor: 'rgba(255,255,255,0.65)',
                     fontWeight: 800,
+                    textTransform: 'none',
                   }}
                 >
                   Transfer
@@ -1852,9 +1382,7 @@ const Dashboard: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* ====================================================
-            STATS
-        ==================================================== */}
+        {/* FINANCIAL STATISTICS */}
 
         <Box
           sx={{
@@ -1865,435 +1393,192 @@ const Dashboard: React.FC = () => {
               lg: 'repeat(4,1fr)',
             },
             gap: 2,
-            mb: 3,
+            mb: 2.5,
           }}
         >
           <StatCard
             title="Available Balance"
-            value={money(
-              performance.availableBalance
-            )}
-            icon={
-              <AccountBalanceWalletIcon />
-            }
+            value={money(performance.availableBalance)}
+            icon={<AccountBalanceWalletIcon />}
             subtitle="Available to use"
           />
 
           <StatCard
             title="Total Profit / Loss"
-            value={money(
-              performance.totalGain
-            )}
+            value={money(performance.totalGain)}
             icon={
-              performance.totalGain >=
-              0 ? (
-                <TrendingUpIcon />
-              ) : (
-                <TrendingDownIcon />
-              )
+              performance.totalGain >= 0
+                ? <TrendingUpIcon />
+                : <TrendingDownIcon />
             }
-            subtitle={`${performance.gainPercentage.toFixed(
-              2
-            )}%`}
-            positive={
-              performance.totalGain >=
-              0
-            }
-            negative={
-              performance.totalGain < 0
-            }
+            subtitle={`${performance.gainPercentage.toFixed(2)}%`}
+            positive={performance.totalGain >= 0}
+            negative={performance.totalGain < 0}
           />
 
           <StatCard
             title="Buying Power"
-            value={money(
-              performance.buyingPower
-            )}
-            icon={
-              <AccountBalanceIcon />
-            }
+            value={money(performance.buyingPower)}
+            icon={<AccountBalanceIcon />}
             subtitle="Trading capacity"
           />
 
           <StatCard
             title="Invested Value"
-            value={money(
-              performance.totalHoldingsValue
-            )}
+            value={money(performance.totalHoldingsValue)}
             icon={<ShowChartIcon />}
-            subtitle={`${holdings.length} holding${
-              holdings.length === 1
-                ? ''
-                : 's'
-            }`}
+            subtitle={`${holdings.length} holding${holdings.length === 1 ? '' : 's'}`}
           />
         </Box>
 
-        {/* ====================================================
-            ACCOUNT SUMMARY
-        ==================================================== */}
+        {/* ACCOUNT OVERVIEW */}
 
-        <Card
-          sx={{
-            mb: 3,
-            borderRadius: 4,
-            color: '#fff',
-            background:
-              'linear-gradient(145deg,#101f63,#08143f)',
-            border:
-              '1px solid rgba(100,150,255,0.20)',
-          }}
-        >
-          <CardContent
-            sx={{
-              p: {
-                xs: 2.5,
-                md: 3,
-              },
-            }}
-          >
-            <Stack
-              direction="row"
-              spacing={1.5}
-              alignItems="center"
-              sx={{
-                mb: 2.5,
-              }}
-            >
-              <AccountBalanceIcon
-                sx={{
-                  color: '#5ce8ff',
-                }}
-              />
-
-              <Box>
-                <Typography
-                  sx={{
-                    fontSize: 21,
-                    fontWeight: 900,
-                  }}
-                >
-                  Account Overview
-                </Typography>
-
-                <Typography
-                  sx={{
-                    color: '#8198df',
-                    fontSize: 12,
-                  }}
-                >
-                  Your current financial summary
-                </Typography>
-              </Box>
-            </Stack>
+        <Card elevation={0} sx={{ ...panelSx, mb: 2.5 }}>
+          <CardContent sx={{ p: { xs: 2.2, md: 3 } }}>
+            <SectionTitle
+              title="Account Overview"
+              subtitle="Your current financial summary"
+            />
 
             <Box
               sx={{
                 display: 'grid',
                 gridTemplateColumns: {
-                  xs: '1fr 1fr',
-                  md: 'repeat(5,1fr)',
+                  xs: 'repeat(2,1fr)',
+                  sm: 'repeat(3,1fr)',
+                  lg: 'repeat(5,1fr)',
                 },
                 gap: 1.5,
               }}
             >
               <MiniFinancial
                 title="Deposits"
-                value={money(
-                  performance.deposit
-                )}
+                value={money(performance.deposit)}
               />
-
               <MiniFinancial
                 title="Profits"
-                value={money(
-                  performance.profits
-                )}
+                value={money(performance.profits)}
               />
-
               <MiniFinancial
                 title="Bonus"
-                value={money(
-                  performance.bonus
-                )}
+                value={money(performance.bonus)}
               />
-
               <MiniFinancial
                 title="Referral Bonus"
-                value={money(
-                  performance.referrerBonus
-                )}
+                value={money(performance.referrerBonus)}
               />
-
               <MiniFinancial
                 title="Margin Available"
-                value={money(
-                  performance.marginAvailable
-                )}
+                value={money(performance.marginAvailable)}
               />
             </Box>
           </CardContent>
         </Card>
 
-        {/* ====================================================
-            HOLDINGS
-        ==================================================== */}
+        {/* HOLDINGS AND ALLOCATION */}
 
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: {
               xs: '1fr',
-              lg: '1.5fr 1fr',
+              lg: '1.55fr 1fr',
             },
             gap: 2,
-            mb: 3,
+            mb: 2.5,
+            alignItems: 'stretch',
           }}
         >
-          <Card
-            sx={{
-              borderRadius: 4,
-              color: '#fff',
-              background:
-                'linear-gradient(145deg,#101f63,#08143f)',
-              border:
-                '1px solid rgba(100,150,255,0.20)',
-            }}
-          >
-            <CardContent
-              sx={{
-                p: {
-                  xs: 2,
-                  md: 3,
-                },
-              }}
-            >
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                sx={{
-                  mb: 2,
-                }}
-              >
-                <Box>
-                  <Typography
+          <Card elevation={0} sx={panelSx}>
+            <CardContent sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+              <SectionTitle
+                title="My Holdings"
+                subtitle="Your current investment positions"
+                action={
+                  <Button
+                    endIcon={<ArrowForwardIcon />}
+                    onClick={goPortfolio}
                     sx={{
-                      fontSize: 21,
-                      fontWeight: 900,
-                    }}
-                  >
-                    My Holdings
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      color: '#8198df',
+                      color: GREEN,
                       fontSize: 12,
+                      fontWeight: 800,
+                      textTransform: 'none',
                     }}
                   >
-                    Current positions
-                  </Typography>
-                </Box>
-
-                <Button
-                  endIcon={
-                    <ArrowForwardIcon />
-                  }
-                  onClick={goPortfolio}
-                  sx={{
-                    color: '#5ce8ff',
-                    textTransform:
-                      'none',
-                    fontWeight: 800,
-                  }}
-                >
-                  View All
-                </Button>
-              </Stack>
+                    View All
+                  </Button>
+                }
+              />
 
               {loading ? (
-                <Box sx={{ py: 4 }}>
-                  <CircularProgress
-                    sx={{
-                      color: '#5ce8ff',
-                    }}
-                  />
+                <Box sx={{ py: 5, textAlign: 'center' }}>
+                  <CircularProgress sx={{ color: GREEN }} />
                 </Box>
-              ) : holdings.length ===
-                0 ? (
-                <Box
-                  sx={{
-                    py: 4,
-                    textAlign: 'center',
-                  }}
-                >
-                  <PieChartIcon
-                    sx={{
-                      fontSize: 45,
-                      color: '#5269ae',
-                    }}
-                  />
-
-                  <Typography
-                    sx={{
-                      mt: 1,
-                      fontWeight: 800,
-                    }}
-                  >
+              ) : holdings.length === 0 ? (
+                <Box sx={{ py: 5, textAlign: 'center' }}>
+                  <PieChartIcon sx={{ fontSize: 42, color: '#B8C9BE' }} />
+                  <Typography sx={{ mt: 1, color: TEXT, fontWeight: 800 }}>
                     No holdings yet
                   </Typography>
-
-                  <Typography
-                    sx={{
-                      mt: 0.5,
-                      color: '#8198df',
-                      fontSize: 12,
-                    }}
-                  >
-                    Your positions will appear
-                    here.
+                  <Typography sx={{ mt: 0.5, color: MUTED, fontSize: 12 }}>
+                    Your positions will appear here.
                   </Typography>
                 </Box>
               ) : (
-                <TableContainer>
+                <TableContainer sx={{ overflowX: 'auto' }}>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
-                        <TableCell
-                          sx={{
-                            color:
-                              '#8198df',
-                            borderColor:
-                              'rgba(255,255,255,0.08)',
-                          }}
-                        >
-                          Asset
-                        </TableCell>
-
-                        <TableCell
-                          align="right"
-                          sx={{
-                            color:
-                              '#8198df',
-                            borderColor:
-                              'rgba(255,255,255,0.08)',
-                          }}
-                        >
-                          Quantity
-                        </TableCell>
-
-                        <TableCell
-                          align="right"
-                          sx={{
-                            color:
-                              '#8198df',
-                            borderColor:
-                              'rgba(255,255,255,0.08)',
-                          }}
-                        >
-                          Value
-                        </TableCell>
-
-                        <TableCell
-                          align="right"
-                          sx={{
-                            color:
-                              '#8198df',
-                            borderColor:
-                              'rgba(255,255,255,0.08)',
-                          }}
-                        >
-                          P/L
-                        </TableCell>
+                        {['Asset', 'Quantity', 'Value', 'P/L'].map((heading, index) => (
+                          <TableCell
+                            key={heading}
+                            align={index === 0 ? 'left' : 'right'}
+                            sx={{
+                              color: MUTED,
+                              fontSize: 10,
+                              fontWeight: 900,
+                              borderColor: BORDER,
+                            }}
+                          >
+                            {heading}
+                          </TableCell>
+                        ))}
                       </TableRow>
                     </TableHead>
 
                     <TableBody>
-                      {holdings
-                        .slice(0, 8)
-                        .map(
-                          (
-                            holding
-                          ) => (
-                            <TableRow
-                              key={
-                                holding.id ||
-                                holding.symbol
-                              }
-                            >
-                              <TableCell
-                                sx={{
-                                  color:
-                                    '#fff',
-                                  fontWeight:
-                                    800,
-                                  borderColor:
-                                    'rgba(255,255,255,0.08)',
-                                }}
-                              >
-                                {holding.symbol}
-                              </TableCell>
+                      {holdings.slice(0, 8).map((holding) => (
+                        <TableRow key={holding.id || holding.symbol}>
+                          <TableCell sx={{ ...cellSx, fontWeight: 900 }}>
+                            {holding.symbol}
+                          </TableCell>
 
-                              <TableCell
-                                align="right"
-                                sx={{
-                                  color:
-                                    '#c2cff7',
-                                  borderColor:
-                                    'rgba(255,255,255,0.08)',
-                                }}
-                              >
-                                {number(
-                                  Number(
-                                    holding.quantity
-                                  )
-                                )}
-                              </TableCell>
+                          <TableCell align="right" sx={cellSx}>
+                            {number(Number(holding.quantity))}
+                          </TableCell>
 
-                              <TableCell
-                                align="right"
-                                sx={{
-                                  color:
-                                    '#fff',
-                                  fontWeight:
-                                    700,
-                                  borderColor:
-                                    'rgba(255,255,255,0.08)',
-                                }}
-                              >
-                                {money(
-                                  Number(
-                                    holding.market_value
-                                  )
-                                )}
-                              </TableCell>
+                          <TableCell
+                            align="right"
+                            sx={{ ...cellSx, fontWeight: 800 }}
+                          >
+                            {money(Number(holding.market_value))}
+                          </TableCell>
 
-                              <TableCell
-                                align="right"
-                                sx={{
-                                  color:
-                                    Number(
-                                      holding.gain_loss
-                                    ) >=
-                                    0
-                                      ? '#58f39b'
-                                      : '#ff8297',
-                                  fontWeight:
-                                    800,
-                                  borderColor:
-                                    'rgba(255,255,255,0.08)',
-                                }}
-                              >
-                                {money(
-                                  Number(
-                                    holding.gain_loss
-                                  )
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          )
-                        )}
+                          <TableCell
+                            align="right"
+                            sx={{
+                              ...cellSx,
+                              fontWeight: 800,
+                              color:
+                                Number(holding.gain_loss) >= 0
+                                  ? GREEN
+                                  : '#D64B55',
+                            }}
+                          >
+                            {money(Number(holding.gain_loss))}
+                          </TableCell>
+                        </TableRow>
+                      ))}
                     </TableBody>
                   </Table>
                 </TableContainer>
@@ -2301,278 +1586,203 @@ const Dashboard: React.FC = () => {
             </CardContent>
           </Card>
 
-          {/* ALLOCATION */}
+          {/* ASSET ALLOCATION */}
 
-          <Card
-            sx={{
-              borderRadius: 4,
-              color: '#fff',
-              background:
-                'linear-gradient(145deg,#101f63,#08143f)',
-              border:
-                '1px solid rgba(100,150,255,0.20)',
-            }}
-          >
-            <CardContent
-              sx={{
-                p: {
-                  xs: 2.5,
-                  md: 3,
-                },
-              }}
-            >
-              <Typography
-                sx={{
-                  fontSize: 21,
-                  fontWeight: 900,
-                }}
-              >
-                Asset Allocation
-              </Typography>
+          <Card elevation={0} sx={panelSx}>
+            <CardContent sx={{ p: { xs: 2.2, md: 2.5 } }}>
+              <SectionTitle
+                title="Asset Allocation"
+                subtitle="Distribution of invested assets"
+              />
 
-              <Typography
-                sx={{
-                  color: '#8198df',
-                  fontSize: 12,
-                  mt: 0.5,
-                  mb: 3,
-                }}
-              >
-                Distribution of invested assets
-              </Typography>
-
-              {allocation.length ===
-              0 ? (
-                <Box
-                  sx={{
-                    py: 4,
-                    textAlign:
-                      'center',
-                  }}
-                >
-                  <PieChartIcon
-                    sx={{
-                      fontSize: 45,
-                      color: '#5269ae',
-                    }}
-                  />
-
-                  <Typography
-                    sx={{
-                      mt: 1,
-                      fontWeight: 800,
-                    }}
-                  >
+              {loading ? (
+                <Box sx={{ py: 5, textAlign: 'center' }}>
+                  <CircularProgress sx={{ color: GREEN }} />
+                </Box>
+              ) : allocation.length === 0 ? (
+                <Box sx={{ py: 5, textAlign: 'center' }}>
+                  <PieChartIcon sx={{ fontSize: 42, color: '#B8C9BE' }} />
+                  <Typography sx={{ mt: 1, color: TEXT, fontWeight: 800 }}>
                     No allocation data
+                  </Typography>
+                  <Typography sx={{ mt: 0.5, color: MUTED, fontSize: 12 }}>
+                    Your asset distribution will appear here.
                   </Typography>
                 </Box>
               ) : (
-                <Stack spacing={2}>
-                  {allocation
-                    .slice(0, 8)
-                    .map(
-                      (
-                        item
-                      ) => (
-                        <Box
-                          key={
-                            item.symbol
-                          }
+                <Stack spacing={2.2}>
+                  {allocation.slice(0, 8).map((item) => (
+                    <Box key={item.symbol}>
+                      <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        sx={{ mb: 0.8 }}
+                      >
+                        <Typography
+                          sx={{ color: TEXT, fontSize: 12, fontWeight: 900 }}
                         >
-                          <Stack
-                            direction="row"
-                            justifyContent="space-between"
-                            sx={{
-                              mb: 0.7,
-                            }}
-                          >
-                            <Typography
-                              sx={{
-                                fontSize: 13,
-                                fontWeight: 800,
-                              }}
-                            >
-                              {
-                                item.symbol
-                              }
-                            </Typography>
+                          {item.symbol}
+                        </Typography>
 
-                            <Typography
-                              sx={{
-                                color:
-                                  '#9db0ed',
-                                fontSize: 12,
-                              }}
-                            >
-                              {Number(
-                                item.percentage
-                              ).toFixed(
-                                1
-                              )}
-                              %
-                            </Typography>
-                          </Stack>
+                        <Typography sx={{ color: MUTED, fontSize: 11 }}>
+                          {Number(item.percentage).toFixed(1)}%
+                        </Typography>
+                      </Stack>
 
-                          <LinearProgress
-                            variant="determinate"
-                            value={Math.min(
-                              100,
-                              Math.max(
-                                0,
-                                Number(
-                                  item.percentage
-                                )
-                              )
-                            )}
-                            sx={{
-                              height: 7,
-                              borderRadius: 10,
-                              background:
-                                'rgba(255,255,255,0.08)',
-                              '& .MuiLinearProgress-bar':
-                                {
-                                  borderRadius: 10,
-                                  background:
-                                    '#5ce8ff',
-                                },
-                            }}
-                          />
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(
+                          100,
+                          Math.max(0, Number(item.percentage) || 0),
+                        )}
+                        sx={{
+                          height: 8,
+                          borderRadius: 10,
+                          background: '#EAF0EC',
+                          '& .MuiLinearProgress-bar': {
+                            borderRadius: 10,
+                            background: GREEN,
+                          },
+                        }}
+                      />
 
-                          <Typography
-                            sx={{
-                              mt: 0.5,
-                              color:
-                                '#7086c9',
-                              fontSize: 10,
-                            }}
-                          >
-                            {money(
-                              Number(
-                                item.value
-                              )
-                            )}
-                          </Typography>
-                        </Box>
-                      )
-                    )}
+                      <Typography
+                        sx={{ mt: 0.6, color: MUTED, fontSize: 10 }}
+                      >
+                        {money(Number(item.value))}
+                      </Typography>
+                    </Box>
+                  ))}
                 </Stack>
               )}
             </CardContent>
           </Card>
         </Box>
 
-        {/* ====================================================
-            SUPPORT
-        ==================================================== */}
+        {/* MARKETS SHORTCUT */}
+
+        <Card elevation={0} sx={{ ...panelSx, mb: 2.5 }}>
+          <CardContent sx={{ p: { xs: 2.2, md: 3 } }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              spacing={2}
+            >
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <Box
+                  sx={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: 2.5,
+                    background: PALE_GREEN,
+                    color: GREEN,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <CandlestickChartIcon />
+                </Box>
+
+                <Box>
+                  <Typography sx={{ color: TEXT, fontWeight: 900, fontSize: 17 }}>
+                    Explore Global Markets
+                  </Typography>
+                  <Typography sx={{ color: MUTED, fontSize: 12, mt: 0.3 }}>
+                    Open your market workspace to view available instruments.
+                  </Typography>
+                </Box>
+              </Stack>
+
+              <Button
+                variant="contained"
+                endIcon={<ArrowForwardIcon />}
+                onClick={goMarket}
+                sx={{
+                  background: GREEN,
+                  color: '#fff',
+                  textTransform: 'none',
+                  fontWeight: 900,
+                  px: 2.5,
+                  '&:hover': { background: DARK_GREEN },
+                }}
+              >
+                Explore Markets
+              </Button>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        {/* SUPPORT */}
 
         <Card
+          elevation={0}
           sx={{
-            mb: 3,
-            borderRadius: 4,
-            color: '#fff',
-            background:
-              'linear-gradient(135deg,#10216d,#0c328d)',
-            border:
-              '1px solid rgba(100,180,255,0.25)',
+            ...panelSx,
+            mb: 2.5,
+            background: '#F0FAF4',
+            borderColor: '#DDEDE2',
           }}
         >
-          <CardContent
-            sx={{
-              p: {
-                xs: 2.5,
-                md: 3,
-              },
-            }}
-          >
+          <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
             <Stack
-              direction={{
-                xs: 'column',
-                md: 'row',
-              }}
+              direction={{ xs: 'column', md: 'row' }}
               justifyContent="space-between"
-              spacing={3}
+              alignItems={{ xs: 'flex-start', md: 'center' }}
+              spacing={2}
             >
               <Box>
-                <Stack
-                  direction="row"
-                  spacing={1.5}
-                  alignItems="center"
-                >
-                  <SupportAgentIcon
-                    sx={{
-                      color: '#5ce8ff',
-                      fontSize: 30,
-                    }}
-                  />
-
-                  <Typography
-                    sx={{
-                      fontSize: 22,
-                      fontWeight: 900,
-                    }}
-                  >
-                    Need help?
+                <Stack direction="row" spacing={1.2} alignItems="center">
+                  <SupportAgentIcon sx={{ color: GREEN, fontSize: 29 }} />
+                  <Typography sx={{ color: TEXT, fontSize: 20, fontWeight: 900 }}>
+                    Need assistance?
                   </Typography>
                 </Stack>
 
                 <Typography
                   sx={{
-                    color: '#a9b9eb',
+                    color: MUTED,
                     mt: 1,
-                    fontSize: 13,
+                    fontSize: 12,
                     lineHeight: 1.7,
                   }}
                 >
-                  Our support team is available
-                  to help with your account,
-                  deposits, withdrawals and
-                  trading questions.
+                  Contact our support team for help with your account,
+                  deposits, withdrawals or trading questions.
                 </Typography>
               </Box>
 
               <Stack
-                direction={{
-                  xs: 'column',
-                  sm: 'row',
-                }}
-                spacing={1.5}
-                alignSelf={{
-                  xs: 'stretch',
-                  md: 'center',
-                }}
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.2}
+                sx={{ width: { xs: '100%', md: 'auto' } }}
               >
                 <Button
+                  fullWidth
                   variant="contained"
-                  startIcon={
-                    <ChatOutlinedIcon />
-                  }
+                  startIcon={<ChatOutlinedIcon />}
                   onClick={goSupport}
                   sx={{
-                    color: '#041033',
-                    background: '#5ce8ff',
-                    textTransform:
-                      'none',
+                    background: GREEN,
+                    textTransform: 'none',
                     fontWeight: 900,
-                    px: 2.5,
+                    '&:hover': { background: DARK_GREEN },
                   }}
                 >
-                  Live Chat
+                  Contact Support
                 </Button>
 
                 <Button
+                  fullWidth
                   variant="outlined"
-                  startIcon={
-                    <EmailOutlinedIcon />
-                  }
+                  startIcon={<EmailOutlinedIcon />}
                   onClick={goSupport}
                   sx={{
-                    color: '#fff',
-                    borderColor:
-                      'rgba(255,255,255,0.4)',
-                    textTransform:
-                      'none',
+                    color: DARK_GREEN,
+                    borderColor: '#A9CEB6',
+                    textTransform: 'none',
                     fontWeight: 800,
-                    px: 2.5,
                   }}
                 >
                   Email Support
@@ -2582,19 +1792,12 @@ const Dashboard: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* ====================================================
-            QUICK ACCESS
-        ==================================================== */}
+        {/* QUICK ACCESS */}
 
-        <Typography
-          sx={{
-            fontSize: 22,
-            fontWeight: 900,
-            mb: 2,
-          }}
-        >
-          Quick Access
-        </Typography>
+        <SectionTitle
+          title="Quick Access"
+          subtitle="Shortcuts to your account services"
+        />
 
         <Box
           sx={{
@@ -2605,191 +1808,159 @@ const Dashboard: React.FC = () => {
               lg: 'repeat(4,1fr)',
             },
             gap: 2,
-            mb: 3,
+            mb: 2.5,
           }}
         >
           <QuickCard
-            icon={
-              <AccountBalanceWalletIcon />
-            }
+            icon={<AccountBalanceWalletIcon />}
             title="Wallet"
-            description="Manage deposits, withdrawals and transfers."
+            description="Manage your deposits, withdrawals and transfers."
             onClick={goWallet}
           />
 
           <QuickCard
             icon={<PieChartIcon />}
             title="My Portfolio"
-            description="View your current holdings and investment positions."
+            description="Review your holdings and investment positions."
             onClick={goPortfolio}
           />
 
           <QuickCard
-            icon={
-              <CandlestickChartIcon />
-            }
-            title="Live Markets"
-            description="Monitor forex, indices, commodities and shares."
+            icon={<CandlestickChartIcon />}
+            title="Markets"
+            description="Explore available forex, indices and other instruments."
             onClick={goMarket}
           />
 
           <QuickCard
-            icon={
-              <ShowChartIcon />
-            }
+            icon={<ShowChartIcon />}
             title="Trading"
-            description="Open the trading workspace and manage trades."
+            description="Open your trading workspace and manage trades."
             onClick={goTrading}
           />
         </Box>
 
-        {/* ====================================================
-            SECURITY
-        ==================================================== */}
+        {/* SECURITY */}
 
-        <Card
-          sx={{
-            borderRadius: 4,
-            color: '#fff',
-            background:
-              'linear-gradient(145deg,#101f63,#08143f)',
-            border:
-              '1px solid rgba(100,150,255,0.20)',
-          }}
-        >
-          <CardContent sx={{ p: 3 }}>
-            <Stack
-              direction="row"
-              spacing={1.5}
-              alignItems="center"
-              sx={{
-                mb: 2,
-              }}
-            >
-              <SecurityIcon
-                sx={{
-                  color: '#5ce8ff',
-                }}
-              />
-
-              <Typography
-                sx={{
-                  fontSize: 20,
-                  fontWeight: 900,
-                }}
-              >
-                Account Security
-              </Typography>
-            </Stack>
-
-            <Divider
-              sx={{
-                mb: 2,
-                borderColor:
-                  'rgba(255,255,255,0.10)',
-              }}
+        <Card elevation={0} sx={panelSx}>
+          <CardContent sx={{ p: { xs: 2.2, md: 3 } }}>
+            <SectionTitle
+              title="Account Security"
+              subtitle="Important information about account access"
+              action={
+                <Button
+                  onClick={() => navigateTo('/security')}
+                  sx={{
+                    color: GREEN,
+                    fontSize: 12,
+                    fontWeight: 800,
+                    textTransform: 'none',
+                  }}
+                >
+                  Security Settings
+                </Button>
+              }
             />
 
-            <Stack spacing={1.5}>
-              <SecurityItem
-                icon={
-                  <VerifiedUserIcon />
-                }
-                title="Authenticated"
-                text="Your account session is protected."
-              />
+            <Divider sx={{ mb: 2, borderColor: BORDER }} />
 
-              <SecurityItem
-                icon={
-                  <LockOutlinedIcon />
-                }
-                title="Secure Access"
-                text="Financial account information requires authentication."
-              />
-
-              <SecurityItem
-                icon={
-                  <AccountBalanceWalletIcon />
-                }
-                title="Financial Data"
-                text="Your dashboard information is loaded from your account."
-              />
-            </Stack>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(3,1fr)',
+                },
+                gap: 2,
+              }}
+            >
+              {[
+                {
+                  icon: <VerifiedUserIcon />,
+                  title: 'Authenticated Access',
+                  text: 'Your dashboard uses your account login session.',
+                },
+                {
+                  icon: <LockOutlinedIcon />,
+                  title: 'Secure Access',
+                  text: 'Account information is available through authenticated services.',
+                },
+                {
+                  icon: <AccountBalanceWalletIcon />,
+                  title: 'Financial Overview',
+                  text: 'Your financial summary is retrieved from your account.',
+                },
+              ].map((item) => (
+                <Stack
+                  key={item.title}
+                  direction="row"
+                  spacing={1.3}
+                  alignItems="flex-start"
+                >
+                  <Box sx={{ color: GREEN, display: 'flex', mt: 0.2 }}>
+                    {item.icon}
+                  </Box>
+                  <Box>
+                    <Typography sx={{ color: TEXT, fontSize: 12, fontWeight: 900 }}>
+                      {item.title}
+                    </Typography>
+                    <Typography
+                      sx={{
+                        color: MUTED,
+                        fontSize: 11,
+                        lineHeight: 1.6,
+                        mt: 0.4,
+                      }}
+                    >
+                      {item.text}
+                    </Typography>
+                  </Box>
+                </Stack>
+              ))}
+            </Box>
           </CardContent>
         </Card>
       </Container>
 
-      {/* ======================================================
-          PROFILE DRAWER
-          NOTE: Account Number and Account Type removed.
-      ====================================================== */}
+      {/* PROFILE DRAWER */}
 
       <Drawer
         anchor="right"
         open={profileOpen}
-        onClose={() =>
-          setProfileOpen(false)
-        }
-      >
-        <Box
-          sx={{
-            width: {
-              xs: '88vw',
-              sm: 400,
-            },
+        onClose={() => setProfileOpen(false)}
+        PaperProps={{
+          sx: {
+            width: { xs: '88vw', sm: 400 },
             maxWidth: 400,
-            height: '100%',
-            color: '#fff',
-            background:
-              'linear-gradient(180deg,#07113b,#0b1b5a,#102e86)',
-            p: 3,
-            overflowY: 'auto',
-          }}
-        >
+            background: '#fff',
+          },
+        }}
+      >
+        <Box sx={{ p: 2.5, height: '100%', overflowY: 'auto' }}>
           <Stack
             direction="row"
             justifyContent="space-between"
             alignItems="center"
-            sx={{
-              mb: 3,
-            }}
+            sx={{ mb: 3 }}
           >
-            <Typography
-              sx={{
-                fontSize: 22,
-                fontWeight: 900,
-              }}
-            >
+            <Typography sx={{ color: TEXT, fontSize: 20, fontWeight: 900 }}>
               Account Profile
             </Typography>
 
-            <IconButton
-              onClick={() =>
-                setProfileOpen(false)
-              }
-              sx={{
-                color: '#fff',
-              }}
-            >
+            <IconButton onClick={() => setProfileOpen(false)}>
               <CloseIcon />
             </IconButton>
           </Stack>
 
-          <Stack
-            alignItems="center"
-            spacing={1.5}
-            sx={{
-              mb: 3,
-            }}
-          >
+          <Stack alignItems="center" spacing={1.2} sx={{ mb: 3 }}>
             <Avatar
               sx={{
-                width: 90,
-                height: 90,
-                fontSize: 30,
+                width: 82,
+                height: 82,
+                fontSize: 27,
                 fontWeight: 900,
-                background:
-                  'linear-gradient(135deg,#19d8ff,#285cff)',
+                color: '#fff',
+                background: `linear-gradient(135deg,${GREEN},${DARK_GREEN})`,
               }}
             >
               {initials}
@@ -2797,7 +1968,8 @@ const Dashboard: React.FC = () => {
 
             <Typography
               sx={{
-                fontSize: 24,
+                color: TEXT,
+                fontSize: 21,
                 fontWeight: 900,
                 textAlign: 'center',
               }}
@@ -2807,54 +1979,42 @@ const Dashboard: React.FC = () => {
 
             <Typography
               sx={{
-                color: '#91a7e9',
+                color: MUTED,
+                fontSize: 12,
                 textAlign: 'center',
+                wordBreak: 'break-word',
               }}
             >
-              {profile.email ||
-                'Email not available'}
+              {profile.email || 'Email not available'}
             </Typography>
           </Stack>
 
           <ProfileItem
             title="Username"
-            value={
-              profile.username ||
-              'Not available'
-            }
+            value={profile.username || 'Not available'}
           />
 
           <ProfileItem
             title="Available Balance"
-            value={money(
-              performance.availableBalance
-            )}
+            value={money(performance.availableBalance)}
           />
 
           <ProfileItem
             title="Portfolio Value"
-            value={money(
-              performance.totalValue
-            )}
+            value={money(performance.totalValue)}
           />
 
           <Button
             fullWidth
-            startIcon={
-              <PersonOutlineIcon />
-            }
-            onClick={() => {
-              setProfileOpen(false);
-              navigate('/profile');
-            }}
+            startIcon={<PersonOutlineIcon />}
+            onClick={() => navigateTo('/profile')}
             sx={{
               mt: 1,
-              color: '#5ce8ff',
-              border:
-                '1px solid rgba(92,232,255,0.25)',
-              textTransform:
-                'none',
+              color: DARK_GREEN,
+              border: `1px solid ${BORDER}`,
+              textTransform: 'none',
               py: 1.2,
+              fontWeight: 800,
             }}
           >
             Manage Profile
@@ -2862,18 +2022,15 @@ const Dashboard: React.FC = () => {
 
           <Button
             fullWidth
-            startIcon={
-              <SupportAgentIcon />
-            }
+            startIcon={<SupportAgentIcon />}
             onClick={goSupport}
             sx={{
               mt: 1.5,
-              color: '#fff',
-              border:
-                '1px solid rgba(255,255,255,0.15)',
-              textTransform:
-                'none',
+              color: TEXT,
+              border: `1px solid ${BORDER}`,
+              textTransform: 'none',
               py: 1.2,
+              fontWeight: 800,
             }}
           >
             Contact Support
@@ -2881,385 +2038,145 @@ const Dashboard: React.FC = () => {
 
           <Button
             fullWidth
-            startIcon={
-              <LogoutIcon />
-            }
+            startIcon={<LogoutIcon />}
             onClick={logout}
             sx={{
               mt: 2,
-              color: '#ff8297',
-              border:
-                '1px solid rgba(255,100,130,0.25)',
-              textTransform:
-                'none',
+              color: '#D34C56',
+              border: '1px solid #F2DADD',
+              textTransform: 'none',
               py: 1.2,
+              fontWeight: 800,
             }}
           >
             Logout
           </Button>
         </Box>
-     </Drawer>
+      </Drawer>
 
-     <Drawer
-  anchor="right"
-  open={notificationsOpen}
-  onClose={() => setNotificationsOpen(false)}
->
-  <Box
-    sx={{
-      width: { xs: '88vw', sm: 400 },
-      maxWidth: 400,
-      height: '100%',
-      background: '#071331',
-      color: '#fff',
-      p: 2,
-    }}
-  >
-    <Typography
-      variant="h6"
-      sx={{
-        fontWeight: 800,
-        mb: 2,
-      }}
-    >
-      Notifications
-    </Typography>
+      {/* NOTIFICATIONS DRAWER */}
 
-    {notifications.length === 0 ? (
-      <Typography
-        sx={{
-          color: '#9eb2f2',
-          textAlign: 'center',
-          mt: 5,
-        }}
-      >
-        No notifications yet.
-      </Typography>
-    ) : (
-      <Stack spacing={1.5}>
-        {notifications.map((notification) => (
-          <Card
-            key={notification.id}
-            sx={{
-              background: notification.is_read
-                ? 'rgba(255,255,255,0.06)'
-                : 'rgba(25,118,210,0.20)',
-              color: '#fff',
-              border:
-                '1px solid rgba(255,255,255,0.10)',
-            }}
-          >
-            <CardContent>
-              <Typography
-                variant="subtitle1"
-                sx={{ fontWeight: 800 }}
-              >
-                {notification.title}
-              </Typography>
-
-              <Typography
-                variant="body2"
-                sx={{
-                  color: '#dbe5ff',
-                  mt: 0.5,
-                }}
-              >
-                {notification.message}
-              </Typography>
-
-              <Typography
-                variant="caption"
-                sx={{
-                  color: '#8fa6df',
-                  display: 'block',
-                  mt: 1,
-                }}
-              >
-                {new Date(
-                  notification.created_at
-                ).toLocaleString()}
-              </Typography>
-            </CardContent>
-          </Card>
-        ))}
-      </Stack>
-    )}
-  </Box>
-</Drawer>
-</Box> 
-  ); 
- };
-/* ============================================================
-   SIDEBAR HEADING
-============================================================ */
-
-interface SidebarHeadingProps {
-  children: React.ReactNode;
-}
-
-const SidebarHeading: React.FC<
-  SidebarHeadingProps
-> = ({ children }) => {
-  return (
-    <Typography
-      sx={{
-        px: 2,
-        pt: 2.5,
-        pb: 1,
-        color: '#9eb2f2',
-        fontSize: 11,
-        fontWeight: 900,
-        letterSpacing: 0.9,
-      }}
-    >
-      {children}
-    </Typography>
-  );
-};
-
-/* ============================================================
-   MENU ITEM
-============================================================ */
-
-interface MenuItemProps {
-  icon: React.ReactNode;
-  text: string;
-  onClick: () => void;
-  badge?: string;
-  badgeColor?: string;
-}
-
-const MenuItem: React.FC<
-  MenuItemProps
-> = ({
-  icon,
-  text,
-  onClick,
-  badge,
-  badgeColor,
-}) => {
-  return (
-    <Button
-      fullWidth
-      onClick={onClick}
-      sx={{
-        justifyContent:
-          'flex-start',
-        color: '#fff',
-        textTransform:
-          'none',
-        borderRadius: 2,
-        px: 2,
-        py: 1.35,
-        minHeight: 52,
-      }}
-    >
-      <Box
-        sx={{
-          width: 38,
-          display: 'flex',
-          justifyContent:
-            'center',
-          mr: 1,
-          color: '#fff',
-        }}
-      >
-        {icon}
-      </Box>
-
-      <Typography
-        sx={{
-          fontSize: 15,
-          fontWeight: 700,
-          flexGrow: 1,
-          textAlign: 'left',
-        }}
-      >
-        {text}
-      </Typography>
-
-      {badge && (
-        <Chip
-          label={badge}
-          size="small"
-          sx={{
-            height: 30,
-            color: '#fff',
-            background:
-              badgeColor ||
-              '#4aa8ed',
-            fontWeight: 900,
-            '& .MuiChip-label': {
-              px: 1.3,
-            },
-          }}
-        />
-      )}
-    </Button>
-  );
-};
-
-/* ============================================================
-   MINI FINANCIAL
-============================================================ */
-
-interface MiniFinancialProps {
-  title: string;
-  value: string;
-}
-
-const MiniFinancial: React.FC<
-  MiniFinancialProps
-> = ({
-  title,
-  value,
-}) => {
-  return (
-    <Box
-      sx={{
-        p: 1.7,
-        borderRadius: 2.5,
-        background:
-          'rgba(255,255,255,0.035)',
-        border:
-          '1px solid rgba(255,255,255,0.06)',
-      }}
-    >
-      <Typography
-        sx={{
-          color: '#8198df',
-          fontSize: 9,
-          fontWeight: 800,
-          textTransform:
-            'uppercase',
-        }}
-      >
-        {title}
-      </Typography>
-
-      <Typography
-        sx={{
-          mt: 0.6,
-          fontSize: {
-            xs: 13,
-            sm: 15,
+      <Drawer
+        anchor="right"
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        PaperProps={{
+          sx: {
+            width: { xs: '90vw', sm: 400 },
+            maxWidth: 400,
+            background: '#fff',
           },
-          fontWeight: 900,
         }}
       >
-        {value}
-      </Typography>
-    </Box>
-  );
-};
+        <Box sx={{ p: 2.5, height: '100%', overflowY: 'auto' }}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            sx={{ mb: 2.5 }}
+          >
+            <Box>
+              <Typography sx={{ color: TEXT, fontSize: 20, fontWeight: 900 }}>
+                Notifications
+              </Typography>
+              <Typography sx={{ color: MUTED, fontSize: 11, mt: 0.3 }}>
+                {unreadCount} unread notification{unreadCount === 1 ? '' : 's'}
+              </Typography>
+            </Box>
 
-/* ============================================================
-   SECURITY ITEM
-============================================================ */
+            <IconButton onClick={() => setNotificationsOpen(false)}>
+              <CloseIcon />
+            </IconButton>
+          </Stack>
 
-interface SecurityItemProps {
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}
+          {notifications.length === 0 ? (
+            <Box sx={{ textAlign: 'center', mt: 8 }}>
+              <NotificationsNoneIcon
+                sx={{ fontSize: 44, color: '#B8C9BE' }}
+              />
+              <Typography sx={{ color: TEXT, fontWeight: 800, mt: 1 }}>
+                No notifications yet
+              </Typography>
+              <Typography sx={{ color: MUTED, fontSize: 12, mt: 0.5 }}>
+                Your account notifications will appear here.
+              </Typography>
+            </Box>
+          ) : (
+            <Stack spacing={1.5}>
+              {notifications.map((notification) => (
+                <Card
+                  key={notification.id}
+                  elevation={0}
+                  sx={{
+                    border: `1px solid ${
+                      notification.is_read ? BORDER : '#B9DEC7'
+                    }`,
+                    borderRadius: 2.5,
+                    background: notification.is_read ? '#fff' : '#F0FAF4',
+                  }}
+                >
+                  <CardContent sx={{ p: 2 }}>
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      spacing={1}
+                    >
+                      <Typography
+                        sx={{
+                          color: TEXT,
+                          fontSize: 13,
+                          fontWeight: 900,
+                        }}
+                      >
+                        {notification.title}
+                      </Typography>
 
-const SecurityItem: React.FC<
-  SecurityItemProps
-> = ({
-  icon,
-  title,
-  text,
-}) => {
-  return (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      alignItems="center"
-    >
-      <Box
-        sx={{
-          color: '#5ce8ff',
-          display: 'flex',
-        }}
-      >
-        {icon}
-      </Box>
+                      {!notification.is_read && (
+                        <Box
+                          sx={{
+                            width: 7,
+                            height: 7,
+                            minWidth: 7,
+                            borderRadius: '50%',
+                            background: GREEN,
+                            mt: 0.7,
+                          }}
+                        />
+                      )}
+                    </Stack>
 
-      <Box>
-        <Typography
-          sx={{
-            fontSize: 13,
-            fontWeight: 800,
-          }}
-        >
-          {title}
-        </Typography>
+                    <Typography
+                      sx={{
+                        color: MUTED,
+                        fontSize: 12,
+                        lineHeight: 1.6,
+                        mt: 0.7,
+                      }}
+                    >
+                      {notification.message}
+                    </Typography>
 
-        <Typography
-          sx={{
-            color: '#8198df',
-            fontSize: 11,
-          }}
-        >
-          {text}
-        </Typography>
-      </Box>
-    </Stack>
-  );
-};
-
-/* ============================================================
-   PROFILE ITEM
-============================================================ */
-
-interface ProfileItemProps {
-  title: string;
-  value: string;
-}
-
-const ProfileItem: React.FC<
-  ProfileItemProps
-> = ({
-  title,
-  value,
-}) => {
-  return (
-    <Box
-      sx={{
-        p: 1.7,
-        mb: 1.5,
-        borderRadius: 2,
-        background:
-          'rgba(255,255,255,0.04)',
-        border:
-          '1px solid rgba(255,255,255,0.06)',
-      }}
-    >
-      <Typography
-        sx={{
-          color: '#8198df',
-          fontSize: 10,
-          fontWeight: 800,
-          textTransform:
-            'uppercase',
-          letterSpacing: 0.8,
-        }}
-      >
-        {title}
-      </Typography>
-
-      <Typography
-        sx={{
-          color: '#fff',
-          fontSize: 14,
-          fontWeight: 700,
-          mt: 0.5,
-          wordBreak:
-            'break-word',
-        }}
-      >
-        {value}
-      </Typography>
+                    <Typography
+                      sx={{
+                        color: '#91A198',
+                        display: 'block',
+                        fontSize: 10,
+                        mt: 1.2,
+                      }}
+                    >
+                      {notification.created_at
+                        ? new Date(
+                            notification.created_at,
+                          ).toLocaleString()
+                        : ''}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              ))}
+            </Stack>
+          )}
+        </Box>
+      </Drawer>
     </Box>
   );
 };
