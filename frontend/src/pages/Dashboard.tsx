@@ -11,11 +11,16 @@ import {
   Chip,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   Drawer,
   IconButton,
   LinearProgress,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 
@@ -32,13 +37,14 @@ import SecurityIcon from '@mui/icons-material/Security';
 import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
-import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
+import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 
 import { useNavigate } from 'react-router-dom';
 import logo from '../GlobalDigitalMarket-logo-clean.png';
@@ -57,7 +63,6 @@ interface UserProfile {
 
 interface PerformanceData {
   profits: number;
-  totalGain: number;
   deposit: number;
   availableBalance: number;
   bonus: number;
@@ -88,6 +93,23 @@ interface UserNotification {
   read_at?: string | null;
 }
 
+interface InvestmentPlan {
+  id: number | string;
+  name: string;
+  description?: string;
+  minimumAmount?: number;
+  maximumAmount?: number;
+  min_amount?: number;
+  max_amount?: number;
+  profitRate?: number;
+  profit_rate?: number;
+  duration?: number | string;
+  duration_days?: number;
+  durationDays?: number;
+  currency?: string;
+  status?: string;
+}
+
 /* ============================================================
    THEME
 ============================================================ */
@@ -102,7 +124,6 @@ const BACKGROUND = '#F5F8F6';
 
 const emptyPerformance: PerformanceData = {
   profits: 0,
-  totalGain: 0,
   deposit: 0,
   availableBalance: 0,
   bonus: 0,
@@ -110,7 +131,7 @@ const emptyPerformance: PerformanceData = {
 };
 
 /* ============================================================
-   REUSABLE FINANCIAL CARD
+   FINANCIAL CARD
 ============================================================ */
 
 interface FinancialCardProps {
@@ -118,8 +139,6 @@ interface FinancialCardProps {
   value: string;
   icon: React.ReactNode;
   description: string;
-  accent?: string;
-  onClick?: () => void;
 }
 
 const FinancialCard: React.FC<FinancialCardProps> = ({
@@ -127,26 +146,14 @@ const FinancialCard: React.FC<FinancialCardProps> = ({
   value,
   icon,
   description,
-  accent = GREEN,
-  onClick,
 }) => (
   <Card
     elevation={0}
-    onClick={onClick}
     sx={{
       height: '100%',
       border: `1px solid ${BORDER}`,
       borderRadius: 3,
       background: '#FFFFFF',
-      cursor: onClick ? 'pointer' : 'default',
-      transition: 'all .2s ease',
-      '&:hover': onClick
-        ? {
-            borderColor: GREEN,
-            transform: 'translateY(-3px)',
-            boxShadow: '0 12px 28px rgba(7,134,75,0.08)',
-          }
-        : {},
     }}
   >
     <CardContent sx={{ p: 2.5 }}>
@@ -175,7 +182,7 @@ const FinancialCard: React.FC<FinancialCardProps> = ({
             minWidth: 43,
             borderRadius: 2.5,
             background: PALE_GREEN,
-            color: accent,
+            color: GREEN,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -198,20 +205,9 @@ const FinancialCard: React.FC<FinancialCardProps> = ({
         {value}
       </Typography>
 
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        sx={{ mt: 1.2 }}
-      >
-        <Typography sx={{ color: MUTED, fontSize: 11 }}>
-          {description}
-        </Typography>
-
-        {onClick && (
-          <ArrowForwardIcon sx={{ fontSize: 16, color: GREEN }} />
-        )}
-      </Stack>
+      <Typography sx={{ color: MUTED, fontSize: 11, mt: 1.2 }}>
+        {description}
+      </Typography>
     </CardContent>
   </Card>
 );
@@ -233,24 +229,12 @@ const SectionTitle: React.FC<{
     sx={{ mb: 2 }}
   >
     <Box>
-      <Typography
-        sx={{
-          color: TEXT,
-          fontSize: 19,
-          fontWeight: 900,
-        }}
-      >
+      <Typography sx={{ color: TEXT, fontSize: 19, fontWeight: 900 }}>
         {title}
       </Typography>
 
       {subtitle && (
-        <Typography
-          sx={{
-            color: MUTED,
-            fontSize: 12,
-            mt: 0.4,
-          }}
-        >
+        <Typography sx={{ color: MUTED, fontSize: 12, mt: 0.4 }}>
           {subtitle}
         </Typography>
       )}
@@ -327,18 +311,26 @@ const Dashboard: React.FC = () => {
   const [notifications, setNotifications] =
     useState<UserNotification[]>([]);
 
+  // Investment plans
+  const [plans, setPlans] = useState<InvestmentPlan[]>([]);
+  const [plansLoading, setPlansLoading] = useState(true);
+  const [plansError, setPlansError] = useState('');
+
+  const [selectedPlan, setSelectedPlan] =
+    useState<InvestmentPlan | null>(null);
+
+  const [investmentAmount, setInvestmentAmount] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  const [investmentMessage, setInvestmentMessage] = useState('');
+  const [investmentError, setInvestmentError] = useState('');
+
   /* ==========================================================
      PROFILE
   ========================================================== */
 
   const loadProfile = () => {
     try {
-      const keys = [
-        'user',
-        'currentUser',
-        'authUser',
-        'profile',
-      ];
+      const keys = ['user', 'currentUser', 'authUser', 'profile'];
 
       let storedUser: any = null;
 
@@ -446,17 +438,13 @@ const Dashboard: React.FC = () => {
       ]);
 
       const data = performanceResponse.data || {};
-      const accountData =
-        accountResponse.data?.account || null;
+      const accountData = accountResponse.data?.account || null;
 
       setAccount(accountData);
 
       setPerformance({
         profits:
           Number(data.profits ?? accountData?.profits) || 0,
-
-        totalGain:
-          Number(data.totalGain) || 0,
 
         deposit:
           Number(data.deposit ?? accountData?.deposit) || 0,
@@ -497,6 +485,128 @@ const Dashboard: React.FC = () => {
   };
 
   /* ==========================================================
+     INVESTMENT PLANS
+     Admin-created plans are read from the backend.
+  ========================================================== */
+
+  const loadInvestmentPlans = async () => {
+    try {
+      setPlansLoading(true);
+      setPlansError('');
+
+      const response = await apiClient.get('/investment/plans');
+
+      const data =
+        response.data?.plans ??
+        response.data?.data ??
+        response.data;
+
+      setPlans(Array.isArray(data) ? data : []);
+    } catch (planError: any) {
+      console.error('Investment plans loading error:', planError);
+
+      setPlans([]);
+      setPlansError(
+        planError?.response?.data?.message ||
+          'Investment plans are currently unavailable.',
+      );
+    } finally {
+      setPlansLoading(false);
+    }
+  };
+
+  const getPlanMinimum = (plan: InvestmentPlan) =>
+    Number(plan.minimumAmount ?? plan.min_amount ?? 0);
+
+  const getPlanMaximum = (plan: InvestmentPlan) =>
+    Number(plan.maximumAmount ?? plan.max_amount ?? 0);
+
+  const getPlanRate = (plan: InvestmentPlan) =>
+    Number(plan.profitRate ?? plan.profit_rate ?? 0);
+
+  const getPlanDuration = (plan: InvestmentPlan) =>
+    plan.duration ??
+    plan.duration_days ??
+    plan.durationDays ??
+    'Not specified';
+
+  const openPlanSubscription = (plan: InvestmentPlan) => {
+    setSelectedPlan(plan);
+    setInvestmentAmount(String(getPlanMinimum(plan) || ''));
+    setInvestmentMessage('');
+    setInvestmentError('');
+  };
+
+  const closePlanSubscription = () => {
+    if (subscribing) return;
+
+    setSelectedPlan(null);
+    setInvestmentAmount('');
+    setInvestmentMessage('');
+    setInvestmentError('');
+  };
+
+  const subscribeToPlan = async () => {
+    if (!selectedPlan) return;
+
+    const amount = Number(investmentAmount);
+    const minimum = getPlanMinimum(selectedPlan);
+    const maximum = getPlanMaximum(selectedPlan);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setInvestmentError('Enter a valid subscription amount.');
+      return;
+    }
+
+    if (minimum > 0 && amount < minimum) {
+      setInvestmentError(
+        `The minimum amount for this plan is ${money(minimum)}.`,
+      );
+      return;
+    }
+
+    if (maximum > 0 && amount > maximum) {
+      setInvestmentError(
+        `The maximum amount for this plan is ${money(maximum)}.`,
+      );
+      return;
+    }
+
+    try {
+      setSubscribing(true);
+      setInvestmentError('');
+      setInvestmentMessage('');
+
+      await apiClient.post('/investment/subscribe', {
+        planId: selectedPlan.id,
+        amount,
+      });
+
+      setInvestmentMessage(
+        'Your subscription request has been submitted successfully.',
+      );
+
+      setSelectedPlan(null);
+      setInvestmentAmount('');
+
+      await loadDashboardData(true);
+    } catch (subscriptionError: any) {
+      console.error(
+        'Investment subscription error:',
+        subscriptionError,
+      );
+
+      setInvestmentError(
+        subscriptionError?.response?.data?.message ||
+          subscriptionError?.response?.data?.error ||
+          'Unable to submit your subscription. Please try again.',
+      );
+    } finally {
+      setSubscribing(false);
+    }
+  };
+
+  /* ==========================================================
      NOTIFICATIONS
   ========================================================== */
 
@@ -507,9 +617,7 @@ const Dashboard: React.FC = () => {
       const data =
         response.data?.notifications ?? response.data;
 
-      setNotifications(
-        Array.isArray(data) ? data : [],
-      );
+      setNotifications(Array.isArray(data) ? data : []);
     } catch (notificationError) {
       console.error(
         'Notification loading error:',
@@ -522,6 +630,7 @@ const Dashboard: React.FC = () => {
     loadProfile();
     loadDashboardData();
     loadNotifications();
+    loadInvestmentPlans();
   }, []);
 
   /* ==========================================================
@@ -529,11 +638,7 @@ const Dashboard: React.FC = () => {
   ========================================================== */
 
   const displayName = useMemo(() => {
-    return (
-      profile.name ||
-      profile.username ||
-      'Account Holder'
-    );
+    return profile.name || profile.username || 'Account Holder';
   }, [profile.name, profile.username]);
 
   const initials = useMemo(() => {
@@ -568,24 +673,23 @@ const Dashboard: React.FC = () => {
     (item) => !item.is_read,
   ).length;
 
-  /*
-   * Signal Strength is supplied by the backend.
-   * This dashboard does not provide a customer editing control.
-   */
+  /* ==========================================================
+     SIGNAL STRENGTH
+     Read-only for customers.
+  ========================================================== */
 
   const rawSignal =
-    account?.signalStrength ??
-    account?.signal_strength;
+    account?.signalStrength ?? account?.signal_strength;
 
   const parsedSignal =
-    rawSignal === null || rawSignal === undefined ||
+    rawSignal === null ||
+    rawSignal === undefined ||
     rawSignal === ''
       ? null
       : Number(rawSignal);
 
   const signalAvailable =
-    parsedSignal !== null &&
-    Number.isFinite(parsedSignal);
+    parsedSignal !== null && Number.isFinite(parsedSignal);
 
   const signalPercentage = signalAvailable
     ? Math.min(100, Math.max(0, parsedSignal as number))
@@ -702,6 +806,17 @@ const Dashboard: React.FC = () => {
           icon={<AccountBalanceWalletIcon />}
           title="Wallet & Deposits"
           onClick={goWallet}
+        />
+
+        <SidebarItem
+          icon={<TrendingUpIcon />}
+          title="Investment Plans"
+          onClick={() => {
+            setMenuOpen(false);
+            document.getElementById('investment-plans')?.scrollIntoView({
+              behavior: 'smooth',
+            });
+          }}
         />
 
         <SidebarItem
@@ -850,7 +965,11 @@ const Dashboard: React.FC = () => {
 
             <IconButton
               aria-label="Refresh dashboard"
-              onClick={() => loadDashboardData(true)}
+              onClick={() => {
+                loadDashboardData(true);
+                loadInvestmentPlans();
+                loadNotifications();
+              }}
               disabled={loading || refreshing}
               sx={{ color: DARK_GREEN }}
             >
@@ -995,7 +1114,17 @@ const Dashboard: React.FC = () => {
           </Alert>
         )}
 
-        {/* FINANCIAL OVERVIEW */}
+        {investmentMessage && (
+          <Alert
+            severity="success"
+            onClose={() => setInvestmentMessage('')}
+            sx={{ mb: 2.5, borderRadius: 2 }}
+          >
+            {investmentMessage}
+          </Alert>
+        )}
+
+        {/* FIVE FINANCIAL CARDS */}
 
         <SectionTitle
           title="My Financial Overview"
@@ -1028,17 +1157,9 @@ const Dashboard: React.FC = () => {
           >
             <FinancialCard
               title="Profit"
-              value={money(performance.profits || performance.totalGain)}
+              value={money(performance.profits)}
               icon={<TrendingUpIcon />}
               description="Your recorded profit"
-            />
-
-            <FinancialCard
-              title="Deposit"
-              value={money(performance.deposit)}
-              icon={<AddCircleOutlineIcon />}
-              description="Your recorded deposits"
-              onClick={goWallet}
             />
 
             <FinancialCard
@@ -1046,6 +1167,13 @@ const Dashboard: React.FC = () => {
               value={money(performance.availableBalance)}
               icon={<AccountBalanceWalletIcon />}
               description="Your available balance"
+            />
+
+            <FinancialCard
+              title="Deposit"
+              value={money(performance.deposit)}
+              icon={<AddCircleOutlineIcon />}
+              description="Your recorded deposits"
             />
 
             <FinancialCard
@@ -1064,7 +1192,103 @@ const Dashboard: React.FC = () => {
           </Box>
         )}
 
-        {/* SIGNAL STRENGTH - SEPARATE SECTION */}
+        {/* DEPOSIT AND WITHDRAW ACTIONS */}
+
+        <Card
+          elevation={0}
+          sx={{
+            ...panelSx,
+            mb: 3.5,
+            background: '#F0FAF4',
+            borderColor: '#DDEDE2',
+          }}
+        >
+          <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', md: 'center' }}
+              spacing={2.5}
+            >
+              <Box>
+                <Typography
+                  sx={{
+                    color: TEXT,
+                    fontSize: 20,
+                    fontWeight: 900,
+                  }}
+                >
+                  Manage Your Funds
+                </Typography>
+
+                <Typography
+                  sx={{
+                    color: MUTED,
+                    mt: 0.8,
+                    fontSize: 12,
+                    lineHeight: 1.7,
+                  }}
+                >
+                  Deposit funds or request a withdrawal using the
+                  methods made available by the administration.
+                </Typography>
+              </Box>
+
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.5}
+                sx={{ width: { xs: '100%', md: 'auto' } }}
+              >
+                <Button
+                  fullWidth
+                  variant="contained"
+                  startIcon={<AddCircleOutlineIcon />}
+                  onClick={goWallet}
+                  sx={{
+                    background: GREEN,
+                    color: '#FFFFFF',
+                    px: 3,
+                    py: 1.4,
+                    minWidth: 155,
+                    fontWeight: 900,
+                    textTransform: 'none',
+                    borderRadius: 2,
+                    '&:hover': {
+                      background: DARK_GREEN,
+                    },
+                  }}
+                >
+                  Deposit
+                </Button>
+
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  startIcon={<RemoveCircleOutlineIcon />}
+                  onClick={goWallet}
+                  sx={{
+                    color: DARK_GREEN,
+                    borderColor: GREEN,
+                    px: 3,
+                    py: 1.4,
+                    minWidth: 155,
+                    fontWeight: 900,
+                    textTransform: 'none',
+                    borderRadius: 2,
+                    '&:hover': {
+                      borderColor: DARK_GREEN,
+                      background: PALE_GREEN,
+                    },
+                  }}
+                >
+                  Withdraw
+                </Button>
+              </Stack>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        {/* SIGNAL STRENGTH */}
 
         <Card
           elevation={0}
@@ -1198,11 +1422,7 @@ const Dashboard: React.FC = () => {
 
             <Divider sx={{ my: 2.5, borderColor: BORDER }} />
 
-            <Stack
-              direction="row"
-              alignItems="flex-start"
-              spacing={1}
-            >
+            <Stack direction="row" alignItems="flex-start" spacing={1}>
               <VerifiedUserIcon
                 sx={{
                   color: GREEN,
@@ -1226,80 +1446,296 @@ const Dashboard: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* DEPOSIT ACTION */}
+        {/* INVESTMENT PLANS */}
 
-        <Card
-          elevation={0}
-          sx={{
-            ...panelSx,
-            mb: 3,
-            background: '#F0FAF4',
-            borderColor: '#DDEDE2',
-          }}
-        >
-          <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
-              spacing={2}
+        <Box id="investment-plans" sx={{ mb: 3.5 }}>
+          <SectionTitle
+            title="Investment Plans"
+            subtitle="Choose from the plans made available by the administration"
+            action={
+              <Button
+                size="small"
+                onClick={loadInvestmentPlans}
+                disabled={plansLoading}
+                startIcon={<RefreshIcon />}
+                sx={{
+                  color: DARK_GREEN,
+                  fontWeight: 800,
+                  textTransform: 'none',
+                }}
+              >
+                Refresh
+              </Button>
+            }
+          />
+
+          {plansLoading ? (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                py: 5,
+              }}
             >
-              <Box>
-                <Stack
-                  direction="row"
-                  spacing={1.2}
-                  alignItems="center"
-                >
-                  <AccountBalanceWalletIcon
-                    sx={{ color: GREEN, fontSize: 28 }}
-                  />
+              <CircularProgress sx={{ color: GREEN }} />
+            </Box>
+          ) : plansError ? (
+            <Alert severity="info" sx={{ borderRadius: 2 }}>
+              {plansError}
+            </Alert>
+          ) : plans.length === 0 ? (
+            <Card elevation={0} sx={{ ...panelSx }}>
+              <CardContent
+                sx={{
+                  p: 4,
+                  textAlign: 'center',
+                }}
+              >
+                <TrendingUpIcon
+                  sx={{
+                    color: '#A7B9AE',
+                    fontSize: 43,
+                    mb: 1,
+                  }}
+                />
 
-                  <Typography
-                    sx={{
-                      color: TEXT,
-                      fontSize: 19,
-                      fontWeight: 900,
-                    }}
-                  >
-                    Add Funds to Your Account
-                  </Typography>
-                </Stack>
+                <Typography
+                  sx={{
+                    color: TEXT,
+                    fontWeight: 900,
+                    fontSize: 16,
+                  }}
+                >
+                  No investment plans available
+                </Typography>
 
                 <Typography
                   sx={{
                     color: MUTED,
-                    mt: 1,
                     fontSize: 12,
-                    lineHeight: 1.7,
+                    mt: 0.8,
                   }}
                 >
-                  Visit your wallet to view available deposit options.
+                  Investment plans published by the administration
+                  will appear here.
                 </Typography>
-              </Box>
+              </CardContent>
+            </Card>
+          ) : (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(2,1fr)',
+                  lg: 'repeat(3,1fr)',
+                },
+                gap: 2,
+              }}
+            >
+              {plans.map((plan) => {
+                const minimum = getPlanMinimum(plan);
+                const maximum = getPlanMaximum(plan);
+                const rate = getPlanRate(plan);
 
-              <Button
-                variant="contained"
-                startIcon={<AddCircleOutlineIcon />}
-                endIcon={<ArrowForwardIcon />}
-                onClick={goWallet}
-                sx={{
-                  background: GREEN,
-                  color: '#FFFFFF',
-                  px: 3,
-                  py: 1.3,
-                  fontWeight: 900,
-                  textTransform: 'none',
-                  borderRadius: 2,
-                  '&:hover': {
-                    background: DARK_GREEN,
-                  },
-                }}
-              >
-                Make a Deposit
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
+                return (
+                  <Card
+                    key={plan.id}
+                    elevation={0}
+                    sx={{
+                      ...panelSx,
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        height: 5,
+                        background: `linear-gradient(90deg,${DARK_GREEN},${GREEN})`,
+                      }}
+                    />
+
+                    <CardContent
+                      sx={{
+                        p: 2.5,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        flexGrow: 1,
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        alignItems="center"
+                        spacing={1}
+                      >
+                        <Typography
+                          sx={{
+                            color: TEXT,
+                            fontSize: 18,
+                            fontWeight: 900,
+                          }}
+                        >
+                          {plan.name || 'Investment Plan'}
+                        </Typography>
+
+                        <Chip
+                          size="small"
+                          label="Available"
+                          sx={{
+                            background: PALE_GREEN,
+                            color: DARK_GREEN,
+                            fontWeight: 800,
+                          }}
+                        />
+                      </Stack>
+
+                      <Typography
+                        sx={{
+                          color: MUTED,
+                          fontSize: 12,
+                          lineHeight: 1.7,
+                          mt: 1,
+                          minHeight: 40,
+                        }}
+                      >
+                        {plan.description || 'View the plan details before subscribing.'}
+                      </Typography>
+
+                      <Divider sx={{ my: 2, borderColor: BORDER }} />
+
+                      <Stack spacing={1.5}>
+                        <Box>
+                          <Typography
+                            sx={{
+                              color: MUTED,
+                              fontSize: 10,
+                              fontWeight: 800,
+                              textTransform: 'uppercase',
+                            }}
+                          >
+                            Profit Rate
+                          </Typography>
+
+                          <Typography
+                            sx={{
+                              color: GREEN,
+                              fontSize: 23,
+                              fontWeight: 900,
+                              mt: 0.3,
+                            }}
+                          >
+                            {rate > 0 ? `${rate}%` : 'As specified'}
+                          </Typography>
+                        </Box>
+
+                        <Stack
+                          direction="row"
+                          justifyContent="space-between"
+                          spacing={1}
+                        >
+                          <Box>
+                            <Typography
+                              sx={{
+                                color: MUTED,
+                                fontSize: 10,
+                                fontWeight: 800,
+                              }}
+                            >
+                              MINIMUM
+                            </Typography>
+
+                            <Typography
+                              sx={{
+                                color: TEXT,
+                                fontSize: 13,
+                                fontWeight: 900,
+                                mt: 0.4,
+                              }}
+                            >
+                              {minimum > 0 ? money(minimum) : 'Not specified'}
+                            </Typography>
+                          </Box>
+
+                          <Box>
+                            <Typography
+                              sx={{
+                                color: MUTED,
+                                fontSize: 10,
+                                fontWeight: 800,
+                              }}
+                            >
+                              MAXIMUM
+                            </Typography>
+
+                            <Typography
+                              sx={{
+                                color: TEXT,
+                                fontSize: 13,
+                                fontWeight: 900,
+                                mt: 0.4,
+                              }}
+                            >
+                              {maximum > 0 ? money(maximum) : 'Not specified'}
+                            </Typography>
+                          </Box>
+                        </Stack>
+
+                        <Box>
+                          <Typography
+                            sx={{
+                              color: MUTED,
+                              fontSize: 10,
+                              fontWeight: 800,
+                            }}
+                          >
+                            DURATION
+                          </Typography>
+
+                          <Typography
+                            sx={{
+                              color: TEXT,
+                              fontSize: 13,
+                              fontWeight: 900,
+                              mt: 0.4,
+                            }}
+                          >
+                            {getPlanDuration(plan)}
+                          </Typography>
+                        </Box>
+                      </Stack>
+
+                      <Box sx={{ flexGrow: 1 }} />
+
+                      <Button
+                        fullWidth
+                        variant="contained"
+                        startIcon={<ShoppingCartOutlinedIcon />}
+                        onClick={() => openPlanSubscription(plan)}
+                        sx={{
+                          mt: 2.5,
+                          background: GREEN,
+                          color: '#FFFFFF',
+                          py: 1.3,
+                          fontWeight: 900,
+                          textTransform: 'none',
+                          borderRadius: 2,
+                          '&:hover': {
+                            background: DARK_GREEN,
+                          },
+                        }}
+                      >
+                        Subscribe to Plan
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </Box>
+          )}
+        </Box>
 
         {/* CUSTOMER SUPPORT */}
 
@@ -1383,6 +1819,149 @@ const Dashboard: React.FC = () => {
           Global Digital Market
         </Typography>
       </Container>
+
+      {/* SUBSCRIBE TO PLAN DIALOG */}
+
+      <Dialog
+        open={Boolean(selectedPlan)}
+        onClose={closePlanSubscription}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle
+          sx={{
+            color: TEXT,
+            fontWeight: 900,
+          }}
+        >
+          Subscribe to {selectedPlan?.name || 'Investment Plan'}
+        </DialogTitle>
+
+        <DialogContent>
+          <Typography
+            sx={{
+              color: MUTED,
+              fontSize: 12,
+              lineHeight: 1.7,
+              mb: 2,
+            }}
+          >
+            Enter the amount you want to subscribe with. Review
+            the plan terms before confirming your subscription.
+          </Typography>
+
+          {selectedPlan && (
+            <Box
+              sx={{
+                background: '#F5FAF6',
+                border: `1px solid ${BORDER}`,
+                borderRadius: 2,
+                p: 1.8,
+                mb: 2,
+              }}
+            >
+              <Typography
+                sx={{
+                  color: TEXT,
+                  fontWeight: 900,
+                  fontSize: 13,
+                }}
+              >
+                Plan details
+              </Typography>
+
+              <Typography
+                sx={{
+                  color: MUTED,
+                  fontSize: 12,
+                  mt: 0.8,
+                }}
+              >
+                Profit rate: {getPlanRate(selectedPlan) > 0
+                  ? `${getPlanRate(selectedPlan)}%`
+                  : 'As specified in plan terms'}
+              </Typography>
+
+              <Typography
+                sx={{
+                  color: MUTED,
+                  fontSize: 12,
+                  mt: 0.5,
+                }}
+              >
+                Duration: {getPlanDuration(selectedPlan)}
+              </Typography>
+            </Box>
+          )}
+
+          <TextField
+            fullWidth
+            label="Subscription Amount"
+            type="number"
+            value={investmentAmount}
+            onChange={(event) => setInvestmentAmount(event.target.value)}
+            inputProps={{ min: 0, step: '0.01' }}
+            helperText={
+              selectedPlan && getPlanMinimum(selectedPlan) > 0
+                ? `Minimum: ${money(getPlanMinimum(selectedPlan))}${
+                    getPlanMaximum(selectedPlan) > 0
+                      ? ` | Maximum: ${money(getPlanMaximum(selectedPlan))}`
+                      : ''
+                  }`
+                : 'Enter your subscription amount.'
+            }
+            sx={{
+              mt: 1,
+              '& .MuiOutlinedInput-root.Mui-focused fieldset': {
+                borderColor: GREEN,
+              },
+              '& label.Mui-focused': {
+                color: GREEN,
+              },
+            }}
+          />
+
+          {investmentError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {investmentError}
+            </Alert>
+          )}
+        </DialogContent>
+
+        <DialogActions sx={{ p: 2.5, pt: 0 }}>
+          <Button
+            onClick={closePlanSubscription}
+            disabled={subscribing}
+            sx={{
+              color: MUTED,
+              fontWeight: 800,
+              textTransform: 'none',
+            }}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={subscribeToPlan}
+            disabled={subscribing}
+            sx={{
+              background: GREEN,
+              fontWeight: 900,
+              textTransform: 'none',
+              '&:hover': {
+                background: DARK_GREEN,
+              },
+            }}
+          >
+            {subscribing ? (
+              <CircularProgress size={20} color="inherit" />
+            ) : (
+              'Confirm Subscription'
+            )}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* PROFILE DRAWER */}
 
