@@ -18,8 +18,7 @@ import {
   Send as SendIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import apiClient from '../api/apiClient';
-
+import apiClient from '../services/apiClient';
 const GREEN = '#00843D';
 const DARK_GREEN = '#006B32';
 const BACKGROUND = '#F6F8F3';
