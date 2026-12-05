@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 import {
@@ -14,6 +15,7 @@ import {
 
 import CssBaseline from '@mui/material/CssBaseline';
 import Header from './components/Header';
+
 // ============================================================
 // USER PAGES
 // ============================================================
@@ -29,6 +31,8 @@ import Portfolio from './pages/Portfolio';
 import Trading from './pages/Trading';
 import Market from './pages/Market';
 import Wallet from './pages/Wallet';
+import Deposit from './pages/Deposit';
+import Withdrawal from './pages/Withdrawal';
 import ContactSupport from './pages/ContactSupport';
 import KYC from './pages/KYC';
 import Settings from './pages/Settings';
@@ -69,11 +73,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   return (
-  <>
-    <Header />
-    {children}
-  </>
-);
+    <>
+      <Header />
+      {children}
+    </>
+  );
 };
 
 // ============================================================
@@ -308,14 +312,16 @@ const App: React.FC = () => {
               path="/register"
               element={<Register />}
             />
+
             <Route
-  path="/company"
-  element={<Company />}
-/>
-  <Route
-  path="/kyc"
-  element={<KYC />}
- />      
+              path="/company"
+              element={<Company />}
+            />
+
+            <Route
+              path="/kyc"
+              element={<KYC />}
+            />
 
             {/* ==================================================
                 PROTECTED USER ROUTES
@@ -366,6 +372,32 @@ const App: React.FC = () => {
               }
             />
 
+            {/* ==================================================
+                DEPOSIT PAGE
+            ================================================== */}
+
+            <Route
+              path="/deposit"
+              element={
+                <ProtectedRoute>
+                  <Deposit />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* ==================================================
+                WITHDRAWAL PAGE
+            ================================================== */}
+
+            <Route
+              path="/withdrawal"
+              element={
+                <ProtectedRoute>
+                  <Withdrawal />
+                </ProtectedRoute>
+              }
+            />
+
             <Route
               path="/trading"
               element={
@@ -406,26 +438,28 @@ const App: React.FC = () => {
             />
 
             <Route
-             path="/settings"
-             element={
-              <ProtectedRoute>
-                <Settings />
-              </ProtectedRoute>
-            }
-         />
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <Settings />
+                </ProtectedRoute>
+              }
+            />
 
-        <Route
-          path="/forgot-password"
-          element={<ForgotPassword />}
-        />
+            <Route
+              path="/forgot-password"
+              element={<ForgotPassword />}
+            />
+
             <Route
               path="/reset-password"
               element={<ResetPassword />}
-           />
+            />
+
             <Route
               path="/verify-email"
               element={<VerifyEmail />}
-             />
+            />
 
             {/* ==================================================
                 ADMIN LOGIN
