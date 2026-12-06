@@ -6642,44 +6642,106 @@ case 'investment-plans':
                 </Grid>
               </Grid>
 
-              {withdrawalDetails && (
-                <>
-                  <Divider />
+              {withdrawalDetails && (() => {
+                const root: any = withdrawalDetails;
+                const record: any = root.withdrawal || root.details || root;
+                const metadata: any = record.metadata || root.metadata || {};
+                const withdrawalMethod =
+                  record.withdrawalMethod ||
+                  metadata.withdrawalMethod ||
+                  record.paymentMethodDetails ||
+                  {};
+                const payout =
+                  record.payoutDetails ||
+                  metadata.payoutDetails ||
+                  {};
+                const methodType = String(
+                  withdrawalMethod.type || payout.type || ''
+                ).toUpperCase();
+                const detailRows: Array<[string, unknown]> =
+                  methodType === 'BANK'
+                    ? [
+                        ['Bank Name', payout.bankName],
+                        ['Account Name', payout.accountName],
+                        ['Account Number', payout.accountNumber],
+                      ]
+                    : methodType === 'CRYPTO'
+                    ? [
+                        ['Cryptocurrency', payout.cryptoSymbol],
+                        ['Network', payout.network],
+                        ['Wallet Address', payout.walletAddress],
+                      ]
+                    : methodType === 'MOBILE_MONEY'
+                    ? [
+                        ['Provider', payout.provider],
+                        ['Mobile Number', payout.mobileNumber],
+                      ]
+                    : methodType === 'OTHER'
+                    ? [['Receiving Details', payout.otherDetails]]
+                    : Object.entries(payout) as Array<[string, unknown]>;
 
-                  <Typography
-                    variant="h6"
-                    fontWeight={800}
-                  >
-                    Server Details
-                  </Typography>
+                const readableLabel = (key: string) =>
+                  key.replace(/([A-Z])/g, ' $1')
+                    .replace(/^./, (letter) => letter.toUpperCase());
 
-                  <Paper
-                    variant="outlined"
-                    sx={{
-                      p: 2,
-                      overflow: 'auto',
-                    }}
-                  >
-                    <pre
-                      style={{
-                        margin: 0,
-                        whiteSpace:
-                          'pre-wrap',
-                        wordBreak:
-                          'break-word',
-                        fontFamily:
-                          'monospace',
-                      }}
-                    >
-                      {JSON.stringify(
-                        withdrawalDetails,
-                        null,
-                        2
-                      )}
-                    </pre>
-                  </Paper>
-                </>
-              )}
+                return (
+                  <>
+                    <Divider />
+
+                    <Typography variant="h6" fontWeight={800}>
+                      Customer Payout Details
+                    </Typography>
+
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <Stack spacing={1.5}>
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">
+                            Withdrawal Method
+                          </Typography>
+                          <Typography fontWeight={700}>
+                            {withdrawalMethod.name || record.paymentMethod || selectedWithdrawal.paymentMethod || '—'}
+                            {methodType ? ` (${methodType.replace('_', ' ')})` : ''}
+                          </Typography>
+                        </Box>
+
+                        {detailRows.map(([label, value]) => (
+                          <Box key={label}>
+                            <Typography variant="caption" color="text.secondary">
+                              {readableLabel(String(label))}
+                            </Typography>
+                            <Typography
+                              fontWeight={600}
+                              sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+                            >
+                              {value === null || value === undefined || value === ''
+                                ? '—'
+                                : String(value)}
+                            </Typography>
+                          </Box>
+                        ))}
+
+                        {detailRows.length === 0 && (
+                          <Alert severity="warning">
+                            Customer payout details were not included in the server response.
+                            Check that the withdrawal details endpoint returns the transaction metadata.
+                          </Alert>
+                        )}
+                      </Stack>
+                    </Paper>
+
+                    {(record.adminNote || record.description) && (
+                      <Box>
+                        <Typography variant="subtitle2" fontWeight={800}>
+                          Admin Note / Description
+                        </Typography>
+                        <Typography color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>
+                          {record.adminNote || record.description}
+                        </Typography>
+                      </Box>
+                    )}
+                  </>
+                );
+              })()}
             </Stack>
           ) : null}
         </DialogContent>
