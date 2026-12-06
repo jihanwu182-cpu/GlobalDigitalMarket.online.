@@ -1222,6 +1222,7 @@ const uploadProofOfPayment = async (
 };
 
 
+
 // ============================================================
 // GET ACTIVE DEPOSIT PAYMENT METHODS
 // ============================================================
@@ -1232,8 +1233,6 @@ const getActivePaymentMethods = async (
   next
 ) => {
   try {
-    // Automatically add the purpose column if missing.
-    // Existing payment methods default to DEPOSIT.
     await pool.query(`
       ALTER TABLE payment_methods
       ADD COLUMN IF NOT EXISTS purpose
@@ -1252,7 +1251,10 @@ const getActivePaymentMethods = async (
         bank_name,
         wallet_address,
         instructions,
-        status
+        logo_url,
+        qr_code_url,
+        crypto_symbol,
+        network
       FROM payment_methods
       WHERE UPPER(status) = 'ACTIVE'
         AND UPPER(purpose) = 'DEPOSIT'
@@ -1271,6 +1273,10 @@ const getActivePaymentMethods = async (
         bankName: method.bank_name || '',
         walletAddress: method.wallet_address || '',
         instructions: method.instructions || '',
+        logoUrl: method.logo_url || '',
+        qrCodeUrl: method.qr_code_url || '',
+        cryptoSymbol: method.crypto_symbol || '',
+        network: method.network || '',
       })
     );
 
@@ -1289,7 +1295,9 @@ const getActivePaymentMethods = async (
   }
 };
 
- // ============================================================
+
+
+// ============================================================
 // GET ACTIVE WITHDRAWAL PAYMENT METHODS
 // ============================================================
 
@@ -1299,7 +1307,6 @@ const getActiveWithdrawalMethods = async (
   next
 ) => {
   try {
-    // Ensure the purpose column exists.
     await pool.query(`
       ALTER TABLE payment_methods
       ADD COLUMN IF NOT EXISTS purpose
@@ -1317,7 +1324,11 @@ const getActiveWithdrawalMethods = async (
         account_number,
         bank_name,
         wallet_address,
-        instructions
+        instructions,
+        logo_url,
+        qr_code_url,
+        crypto_symbol,
+        network
       FROM payment_methods
       WHERE UPPER(status) = 'ACTIVE'
         AND UPPER(purpose) = 'WITHDRAWAL'
@@ -1336,6 +1347,10 @@ const getActiveWithdrawalMethods = async (
         bankName: method.bank_name || '',
         walletAddress: method.wallet_address || '',
         instructions: method.instructions || '',
+        logoUrl: method.logo_url || '',
+        qrCodeUrl: method.qr_code_url || '',
+        cryptoSymbol: method.crypto_symbol || '',
+        network: method.network || '',
       })
     );
 
@@ -1346,13 +1361,14 @@ const getActiveWithdrawalMethods = async (
 
   } catch (error) {
     logger.error(
-      'Get active withdrawal methods error:',
+      'Get active withdrawal payment methods error:',
       error
     );
 
     return next(error);
   }
 };
+
 
 // ============================================================
 // EXPORTS
