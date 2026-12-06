@@ -1,4 +1,3 @@
-
 const pool = require('../config/database');
 const logger = require('../utils/logger');
 const { comparePassword } = require('../utils/bcrypt');
