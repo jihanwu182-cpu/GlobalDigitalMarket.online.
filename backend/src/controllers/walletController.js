@@ -364,631 +364,564 @@ const depositFunds = async (
 // The actual withdrawal code is NEVER returned to the user.
 // ============================================================
 
-const withdrawFunds = async (
-  req,
-  res,
-  next
-) => {
-  const client =
-    await pool.connect();
+
+const withdrawFunds = async (req, res, next) => {
+  const client = await pool.connect();
+
+  let transactionStarted = false;
 
   try {
-    const userId =
-      req.user.id;
+    const userId = req.user.id;
 
     const {
       amount,
-      method,
+      paymentMethodId,
+      payoutDetails,
       identityDocumentNumber,
       withdrawalCode,
     } = req.body || {};
 
-    // ========================================================
     // VALIDATE AMOUNT
-    // ========================================================
 
-    const numericAmount =
-      Number(amount);
+    const numericAmount = Number(amount);
 
     if (
       !Number.isFinite(numericAmount) ||
-      numericAmount <= 0
+      numericAmount < 10
     ) {
       return res.status(400).json({
-        message:
-          'Withdrawal amount must be a valid number greater than 0.',
+        message: 'Minimum withdrawal amount is 10.00.',
       });
     }
 
-    if (numericAmount < 10) {
-      return res.status(400).json({
-        message:
-          'Minimum withdrawal amount is 10.00.',
-      });
-    }
-
-    // ========================================================
-    // VALIDATE METHOD
-    // ========================================================
+    // VALIDATE PAYMENT METHOD ID
 
     if (
-      typeof method !== 'string' ||
-      !method.trim()
+      typeof paymentMethodId !== 'string' ||
+      !paymentMethodId.trim()
     ) {
       return res.status(400).json({
-        message:
-          'Please select a withdrawal method.',
+        message: 'Please select a withdrawal method.',
       });
     }
 
-    // ========================================================
-    // VALIDATE ID NUMBER
-    // ========================================================
+    // VALIDATE CUSTOMER PAYOUT DETAILS
 
     if (
-      typeof identityDocumentNumber !==
-        'string' ||
+      !payoutDetails ||
+      typeof payoutDetails !== 'object' ||
+      Array.isArray(payoutDetails)
+    ) {
+      return res.status(400).json({
+        message: 'Please enter your withdrawal payout details.',
+      });
+    }
+
+    // VALIDATE IDENTITY DOCUMENT NUMBER
+
+    if (
+      typeof identityDocumentNumber !== 'string' ||
       !identityDocumentNumber.trim()
     ) {
       return res.status(400).json({
-        message:
-          'Your verified identity document number is required before making a withdrawal.',
+        message: 'Your verified identity document number is required.',
       });
     }
 
-    // ========================================================
-    // VALIDATE WITHDRAWAL CODE
-    // ========================================================
+    // VALIDATE AUTHORIZATION CODE
 
     if (
       typeof withdrawalCode !== 'string' ||
-      !withdrawalCode.trim()
+      withdrawalCode.trim().length < 4 ||
+      withdrawalCode.trim().length > 100
     ) {
       return res.status(400).json({
-        message:
-          'A withdrawal authorization code is required before submitting your withdrawal request.',
+        message: 'Please enter a valid withdrawal authorization code.',
       });
     }
 
-    const submittedCode =
-      withdrawalCode.trim();
-
-    if (
-      submittedCode.length < 4 ||
-      submittedCode.length > 100
-    ) {
-      return res.status(400).json({
-        message:
-          'Invalid withdrawal authorization code.',
-      });
-    }
-
-    // ========================================================
-    // START TRANSACTION
-    // ========================================================
+    const submittedCode = withdrawalCode.trim();
 
     await client.query('BEGIN');
+    transactionStarted = true;
 
-    // ========================================================
     // GET USER
-    // ========================================================
 
-    const userResult =
-      await client.query(
-        `
-        SELECT
-          id,
-          identity_verification_status
-        FROM users
-        WHERE id = $1
-        LIMIT 1
-        `,
-        [userId]
-      );
+    const userResult = await client.query(
+      `
+      SELECT
+        id,
+        identity_verification_status
+      FROM users
+      WHERE id = $1
+      LIMIT 1
+      `,
+      [userId]
+    );
 
-    if (
-      userResult.rows.length === 0
-    ) {
-      await client.query(
-        'ROLLBACK'
-      );
+    if (userResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(404).json({
-        message:
-          'User account not found.',
+        message: 'User account not found.',
       });
     }
 
-    const user =
-      userResult.rows[0];
+    const user = userResult.rows[0];
 
-    // ========================================================
     // REQUIRE APPROVED KYC
-    // ========================================================
 
     if (
-      String(
-        user.identity_verification_status ||
-          ''
-      )
+      String(user.identity_verification_status || '')
         .trim()
-        .toUpperCase() !==
-      'APPROVED'
+        .toUpperCase() !== 'APPROVED'
     ) {
-      await client.query(
-        'ROLLBACK'
-      );
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(403).json({
-        message:
-          'Identity verification must be approved before you can request a withdrawal.',
-
+        message: 'Identity verification must be approved before you can request a withdrawal.',
         verificationStatus:
-          user.identity_verification_status ||
-          'PENDING',
+          user.identity_verification_status || 'PENDING',
       });
     }
 
-    // ========================================================
     // GET APPROVED IDENTITY DOCUMENT
-    // ========================================================
 
-    const documentResult =
-      await client.query(
-        `
-        SELECT
-          id,
-          document_type,
-          document_number,
-          status
-        FROM identity_documents
-        WHERE user_id = $1
-          AND UPPER(status) = 'APPROVED'
-        ORDER BY created_at DESC
-        LIMIT 1
-        `,
-        [userId]
-      );
+    const documentResult = await client.query(
+      `
+      SELECT
+        id,
+        document_type,
+        document_number,
+        status
+      FROM identity_documents
+      WHERE user_id = $1
+        AND UPPER(status) = 'APPROVED'
+      ORDER BY created_at DESC
+      LIMIT 1
+      `,
+      [userId]
+    );
 
-    if (
-      documentResult.rows.length === 0
-    ) {
-      await client.query(
-        'ROLLBACK'
-      );
+    if (documentResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(403).json({
-        message:
-          'No approved identity document was found. Please complete identity verification first.',
+        message: 'No approved identity document was found. Please complete identity verification first.',
       });
     }
 
-    const verifiedDocument =
-      documentResult.rows[0];
-
-    // ========================================================
-    // VERIFY ID NUMBER
-    // ========================================================
+    const verifiedDocument = documentResult.rows[0];
 
     if (
-      String(
-        verifiedDocument.document_number ||
-          ''
-      ).trim() !==
+      String(verifiedDocument.document_number || '').trim() !==
       identityDocumentNumber.trim()
     ) {
-      await client.query(
-        'ROLLBACK'
-      );
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(400).json({
-        message:
-          'The identity document number does not match your approved verification record.',
+        message: 'The identity document number does not match your approved verification record.',
       });
     }
 
-    // ========================================================
-    // GET AND LOCK ACCOUNT
-    // ========================================================
+    // VERIFY SELECTED WITHDRAWAL METHOD
+    // Only methods enabled by the administrator are accepted.
 
-    const accountResult =
-      await client.query(
-        `
-        SELECT
-          id,
-          user_id,
-          account_number,
-          currency,
-          balance,
-          available_balance,
-          status
-        FROM accounts
-        WHERE user_id = $1
-          AND LOWER(status) = 'active'
-        ORDER BY id ASC
-        LIMIT 1
-        FOR UPDATE
-        `,
-        [userId]
-      );
+    const methodResult = await client.query(
+      `
+      SELECT
+        id,
+        name,
+        type
+      FROM payment_methods
+      WHERE id = $1
+        AND UPPER(status) = 'ACTIVE'
+        AND UPPER(purpose) = 'WITHDRAWAL'
+      LIMIT 1
+      `,
+      [paymentMethodId.trim()]
+    );
 
-    if (
-      accountResult.rows.length === 0
+    if (methodResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+
+      return res.status(400).json({
+        message: 'This withdrawal method is unavailable. Please select an active method.',
+      });
+    }
+
+    const selectedMethod = methodResult.rows[0];
+
+    const methodType = String(
+      selectedMethod.type || ''
+    ).trim().toUpperCase();
+
+    // VALIDATE DETAILS BASED ON METHOD TYPE
+
+    const cleanDetails = {};
+
+    const readDetail = (key) => {
+      const value = payoutDetails[key];
+
+      return typeof value === 'string'
+        ? value.trim()
+        : '';
+    };
+
+    if (methodType === 'BANK') {
+      cleanDetails.bankName = readDetail('bankName');
+      cleanDetails.accountName = readDetail('accountName');
+      cleanDetails.accountNumber = readDetail('accountNumber');
+
+      if (
+        !cleanDetails.bankName ||
+        !cleanDetails.accountName ||
+        !cleanDetails.accountNumber
+      ) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+
+        return res.status(400).json({
+          message: 'Please provide your bank name, account name and account number.',
+        });
+      }
+
+      if (cleanDetails.accountNumber.length > 50) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+
+        return res.status(400).json({
+          message: 'Please enter a valid account number.',
+        });
+      }
+    } else if (methodType === 'CRYPTO') {
+      cleanDetails.cryptoSymbol = readDetail('cryptoSymbol');
+      cleanDetails.network = readDetail('network');
+      cleanDetails.walletAddress = readDetail('walletAddress');
+
+      if (
+        !cleanDetails.cryptoSymbol ||
+        !cleanDetails.network ||
+        !cleanDetails.walletAddress
+      ) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+
+        return res.status(400).json({
+          message: 'Please provide the cryptocurrency, network and wallet address.',
+        });
+      }
+    } else if (
+      methodType === 'MOBILE_MONEY'
     ) {
-      await client.query(
-        'ROLLBACK'
-      );
+      cleanDetails.provider = readDetail('provider');
+      cleanDetails.mobileNumber = readDetail('mobileNumber');
+
+      if (
+        !cleanDetails.provider ||
+        !cleanDetails.mobileNumber
+      ) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+
+        return res.status(400).json({
+          message: 'Please provide your mobile money provider and mobile number.',
+        });
+      }
+    } else {
+      cleanDetails.otherDetails = readDetail('otherDetails');
+
+      if (!cleanDetails.otherDetails) {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+
+        return res.status(400).json({
+          message: 'Please provide the required payout details.',
+        });
+      }
+    }
+
+    // LOCK USER ACCOUNT
+
+    const accountResult = await client.query(
+      `
+      SELECT
+        id,
+        user_id,
+        account_number,
+        currency,
+        balance,
+        available_balance,
+        status
+      FROM accounts
+      WHERE user_id = $1
+        AND LOWER(status) = 'active'
+      ORDER BY id ASC
+      LIMIT 1
+      FOR UPDATE
+      `,
+      [userId]
+    );
+
+    if (accountResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(404).json({
-        message:
-          'Active trading account not found.',
+        message: 'Active trading account not found.',
       });
     }
 
-    const account =
-      accountResult.rows[0];
+    const account = accountResult.rows[0];
 
-    const availableBalance =
-      numberValue(
-        account.available_balance
-      );
+    const availableBalance = numberValue(
+      account.available_balance
+    );
 
-    // ========================================================
-    // CHECK BALANCE
-    // ========================================================
+    // CHECK AVAILABLE BALANCE
 
-    if (
-      numericAmount >
-      availableBalance
-    ) {
-      await client.query(
-        'ROLLBACK'
-      );
+    if (numericAmount > availableBalance) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(400).json({
-        message:
-          'Insufficient available balance.',
-
+        message: 'Insufficient available balance.',
         availableBalance,
-
-        requestedAmount:
-          numericAmount,
+        requestedAmount: numericAmount,
       });
     }
 
-    // ========================================================
-    // PREVENT DUPLICATE PENDING WITHDRAWAL
-    // ========================================================
+    // PREVENT DUPLICATE PENDING WITHDRAWALS
 
-    const pendingResult =
-      await client.query(
-        `
-        SELECT
-          id,
-          transaction_reference
-        FROM transactions
-        WHERE account_id = $1
-          AND transaction_type = 'WITHDRAWAL'
-          AND status IN (
-            'PENDING',
-            'PROCESSING'
-          )
-        LIMIT 1
-        `,
-        [account.id]
-      );
+    const pendingResult = await client.query(
+      `
+      SELECT
+        id,
+        transaction_reference
+      FROM transactions
+      WHERE account_id = $1
+        AND transaction_type = 'WITHDRAWAL'
+        AND status IN ('PENDING', 'PROCESSING')
+      LIMIT 1
+      `,
+      [account.id]
+    );
 
-    if (
-      pendingResult.rows.length > 0
-    ) {
-      await client.query(
-        'ROLLBACK'
-      );
+    if (pendingResult.rows.length > 0) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(409).json({
-        message:
-          'You already have a withdrawal request being processed.',
-
+        message: 'You already have a withdrawal request being processed.',
         transactionReference:
-          pendingResult.rows[0]
-            .transaction_reference,
+          pendingResult.rows[0].transaction_reference,
       });
     }
 
-    // ========================================================
-    // FIND ADMIN-GENERATED WITHDRAWAL CODE
-    // ========================================================
-    //
-    // The code must:
-    //
-    // - belong to this user
-    // - be ACTIVE
-    // - not be used
-    // - not be expired
-    //
-    // We lock the row so two requests cannot use
-    // the same code simultaneously.
-    // ========================================================
+    // FIND AND LOCK ADMIN-GENERATED WITHDRAWAL CODE
 
-    const codeResult =
-      await client.query(
-        `
-        SELECT
-          id,
-          user_id,
-          code_hash,
-          status,
-          expires_at,
-          used_at,
-          generated_by
-        FROM withdrawal_codes
-        WHERE user_id = $1
-          AND UPPER(status) = 'ACTIVE'
-          AND used_at IS NULL
-          AND (
-            expires_at IS NULL
-            OR expires_at > CURRENT_TIMESTAMP
-          )
-        ORDER BY created_at DESC
-        LIMIT 1
-        FOR UPDATE
-        `,
-        [userId]
-      );
+    const codeResult = await client.query(
+      `
+      SELECT
+        id,
+        user_id,
+        code_hash,
+        status,
+        expires_at,
+        used_at,
+        generated_by
+      FROM withdrawal_codes
+      WHERE user_id = $1
+        AND UPPER(status) = 'ACTIVE'
+        AND used_at IS NULL
+        AND (
+          expires_at IS NULL
+          OR expires_at > CURRENT_TIMESTAMP
+        )
+      ORDER BY created_at DESC
+      LIMIT 1
+      FOR UPDATE
+      `,
+      [userId]
+    );
 
-    if (
-      codeResult.rows.length === 0
-    ) {
-      await client.query(
-        'ROLLBACK'
-      );
+    if (codeResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(403).json({
-        message:
-          'No active withdrawal authorization code is available for your account. Please contact the administrator.',
+        message: 'No active withdrawal authorization code is available for your account. Please contact the administrator.',
       });
     }
 
-    const storedCode =
-      codeResult.rows[0];
+    const storedCode = codeResult.rows[0];
 
-    // ========================================================
-    // VERIFY CODE
-    // ========================================================
+    // VERIFY AUTHORIZATION CODE
 
     let codeMatches = false;
 
     try {
-      codeMatches =
-        await comparePassword(
-          submittedCode,
-          storedCode.code_hash
-        );
+      codeMatches = await comparePassword(
+        submittedCode,
+        storedCode.code_hash
+      );
     } catch (codeError) {
       logger.error(
         'Withdrawal code comparison error:',
         codeError
       );
 
-      await client.query(
-        'ROLLBACK'
-      );
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(500).json({
-        message:
-          'Unable to verify withdrawal authorization code.',
+        message: 'Unable to verify withdrawal authorization code.',
       });
     }
 
     if (!codeMatches) {
-      await client.query(
-        'ROLLBACK'
-      );
+      await client.query('ROLLBACK');
+      transactionStarted = false;
 
       return res.status(403).json({
-        message:
-          'The withdrawal authorization code is incorrect.',
+        message: 'The withdrawal authorization code is incorrect.',
       });
     }
 
-    // ========================================================
-    // CREATE WITHDRAWAL REFERENCE
-    // ========================================================
+    // CREATE TRANSACTION REFERENCE
 
     const transactionReference =
-      createTransactionReference(
-        'WITHDRAWAL'
-      );
+      createTransactionReference('WITHDRAWAL');
 
-    // ========================================================
+    // SAVE CUSTOMER PAYOUT DETAILS WITH TRANSACTION
+
+    const metadata = {
+      userId,
+      accountId: account.id,
+      identityDocumentId: verifiedDocument.id,
+      identityDocumentType: verifiedDocument.document_type,
+      withdrawalCodeId: storedCode.id,
+
+      withdrawalMethod: {
+        id: selectedMethod.id,
+        name: selectedMethod.name,
+        type: selectedMethod.type,
+      },
+
+      payoutDetails: cleanDetails,
+    };
+
     // CREATE PENDING WITHDRAWAL
-    // ========================================================
 
-    const result =
-      await client.query(
-        `
-        INSERT INTO transactions (
-          account_id,
-          transaction_reference,
-          transaction_type,
-          amount,
-          currency,
-          payment_method,
-          status,
-          description,
-          metadata
-        )
+    const result = await client.query(
+      `
+      INSERT INTO transactions (
+        account_id,
+        transaction_reference,
+        transaction_type,
+        amount,
+        currency,
+        payment_method,
+        status,
+        description,
+        metadata
+      )
+      VALUES (
+        $1,
+        $2,
+        'WITHDRAWAL',
+        $3,
+        $4,
+        $5,
+        'PENDING',
+        $6,
+        $7::jsonb
+      )
+      RETURNING
+        id,
+        transaction_reference,
+        transaction_type,
+        amount,
+        currency,
+        payment_method,
+        status,
+        description,
+        created_at
+      `,
+      [
+        account.id,
+        transactionReference,
+        numericAmount.toFixed(2),
+        account.currency || 'USD',
+        selectedMethod.name,
+        'Withdrawal request submitted and awaiting administrator review.',
+        JSON.stringify(metadata),
+      ]
+    );
 
-        VALUES (
-          $1,
-          $2,
-          'WITHDRAWAL',
-          $3,
-          $4,
-          $5,
-          'PENDING',
-          $6,
-          $7::jsonb
-        )
+    const transaction = result.rows[0];
 
-        RETURNING
-          id,
-          transaction_reference,
-          transaction_type,
-          amount,
-          currency,
-          payment_method,
-          status,
-          description,
-          created_at
-        `,
-        [
-          account.id,
-
-          transactionReference,
-
-          numericAmount.toFixed(2),
-
-          account.currency || 'USD',
-
-          method.trim(),
-
-          'Withdrawal request submitted and awaiting administrator review.',
-
-          JSON.stringify({
-            userId,
-
-            accountId:
-              account.id,
-
-            identityDocumentId:
-              verifiedDocument.id,
-
-            identityDocumentType:
-              verifiedDocument.document_type,
-
-            withdrawalCodeId:
-              storedCode.id,
-          }),
-        ]
-      );
-
-    const transaction =
-      result.rows[0];
-
-    // ========================================================
-    // LINK CODE TO WITHDRAWAL
-    // ========================================================
+    // MARK AUTHORIZATION CODE AS USED
 
     await client.query(
       `
       UPDATE withdrawal_codes
-
       SET
         transaction_id = $1,
         status = 'USED',
         used_at = CURRENT_TIMESTAMP
-
       WHERE id = $2
       `,
-      [
-        transaction.id,
-        storedCode.id,
-      ]
+      [transaction.id, storedCode.id]
     );
 
-    // ========================================================
     // RESERVE AVAILABLE BALANCE
-    // ========================================================
-    //
-    // balance remains unchanged.
-    //
-    // available_balance is reduced so the user cannot
-    // spend the same funds again while the admin reviews
-    // the withdrawal.
-    // ========================================================
 
     await client.query(
       `
       UPDATE accounts
-
       SET
         available_balance =
-          COALESCE(
-            available_balance,
-            0
-          ) - $1,
-
-        updated_at =
-          CURRENT_TIMESTAMP
-
+          COALESCE(available_balance, 0) - $1,
+        updated_at = CURRENT_TIMESTAMP
       WHERE id = $2
       `,
       [
         numericAmount.toFixed(2),
-
         account.id,
       ]
     );
 
-    // ========================================================
     // COMMIT
-    // ========================================================
 
-    await client.query(
-      'COMMIT'
-    );
-
-    // ========================================================
-    // RESPONSE
-    // ========================================================
-    //
-    // IMPORTANT:
-    // Never return the withdrawal code.
-    // Never return code_hash.
-    // ========================================================
+    await client.query('COMMIT');
+    transactionStarted = false;
 
     return res.status(201).json({
-      message:
-        'Withdrawal request submitted successfully. It is now awaiting administrator review.',
+      message: 'Withdrawal request submitted successfully. It is now awaiting administrator review.',
 
       transaction: {
-        id:
-          transaction.id,
-
+        id: transaction.id,
         transactionReference:
           transaction.transaction_reference,
-
         transactionType:
           transaction.transaction_type,
-
-        amount:
-          numberValue(
-            transaction.amount
-          ),
-
-        currency:
-          transaction.currency,
-
-        paymentMethod:
-          transaction.payment_method,
-
-        status:
-          transaction.status,
-
-        description:
-          transaction.description,
-
-        createdAt:
-          transaction.created_at,
+        amount: numberValue(transaction.amount),
+        currency: transaction.currency,
+        paymentMethod: transaction.payment_method,
+        status: transaction.status,
+        description: transaction.description,
+        createdAt: transaction.created_at,
       },
 
       verification: {
-        status:
-          user.identity_verification_status,
-
-        documentType:
-          verifiedDocument.document_type,
+        status: user.identity_verification_status,
+        documentType: verifiedDocument.document_type,
       },
 
       messageForUser:
@@ -996,21 +929,18 @@ const withdrawFunds = async (
     });
 
   } catch (error) {
-    try {
-      await client.query(
-        'ROLLBACK'
-      );
-    } catch (rollbackError) {
-      logger.error(
-        'Withdrawal rollback error:',
-        rollbackError
-      );
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        logger.error(
+          'Withdrawal rollback error:',
+          rollbackError
+        );
+      }
     }
 
-    logger.error(
-      'Withdraw funds error:',
-      error
-    );
+    logger.error('Withdraw funds error:', error);
 
     return next(error);
 
@@ -1301,34 +1231,18 @@ const getActivePaymentMethods = async (
 // GET ACTIVE WITHDRAWAL PAYMENT METHODS
 // ============================================================
 
+
 const getActiveWithdrawalMethods = async (
   req,
   res,
   next
 ) => {
   try {
-    await pool.query(`
-      ALTER TABLE payment_methods
-      ADD COLUMN IF NOT EXISTS purpose
-      VARCHAR(20) NOT NULL DEFAULT 'DEPOSIT'
-    `);
-
     const result = await pool.query(`
       SELECT
         id,
         name,
-        type,
-        currency,
-        details,
-        account_name,
-        account_number,
-        bank_name,
-        wallet_address,
-        instructions,
-        logo_url,
-        qr_code_url,
-        crypto_symbol,
-        network
+        type
       FROM payment_methods
       WHERE UPPER(status) = 'ACTIVE'
         AND UPPER(purpose) = 'WITHDRAWAL'
@@ -1340,17 +1254,6 @@ const getActiveWithdrawalMethods = async (
         id: method.id,
         name: method.name,
         type: method.type,
-        currency: method.currency,
-        details: method.details || '',
-        accountName: method.account_name || '',
-        accountNumber: method.account_number || '',
-        bankName: method.bank_name || '',
-        walletAddress: method.wallet_address || '',
-        instructions: method.instructions || '',
-        logoUrl: method.logo_url || '',
-        qrCodeUrl: method.qr_code_url || '',
-        cryptoSymbol: method.crypto_symbol || '',
-        network: method.network || '',
       })
     );
 
@@ -1368,7 +1271,6 @@ const getActiveWithdrawalMethods = async (
     return next(error);
   }
 };
-
 
 // ============================================================
 // EXPORTS
