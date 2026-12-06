@@ -1,5 +1,4 @@
 
-
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -54,6 +53,10 @@ interface PaymentMethod {
   bankName?: string;
   walletAddress?: string;
   instructions?: string;
+  logoUrl?: string;
+  qrCodeUrl?: string;
+  cryptoSymbol?: string;
+  network?: string;
 }
 
 const Deposit: React.FC = () => {
@@ -74,7 +77,7 @@ const Deposit: React.FC = () => {
   const [transactionReference, setTransactionReference] = useState('');
 
   const selectedMethod = paymentMethods.find(
-    (item) => item.id === method
+    (item) => String(item.id) === String(method)
   );
 
   const numericAmount = Number(amount);
@@ -109,7 +112,7 @@ const Deposit: React.FC = () => {
         setPaymentMethods(methods);
 
         if (methods.length > 0) {
-          setMethod(methods[0].id);
+          setMethod(String(methods[0].id));
         } else {
           setMethod('');
         }
@@ -136,6 +139,7 @@ const Deposit: React.FC = () => {
   const copyDetails = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
+
       setSuccessMessage('Payment details copied successfully.');
       setErrorMessage('');
     } catch {
@@ -337,6 +341,77 @@ const Deposit: React.FC = () => {
     );
   };
 
+  // ==========================================================
+  // PAYMENT METHOD DISPLAY
+  // ==========================================================
+
+  const PaymentMethodOption = ({
+    item,
+  }: {
+    item: PaymentMethod;
+  }) => (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1.5,
+        width: '100%',
+        minWidth: 0,
+      }}
+    >
+      {item.logoUrl ? (
+        <Box
+          component="img"
+          src={item.logoUrl}
+          alt={`${item.name} logo`}
+          sx={{
+            width: 42,
+            height: 42,
+            objectFit: 'contain',
+            borderRadius: 1.5,
+            background: '#FFFFFF',
+            border: `1px solid ${BORDER}`,
+            p: 0.5,
+            flexShrink: 0,
+          }}
+        />
+      ) : (
+        <Box
+          sx={{
+            width: 42,
+            height: 42,
+            borderRadius: 1.5,
+            background: '#EDF7EF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <WalletIcon sx={{ color: GREEN }} />
+        </Box>
+      )}
+
+      <Box minWidth={0}>
+        <Typography fontWeight={800} fontSize={14}>
+          {item.name}
+        </Typography>
+
+        {(item.cryptoSymbol || item.network) && (
+          <Typography
+            fontSize={11}
+            color="text.secondary"
+            sx={{ wordBreak: 'break-word' }}
+          >
+            {[item.cryptoSymbol, item.network]
+              .filter(Boolean)
+              .join(' • ')}
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+
   return (
     <Box
       sx={{
@@ -346,6 +421,8 @@ const Deposit: React.FC = () => {
         pb: 6,
       }}
     >
+      {/* HEADER */}
+
       <Box
         sx={{
           background: '#FFFFFF',
@@ -389,6 +466,8 @@ const Deposit: React.FC = () => {
       </Box>
 
       <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
+        {/* PAGE TITLE */}
+
         <Box mb={3}>
           <Typography
             fontSize={{ xs: 29, md: 36 }}
@@ -402,6 +481,8 @@ const Deposit: React.FC = () => {
           </Typography>
         </Box>
 
+        {/* ERROR */}
+
         {errorMessage && (
           <Alert
             severity="error"
@@ -412,40 +493,37 @@ const Deposit: React.FC = () => {
           </Alert>
         )}
 
+        {/* SUCCESS */}
+
         {successMessage && (
-          <Alert
-            severity="success"
-            sx={{ mb: 3 }}
-          >
+          <Alert severity="success" sx={{ mb: 3 }}>
             <Typography fontWeight={700}>
               {successMessage}
             </Typography>
 
             {transactionReference && (
-              <Typography fontSize={12} mt={0.5}>
-                Transaction reference: {transactionReference}
-              </Typography>
-            )}
+              <>
+                <Typography fontSize={12} mt={0.5}>
+                  Transaction reference: {transactionReference}
+                </Typography>
 
-            {transactionReference && (
-              <Typography fontSize={12} mt={0.5}>
-                Your payment proof will be reviewed before your wallet is credited.
-              </Typography>
-            )}
+                <Typography fontSize={12} mt={0.5}>
+                  Your payment proof will be reviewed before your wallet is credited.
+                </Typography>
 
-            {transactionReference && (
-              <Button
-                onClick={() => navigate('/wallet')}
-                size="small"
-                sx={{
-                  mt: 1,
-                  color: DARK_GREEN,
-                  fontWeight: 800,
-                  textTransform: 'none',
-                }}
-              >
-                Return to Wallet
-              </Button>
+                <Button
+                  onClick={() => navigate('/wallet')}
+                  size="small"
+                  sx={{
+                    mt: 1,
+                    color: DARK_GREEN,
+                    fontWeight: 800,
+                    textTransform: 'none',
+                  }}
+                >
+                  Return to Wallet
+                </Button>
+              </>
             )}
           </Alert>
         )}
@@ -473,6 +551,9 @@ const Deposit: React.FC = () => {
 
             <Box component="form" onSubmit={handleSubmit}>
               <Stack spacing={3}>
+
+                {/* AMOUNT */}
+
                 <TextField
                   fullWidth
                   label="Deposit Amount"
@@ -500,6 +581,8 @@ const Deposit: React.FC = () => {
                   }}
                 />
 
+                {/* PAYMENT METHODS */}
+
                 <FormControl>
                   <FormLabel
                     sx={{
@@ -525,7 +608,11 @@ const Deposit: React.FC = () => {
                         size={21}
                         sx={{ color: GREEN }}
                       />
-                      <Typography fontSize={13} color="text.secondary">
+
+                      <Typography
+                        fontSize={13}
+                        color="text.secondary"
+                      >
                         Loading available payment methods...
                       </Typography>
                     </Stack>
@@ -543,12 +630,13 @@ const Deposit: React.FC = () => {
                       onChange={(event) => {
                         setMethod(event.target.value);
                         setSuccessMessage('');
+                        setErrorMessage('');
                       }}
                     >
                       {paymentMethods.map((item) => (
                         <FormControlLabel
                           key={item.id}
-                          value={item.id}
+                          value={String(item.id)}
                           control={
                             <Radio
                               sx={{
@@ -560,27 +648,31 @@ const Deposit: React.FC = () => {
                             />
                           }
                           label={
-                            <Typography fontWeight={700}>
-                              {item.name}
-                              {item.currency ? ` (${item.currency})` : ''}
-                            </Typography>
+                            <PaymentMethodOption item={item} />
                           }
                           sx={{
                             mx: 0,
-                            mb: 0.5,
-                            p: 1,
+                            mb: 0.8,
+                            p: 1.2,
                             border: `1px solid ${
-                              method === item.id ? GREEN : BORDER
+                              String(method) === String(item.id)
+                                ? GREEN
+                                : BORDER
                             }`,
                             borderRadius: 2,
                             background:
-                              method === item.id ? '#EDF7EF' : '#FFFFFF',
+                              String(method) === String(item.id)
+                                ? '#EDF7EF'
+                                : '#FFFFFF',
+                            width: '100%',
                           }}
                         />
                       ))}
                     </RadioGroup>
                   )}
                 </FormControl>
+
+                {/* SELECTED PAYMENT DETAILS */}
 
                 {selectedMethod && (
                   <Box
@@ -591,16 +683,50 @@ const Deposit: React.FC = () => {
                       background: '#F9FCF8',
                     }}
                   >
-                    <Typography fontWeight={800} fontSize={16} mb={2}>
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      spacing={1.5}
+                      mb={2}
+                    >
+                      {selectedMethod.logoUrl && (
+                        <Box
+                          component="img"
+                          src={selectedMethod.logoUrl}
+                          alt={`${selectedMethod.name} logo`}
+                          sx={{
+                            width: 48,
+                            height: 48,
+                            objectFit: 'contain',
+                            background: '#FFFFFF',
+                            border: `1px solid ${BORDER}`,
+                            borderRadius: 2,
+                            p: 0.5,
+                          }}
+                        />
+                      )}
+
+                      <Box>
+                        <Typography fontWeight={800} fontSize={16}>
+                          {selectedMethod.name}
+                        </Typography>
+
+                        {selectedMethod.cryptoSymbol && (
+                          <Typography
+                            fontSize={12}
+                            color="text.secondary"
+                          >
+                            {selectedMethod.cryptoSymbol}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Stack>
+
+                    <Typography fontWeight={800} fontSize={15} mb={1}>
                       Payment Instructions
                     </Typography>
 
                     <Stack spacing={0}>
-                      <DetailRow
-                        label="Payment Method"
-                        value={selectedMethod.name}
-                      />
-
                       <DetailRow
                         label="Bank Name"
                         value={selectedMethod.bankName}
@@ -617,6 +743,16 @@ const Deposit: React.FC = () => {
                       />
 
                       <DetailRow
+                        label="Cryptocurrency"
+                        value={selectedMethod.cryptoSymbol}
+                      />
+
+                      <DetailRow
+                        label="Network"
+                        value={selectedMethod.network}
+                      />
+
+                      <DetailRow
                         label="Wallet Address"
                         value={selectedMethod.walletAddress}
                       />
@@ -626,6 +762,63 @@ const Deposit: React.FC = () => {
                         value={selectedMethod.details}
                       />
                     </Stack>
+
+                    {/* QR CODE */}
+
+                    {selectedMethod.qrCodeUrl && (
+                      <Box
+                        sx={{
+                          mt: 2.5,
+                          p: 2,
+                          background: '#FFFFFF',
+                          border: `1px solid ${BORDER}`,
+                          borderRadius: 2,
+                          textAlign: 'center',
+                        }}
+                      >
+                        <Typography
+                          fontWeight={800}
+                          fontSize={14}
+                          mb={1.5}
+                        >
+                          Scan Payment QR Code
+                        </Typography>
+
+                        <Box
+                          component="img"
+                          src={selectedMethod.qrCodeUrl}
+                          alt={`${selectedMethod.name} payment QR code`}
+                          sx={{
+                            width: '100%',
+                            maxWidth: 240,
+                            height: 'auto',
+                            maxHeight: 260,
+                            objectFit: 'contain',
+                            display: 'block',
+                            mx: 'auto',
+                            borderRadius: 1,
+                          }}
+                        />
+
+                        <Button
+                          size="small"
+                          onClick={() =>
+                            copyDetails(selectedMethod.qrCodeUrl!)
+                          }
+                          startIcon={<CopyIcon />}
+                          sx={{
+                            mt: 1,
+                            color: GREEN,
+                            textTransform: 'none',
+                            fontWeight: 700,
+                          }}
+                        >
+                          Copy QR Image Link
+                        </Button>
+                      </Box>
+                    )}
+
+                    {/* ADMIN INSTRUCTIONS */}
 
                     {selectedMethod.instructions && (
                       <Box
@@ -658,6 +851,8 @@ const Deposit: React.FC = () => {
                     )}
                   </Box>
                 )}
+
+                {/* PAYMENT PROOF */}
 
                 <Box>
                   <Typography fontWeight={800} mb={1}>
@@ -740,9 +935,13 @@ const Deposit: React.FC = () => {
                   </Typography>
                 </Box>
 
+                {/* SUBMISSION NOTICE */}
+
                 <Alert severity="info">
                   Your deposit will remain pending until an administrator reviews and approves your payment proof.
                 </Alert>
+
+                {/* SUBMIT */}
 
                 <Button
                   type="submit"
@@ -782,6 +981,7 @@ const Deposit: React.FC = () => {
                         size={20}
                         sx={{ color: '#FFFFFF' }}
                       />
+
                       <span>Submitting Deposit...</span>
                     </Stack>
                   ) : (
@@ -800,6 +1000,7 @@ const Deposit: React.FC = () => {
                 >
                   Cancel and Return to Wallet
                 </Button>
+
               </Stack>
             </Box>
           </CardContent>
