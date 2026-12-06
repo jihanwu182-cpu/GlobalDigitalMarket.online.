@@ -9,9 +9,9 @@ import {
   CircularProgress,
   Container,
   FormControl,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
+  InputLabel,
+  MenuItem,
+  Select,
   Stack,
   TextField,
   Typography,
@@ -21,7 +21,6 @@ import {
   AccountBalanceWallet as WalletIcon,
   ArrowBack as ArrowBackIcon,
   Send as SendIcon,
-  ContentCopy as CopyIcon,
 } from '@mui/icons-material';
 
 import { useNavigate } from 'react-router-dom';
@@ -40,32 +39,53 @@ interface BalanceData {
 interface PaymentMethod {
   id: string;
   name: string;
-  type?: string;
-  currency?: string;
-  details?: string;
-  accountName?: string;
-  accountNumber?: string;
-  bankName?: string;
-  walletAddress?: string;
-  instructions?: string;
-  logoUrl?: string;
-  qrCodeUrl?: string;
-  cryptoSymbol?: string;
-  network?: string;
+  type: string;
 }
+
+interface PayoutDetails {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  cryptoSymbol: string;
+  network: string;
+  walletAddress: string;
+  provider: string;
+  mobileNumber: string;
+  otherDetails: string;
+}
+
+const emptyPayoutDetails: PayoutDetails = {
+  bankName: '',
+  accountName: '',
+  accountNumber: '',
+  cryptoSymbol: '',
+  network: '',
+  walletAddress: '',
+  provider: '',
+  mobileNumber: '',
+  otherDetails: '',
+};
 
 const Withdrawal: React.FC = () => {
   const navigate = useNavigate();
 
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('');
-  const [identityDocumentNumber, setIdentityDocumentNumber] = useState('');
+
+  const [payoutDetails, setPayoutDetails] =
+    useState<PayoutDetails>(emptyPayoutDetails);
+
+  const [identityDocumentNumber, setIdentityDocumentNumber] =
+    useState('');
+
   const [withdrawalCode, setWithdrawalCode] = useState('');
 
   const [availableBalance, setAvailableBalance] = useState(0);
   const [currency, setCurrency] = useState('USD');
 
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  const [paymentMethods, setPaymentMethods] =
+    useState<PaymentMethod[]>([]);
+
   const [loadingMethods, setLoadingMethods] = useState(true);
   const [methodsError, setMethodsError] = useState('');
 
@@ -74,32 +94,52 @@ const Withdrawal: React.FC = () => {
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [transactionReference, setTransactionReference] = useState('');
+  const [transactionReference, setTransactionReference] =
+    useState('');
 
   const selectedMethod = paymentMethods.find(
     (item) => item.id === method
   );
+
+  const selectedMethodType =
+    selectedMethod?.type?.toUpperCase() || '';
+
+  // UPDATE CUSTOMER PAYOUT DETAILS
+
+  const updatePayoutDetail = (
+    field: keyof PayoutDetails,
+    value: string
+  ) => {
+    setPayoutDetails((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  };
 
   // LOAD BALANCE
 
   const loadBalance = async () => {
     try {
       const response = await apiClient.get('/wallet/balance');
+
       const data: BalanceData = response.data || {};
 
-      setAvailableBalance(Number(data.availableBalance) || 0);
+      setAvailableBalance(
+        Number(data.availableBalance) || 0
+      );
+
       setCurrency(data.currency || 'USD');
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-        'Unable to load your available balance. Please try again.'
+          'Unable to load your available balance. Please try again.'
       );
     } finally {
       setLoadingBalance(false);
     }
   };
 
-  // LOAD ADMIN WITHDRAWAL METHODS
+  // LOAD ACTIVE WITHDRAWAL METHODS
 
   const loadPaymentMethods = async () => {
     try {
@@ -113,16 +153,21 @@ const Withdrawal: React.FC = () => {
       const methods = response.data?.paymentMethods;
 
       if (!Array.isArray(methods)) {
-        throw new Error('Invalid withdrawal methods response.');
+        throw new Error(
+          'Invalid withdrawal methods response.'
+        );
       }
 
       setPaymentMethods(methods);
-      setMethod(methods.length > 0 ? methods[0].id : '');
+
+      setMethod(
+        methods.length > 0 ? methods[0].id : ''
+      );
     } catch (err: any) {
       setMethodsError(
         err.response?.data?.message ||
-        err.message ||
-        'Unable to load withdrawal methods.'
+          err.message ||
+          'Unable to load withdrawal methods.'
       );
     } finally {
       setLoadingMethods(false);
@@ -148,17 +193,78 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  // COPY PAYMENT DETAILS
+  // VALIDATE CUSTOMER PAYOUT DETAILS
 
-  const copyDetails = async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setSuccess('Payment details copied successfully.');
-      setError('');
-    } catch {
-      setError(
-        'Unable to copy automatically. Please select and copy the details.'
-      );
+  const validatePayoutDetails = (): string | null => {
+    if (!selectedMethod) {
+      return 'Please select an available withdrawal method.';
+    }
+
+    if (selectedMethodType === 'BANK') {
+      if (
+        !payoutDetails.bankName.trim() ||
+        !payoutDetails.accountName.trim() ||
+        !payoutDetails.accountNumber.trim()
+      ) {
+        return 'Please complete your bank name, account name and account number.';
+      }
+    } else if (selectedMethodType === 'CRYPTO') {
+      if (
+        !payoutDetails.cryptoSymbol.trim() ||
+        !payoutDetails.network.trim() ||
+        !payoutDetails.walletAddress.trim()
+      ) {
+        return 'Please complete your cryptocurrency, network and wallet address.';
+      }
+    } else if (selectedMethodType === 'MOBILE_MONEY') {
+      if (
+        !payoutDetails.provider.trim() ||
+        !payoutDetails.mobileNumber.trim()
+      ) {
+        return 'Please enter your mobile money provider and phone number.';
+      }
+    } else if (selectedMethodType === 'OTHER') {
+      if (!payoutDetails.otherDetails.trim()) {
+        return 'Please enter your receiving details.';
+      }
+    } else {
+      return 'This withdrawal method has an unsupported type. Please contact support.';
+    }
+
+    return null;
+  };
+
+  // GET ONLY THE DETAILS REQUIRED FOR THE SELECTED METHOD
+
+  const getPayoutDetails = () => {
+    switch (selectedMethodType) {
+      case 'BANK':
+        return {
+          bankName: payoutDetails.bankName.trim(),
+          accountName: payoutDetails.accountName.trim(),
+          accountNumber: payoutDetails.accountNumber.trim(),
+        };
+
+      case 'CRYPTO':
+        return {
+          cryptoSymbol: payoutDetails.cryptoSymbol.trim(),
+          network: payoutDetails.network.trim(),
+          walletAddress: payoutDetails.walletAddress.trim(),
+        };
+
+      case 'MOBILE_MONEY':
+        return {
+          provider: payoutDetails.provider.trim(),
+          mobileNumber: payoutDetails.mobileNumber.trim(),
+        };
+
+      case 'OTHER':
+        return {
+          otherDetails: payoutDetails.otherDetails.trim(),
+        };
+
+      default:
+        return {};
     }
   };
 
@@ -190,8 +296,10 @@ const Withdrawal: React.FC = () => {
       return;
     }
 
-    if (!selectedMethod) {
-      setError('Please select an available withdrawal method.');
+    const payoutError = validatePayoutDetails();
+
+    if (payoutError) {
+      setError(payoutError);
       return;
     }
 
@@ -219,7 +327,8 @@ const Withdrawal: React.FC = () => {
         '/wallet/withdraw',
         {
           amount: numericAmount,
-          method: selectedMethod.name,
+          paymentMethodId: selectedMethod!.id,
+          payoutDetails: getPayoutDetails(),
           identityDocumentNumber:
             identityDocumentNumber.trim(),
           withdrawalCode: withdrawalCode.trim(),
@@ -228,17 +337,18 @@ const Withdrawal: React.FC = () => {
 
       setSuccess(
         response.data?.message ||
-        'Your withdrawal request has been submitted successfully.'
+          'Your withdrawal request has been submitted successfully.'
       );
 
       setTransactionReference(
         response.data?.transaction?.transactionReference ||
-        response.data?.transaction?.reference ||
-        ''
+          response.data?.transaction?.reference ||
+          ''
       );
 
       setAmount('');
       setWithdrawalCode('');
+      setPayoutDetails(emptyPayoutDetails);
 
       try {
         const balanceResponse = await apiClient.get(
@@ -252,151 +362,214 @@ const Withdrawal: React.FC = () => {
           Number(balanceData.availableBalance) || 0
         );
 
-        setCurrency(balanceData.currency || currency);
+        setCurrency(
+          balanceData.currency || currency
+        );
       } catch {
-        // The withdrawal was already submitted successfully.
+        // Withdrawal has already been submitted successfully.
       }
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-        'Withdrawal could not be submitted. Please try again.'
+          'Withdrawal could not be submitted. Please try again.'
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  // PAYMENT DETAIL ROW
+  // CUSTOMER PAYOUT FORM
 
-  const DetailRow = ({
-    label,
-    value,
-  }: {
-    label: string;
-    value?: string;
-  }) => {
-    if (!value) return null;
+  const renderPayoutFields = () => {
+    if (!selectedMethod) return null;
 
     return (
       <Box
         sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 2,
-          py: 1.2,
-          borderBottom: `1px solid ${BORDER}`,
+          p: 2.5,
+          borderRadius: 3,
+          border: `1px solid ${BORDER}`,
+          background: '#F9FCF8',
         }}
       >
-        <Box flex={1} minWidth={0}>
-          <Typography
-            fontSize={11}
-            color="text.secondary"
-            fontWeight={700}
-          >
-            {label}
-          </Typography>
-
-          <Typography
-            fontSize={14}
-            fontWeight={700}
-            sx={{ wordBreak: 'break-word' }}
-          >
-            {value}
-          </Typography>
-        </Box>
-
-        <Button
-          size="small"
-          onClick={() => copyDetails(value)}
-          startIcon={<CopyIcon />}
-          sx={{
-            color: GREEN,
-            textTransform: 'none',
-            fontWeight: 700,
-          }}
+        <Typography
+          fontWeight={800}
+          fontSize={16}
+          mb={0.5}
         >
-          Copy
-        </Button>
-      </Box>
-    );
-  };
+          Your Receiving Details
+        </Typography>
 
-  // PAYMENT METHOD OPTION
-
-  const PaymentMethodOption = ({
-    item,
-  }: {
-    item: PaymentMethod;
-  }) => (
-    <FormControlLabel
-      key={item.id}
-      value={item.id}
-      control={
-        <Radio
-          sx={{
-            color: GREEN,
-            '&.Mui-checked': {
-              color: GREEN,
-            },
-          }}
-        />
-      }
-      label={
-        <Stack
-          direction="row"
-          spacing={1.5}
-          alignItems="center"
-          sx={{ py: 0.5 }}
+        <Typography
+          fontSize={13}
+          color="text.secondary"
+          mb={2}
         >
-          {item.logoUrl && (
-            <Box
-              component="img"
-              src={item.logoUrl}
-              alt={`${item.name} logo`}
-              sx={{
-                width: 42,
-                height: 42,
-                objectFit: 'contain',
-                borderRadius: 1.5,
-                backgroundColor: '#FFFFFF',
-                border: `1px solid ${BORDER}`,
-                p: 0.5,
-              }}
+          Enter the account or wallet details where you want
+          to receive your withdrawal.
+        </Typography>
+
+        <Stack spacing={2}>
+          {selectedMethodType === 'BANK' && (
+            <>
+              <TextField
+                fullWidth
+                label="Bank Name"
+                placeholder="Enter your bank name"
+                value={payoutDetails.bankName}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'bankName',
+                    e.target.value
+                  )
+                }
+                required
+              />
+
+              <TextField
+                fullWidth
+                label="Account Name"
+                placeholder="Enter the account holder's name"
+                value={payoutDetails.accountName}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'accountName',
+                    e.target.value
+                  )
+                }
+                required
+              />
+
+              <TextField
+                fullWidth
+                label="Account Number"
+                placeholder="Enter your account number"
+                value={payoutDetails.accountNumber}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'accountNumber',
+                    e.target.value
+                  )
+                }
+                inputProps={{ maxLength: 50 }}
+                required
+              />
+            </>
+          )}
+
+          {selectedMethodType === 'CRYPTO' && (
+            <>
+              <TextField
+                fullWidth
+                label="Cryptocurrency"
+                placeholder="e.g. USDT, BTC, ETH"
+                value={payoutDetails.cryptoSymbol}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'cryptoSymbol',
+                    e.target.value
+                  )
+                }
+                required
+              />
+
+              <TextField
+                fullWidth
+                label="Network"
+                placeholder="e.g. TRC20, ERC20, BEP20"
+                value={payoutDetails.network}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'network',
+                    e.target.value
+                  )
+                }
+                required
+              />
+
+              <TextField
+                fullWidth
+                label="Wallet Address"
+                placeholder="Enter your receiving wallet address"
+                value={payoutDetails.walletAddress}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'walletAddress',
+                    e.target.value
+                  )
+                }
+                multiline
+                minRows={2}
+                required
+              />
+            </>
+          )}
+
+          {selectedMethodType === 'MOBILE_MONEY' && (
+            <>
+              <TextField
+                fullWidth
+                label="Mobile Money Provider"
+                placeholder="Enter your provider"
+                value={payoutDetails.provider}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'provider',
+                    e.target.value
+                  )
+                }
+                required
+              />
+
+              <TextField
+                fullWidth
+                label="Mobile Money Number"
+                placeholder="Enter your receiving phone number"
+                value={payoutDetails.mobileNumber}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'mobileNumber',
+                    e.target.value
+                  )
+                }
+                required
+              />
+            </>
+          )}
+
+          {selectedMethodType === 'OTHER' && (
+            <TextField
+              fullWidth
+              label="Receiving Details"
+              placeholder="Enter your receiving or payout details"
+              value={payoutDetails.otherDetails}
+              onChange={(e) =>
+                updatePayoutDetail(
+                  'otherDetails',
+                  e.target.value
+                )
+              }
+              multiline
+              minRows={3}
+              required
             />
           )}
 
-          <Box>
-            <Typography fontWeight={800} fontSize={14}>
-              {item.name}
-            </Typography>
-
-            <Typography
-              fontSize={12}
-              color="text.secondary"
-            >
-              {[item.cryptoSymbol, item.network, item.currency]
-                .filter(Boolean)
-                .join(' • ')}
-            </Typography>
-          </Box>
+          {![
+            'BANK',
+            'CRYPTO',
+            'MOBILE_MONEY',
+            'OTHER',
+          ].includes(selectedMethodType) && (
+            <Alert severity="warning">
+              This withdrawal method is not supported by the
+              customer payout form. Please contact support.
+            </Alert>
+          )}
         </Stack>
-      }
-      sx={{
-        mx: 0,
-        mb: 0.8,
-        px: 1,
-        py: 0.5,
-        border: `1px solid ${
-          method === item.id ? GREEN : BORDER
-        }`,
-        borderRadius: 2,
-        background:
-          method === item.id ? '#EDF7EF' : '#FFFFFF',
-        alignItems: 'center',
-      }}
-    />
-  );
+      </Box>
+    );
+  };
 
   return (
     <Box
@@ -444,10 +617,16 @@ const Withdrawal: React.FC = () => {
               Withdraw Funds
             </Typography>
 
-            <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Submit a withdrawal request from your available wallet balance.
+            <Typography
+              color="text.secondary"
+              sx={{ mt: 1 }}
+            >
+              Submit a withdrawal request from your available
+              wallet balance.
             </Typography>
           </Box>
+
+          {/* AVAILABLE BALANCE */}
 
           <Card
             elevation={0}
@@ -458,7 +637,11 @@ const Withdrawal: React.FC = () => {
             }}
           >
             <CardContent sx={{ p: 3 }}>
-              <Stack direction="row" spacing={2} alignItems="center">
+              <Stack
+                direction="row"
+                spacing={2}
+                alignItems="center"
+              >
                 <Box
                   sx={{
                     width: 48,
@@ -470,11 +653,16 @@ const Withdrawal: React.FC = () => {
                     justifyContent: 'center',
                   }}
                 >
-                  <WalletIcon sx={{ color: GREEN, fontSize: 27 }} />
+                  <WalletIcon
+                    sx={{ color: GREEN, fontSize: 27 }}
+                  />
                 </Box>
 
                 <Box>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                  >
                     Available Balance
                   </Typography>
 
@@ -500,9 +688,10 @@ const Withdrawal: React.FC = () => {
           </Card>
 
           <Alert severity="info">
-            Withdrawals require approved identity verification and an active
-            authorization code issued by the administrator. Your withdrawal
-            amount will be reserved while the request is reviewed.
+            Withdrawals require approved identity verification
+            and an active authorization code issued by the
+            administrator. Your withdrawal amount will be
+            reserved while the request is reviewed.
           </Alert>
 
           {error && (
@@ -516,12 +705,18 @@ const Withdrawal: React.FC = () => {
               </Typography>
 
               {transactionReference && (
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  Transaction Reference: {transactionReference}
+                <Typography
+                  variant="body2"
+                  sx={{ mt: 1 }}
+                >
+                  Transaction Reference:{' '}
+                  {transactionReference}
                 </Typography>
               )}
             </Alert>
           )}
+
+          {/* WITHDRAWAL FORM */}
 
           <Card
             elevation={0}
@@ -531,8 +726,13 @@ const Withdrawal: React.FC = () => {
               background: '#FFFFFF',
             }}
           >
-            <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
-              <Box component="form" onSubmit={handleSubmit}>
+            <CardContent
+              sx={{ p: { xs: 2.5, sm: 3 } }}
+            >
+              <Box
+                component="form"
+                onSubmit={handleSubmit}
+              >
                 <Stack spacing={2.5}>
                   <Typography
                     variant="h6"
@@ -549,7 +749,9 @@ const Withdrawal: React.FC = () => {
                     label="Withdrawal Amount"
                     type="number"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onChange={(e) =>
+                      setAmount(e.target.value)
+                    }
                     inputProps={{
                       min: 10,
                       max: availableBalance,
@@ -559,236 +761,73 @@ const Withdrawal: React.FC = () => {
                     required
                   />
 
-                  <FormControl>
-                    <Typography
-                      fontWeight={800}
-                      fontSize={14}
-                      mb={1}
-                    >
-                      Select Withdrawal Method
-                    </Typography>
+                  {/* WITHDRAWAL METHOD DROPDOWN */}
+
+                  <FormControl fullWidth required>
+                    <InputLabel id="withdrawal-method-label">
+                      Withdrawal Method
+                    </InputLabel>
 
                     {loadingMethods ? (
-                      <Stack
-                        direction="row"
-                        spacing={1.5}
-                        alignItems="center"
-                        py={2}
-                      >
-                        <CircularProgress
-                          size={21}
-                          sx={{ color: GREEN }}
-                        />
-                        <Typography
-                          fontSize={13}
-                          color="text.secondary"
+                      <Box py={2}>
+                        <Stack
+                          direction="row"
+                          spacing={1.5}
+                          alignItems="center"
                         >
-                          Loading withdrawal methods...
-                        </Typography>
-                      </Stack>
+                          <CircularProgress
+                            size={21}
+                            sx={{ color: GREEN }}
+                          />
+
+                          <Typography
+                            fontSize={13}
+                            color="text.secondary"
+                          >
+                            Loading withdrawal methods...
+                          </Typography>
+                        </Stack>
+                      </Box>
                     ) : methodsError ? (
                       <Alert severity="error">
                         {methodsError}
                       </Alert>
                     ) : paymentMethods.length === 0 ? (
                       <Alert severity="warning">
-                        No active withdrawal methods are currently available.
-                        Please contact support or try again later.
+                        No active withdrawal methods are
+                        currently available. Please contact
+                        support or try again later.
                       </Alert>
                     ) : (
-                      <RadioGroup
+                      <Select
+                        labelId="withdrawal-method-label"
                         value={method}
+                        label="Withdrawal Method"
                         onChange={(e) => {
                           setMethod(e.target.value);
+                          setPayoutDetails(
+                            emptyPayoutDetails
+                          );
+                          setError('');
                           setSuccess('');
+                          setTransactionReference('');
                         }}
                       >
                         {paymentMethods.map((item) => (
-                          <PaymentMethodOption
+                          <MenuItem
                             key={item.id}
-                            item={item}
-                          />
+                            value={item.id}
+                          >
+                            {item.name}
+                          </MenuItem>
                         ))}
-                      </RadioGroup>
+                      </Select>
                     )}
                   </FormControl>
 
-                  {selectedMethod && (
-                    <Box
-                      sx={{
-                        p: 2.5,
-                        borderRadius: 3,
-                        border: `1px solid ${BORDER}`,
-                        background: '#F9FCF8',
-                      }}
-                    >
-                      <Stack
-                        direction="row"
-                        spacing={2}
-                        alignItems="center"
-                        mb={2}
-                      >
-                        {selectedMethod.logoUrl && (
-                          <Box
-                            component="img"
-                            src={selectedMethod.logoUrl}
-                            alt={`${selectedMethod.name} logo`}
-                            sx={{
-                              width: 54,
-                              height: 54,
-                              objectFit: 'contain',
-                              borderRadius: 2,
-                              border: `1px solid ${BORDER}`,
-                              background: '#FFFFFF',
-                              p: 0.5,
-                            }}
-                          />
-                        )}
+                  {/* CUSTOMER'S OWN RECEIVING DETAILS */}
 
-                        <Box>
-                          <Typography fontWeight={800} fontSize={16}>
-                            Withdrawal Payment Details
-                          </Typography>
-
-                          <Typography
-                            fontSize={12}
-                            color="text.secondary"
-                          >
-                            {selectedMethod.name}
-                          </Typography>
-                        </Box>
-                      </Stack>
-
-                      <Stack spacing={0}>
-                        <DetailRow
-                          label="Method"
-                          value={selectedMethod.name}
-                        />
-
-                        <DetailRow
-                          label="Bank Name"
-                          value={selectedMethod.bankName}
-                        />
-
-                        <DetailRow
-                          label="Account Name"
-                          value={selectedMethod.accountName}
-                        />
-
-                        <DetailRow
-                          label="Account Number"
-                          value={selectedMethod.accountNumber}
-                        />
-
-                        <DetailRow
-                          label="Wallet Address"
-                          value={selectedMethod.walletAddress}
-                        />
-
-                        <DetailRow
-                          label="Cryptocurrency"
-                          value={selectedMethod.cryptoSymbol}
-                        />
-
-                        <DetailRow
-                          label="Network"
-                          value={selectedMethod.network}
-                        />
-
-                        <DetailRow
-                          label="Currency"
-                          value={selectedMethod.currency}
-                        />
-
-                        <DetailRow
-                          label="Additional Details"
-                          value={selectedMethod.details}
-                        />
-                      </Stack>
-
-                      {selectedMethod.qrCodeUrl && (
-                        <Box
-                          sx={{
-                            mt: 2.5,
-                            p: 2,
-                            background: '#FFFFFF',
-                            border: `1px solid ${BORDER}`,
-                            borderRadius: 2,
-                            textAlign: 'center',
-                          }}
-                        >
-                          <Typography
-                            fontWeight={800}
-                            fontSize={13}
-                            mb={1.5}
-                          >
-                            Withdrawal QR Code
-                          </Typography>
-
-                          <Box
-                            component="img"
-                            src={selectedMethod.qrCodeUrl}
-                            alt={`${selectedMethod.name} QR code`}
-                            sx={{
-                              width: '100%',
-                              maxWidth: 220,
-                              maxHeight: 220,
-                              objectFit: 'contain',
-                              borderRadius: 2,
-                            }}
-                          />
-
-                          <Button
-                            size="small"
-                            startIcon={<CopyIcon />}
-                            onClick={() =>
-                              copyDetails(selectedMethod.qrCodeUrl!)
-                            }
-                            sx={{
-                              display: 'flex',
-                              mx: 'auto',
-                              mt: 1,
-                              color: GREEN,
-                              textTransform: 'none',
-                              fontWeight: 700,
-                            }}
-                          >
-                            Copy QR Image Link
-                          </Button>
-                        </Box>
-                      )}
-
-                      {selectedMethod.instructions && (
-                        <Box
-                          sx={{
-                            mt: 2,
-                            p: 2,
-                            background: '#EDF7EF',
-                            borderRadius: 2,
-                          }}
-                        >
-                          <Typography
-                            fontWeight={800}
-                            fontSize={12}
-                            color={DARK_GREEN}
-                            mb={0.5}
-                          >
-                            ADMIN WITHDRAWAL INSTRUCTIONS
-                          </Typography>
-
-                          <Typography
-                            fontSize={13}
-                            sx={{
-                              whiteSpace: 'pre-wrap',
-                              lineHeight: 1.7,
-                            }}
-                          >
-                            {selectedMethod.instructions}
-                          </Typography>
-                        </Box>
-                      )}
-                    </Box>
-                  )}
+                  {renderPayoutFields()}
 
                   <TextField
                     fullWidth
@@ -796,7 +835,9 @@ const Withdrawal: React.FC = () => {
                     placeholder="Enter your approved document number"
                     value={identityDocumentNumber}
                     onChange={(e) =>
-                      setIdentityDocumentNumber(e.target.value)
+                      setIdentityDocumentNumber(
+                        e.target.value
+                      )
                     }
                     required
                   />
