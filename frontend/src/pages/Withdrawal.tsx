@@ -48,6 +48,10 @@ interface PaymentMethod {
   bankName?: string;
   walletAddress?: string;
   instructions?: string;
+  logoUrl?: string;
+  qrCodeUrl?: string;
+  cryptoSymbol?: string;
+  network?: string;
 }
 
 const Withdrawal: React.FC = () => {
@@ -76,9 +80,7 @@ const Withdrawal: React.FC = () => {
     (item) => item.id === method
   );
 
-  // ==========================================================
   // LOAD BALANCE
-  // ==========================================================
 
   const loadBalance = async () => {
     try {
@@ -97,9 +99,7 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  // ==========================================================
   // LOAD ADMIN WITHDRAWAL METHODS
-  // ==========================================================
 
   const loadPaymentMethods = async () => {
     try {
@@ -113,9 +113,7 @@ const Withdrawal: React.FC = () => {
       const methods = response.data?.paymentMethods;
 
       if (!Array.isArray(methods)) {
-        throw new Error(
-          'Invalid withdrawal methods response.'
-        );
+        throw new Error('Invalid withdrawal methods response.');
       }
 
       setPaymentMethods(methods);
@@ -136,9 +134,7 @@ const Withdrawal: React.FC = () => {
     loadPaymentMethods();
   }, []);
 
-  // ==========================================================
   // FORMAT MONEY
-  // ==========================================================
 
   const formatMoney = (value: number) => {
     try {
@@ -152,9 +148,7 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  // ==========================================================
   // COPY PAYMENT DETAILS
-  // ==========================================================
 
   const copyDetails = async (value: string) => {
     try {
@@ -168,9 +162,7 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  // ==========================================================
   // SUBMIT WITHDRAWAL
-  // ==========================================================
 
   const handleSubmit = async (
     event: React.FormEvent<HTMLFormElement>
@@ -274,9 +266,7 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  // ==========================================================
   // PAYMENT DETAIL ROW
-  // ==========================================================
 
   const DetailRow = ({
     label,
@@ -331,6 +321,82 @@ const Withdrawal: React.FC = () => {
       </Box>
     );
   };
+
+  // PAYMENT METHOD OPTION
+
+  const PaymentMethodOption = ({
+    item,
+  }: {
+    item: PaymentMethod;
+  }) => (
+    <FormControlLabel
+      key={item.id}
+      value={item.id}
+      control={
+        <Radio
+          sx={{
+            color: GREEN,
+            '&.Mui-checked': {
+              color: GREEN,
+            },
+          }}
+        />
+      }
+      label={
+        <Stack
+          direction="row"
+          spacing={1.5}
+          alignItems="center"
+          sx={{ py: 0.5 }}
+        >
+          {item.logoUrl && (
+            <Box
+              component="img"
+              src={item.logoUrl}
+              alt={`${item.name} logo`}
+              sx={{
+                width: 42,
+                height: 42,
+                objectFit: 'contain',
+                borderRadius: 1.5,
+                backgroundColor: '#FFFFFF',
+                border: `1px solid ${BORDER}`,
+                p: 0.5,
+              }}
+            />
+          )}
+
+          <Box>
+            <Typography fontWeight={800} fontSize={14}>
+              {item.name}
+            </Typography>
+
+            <Typography
+              fontSize={12}
+              color="text.secondary"
+            >
+              {[item.cryptoSymbol, item.network, item.currency]
+                .filter(Boolean)
+                .join(' • ')}
+            </Typography>
+          </Box>
+        </Stack>
+      }
+      sx={{
+        mx: 0,
+        mb: 0.8,
+        px: 1,
+        py: 0.5,
+        border: `1px solid ${
+          method === item.id ? GREEN : BORDER
+        }`,
+        borderRadius: 2,
+        background:
+          method === item.id ? '#EDF7EF' : '#FFFFFF',
+        alignItems: 'center',
+      }}
+    />
+  );
 
   return (
     <Box
@@ -440,9 +506,7 @@ const Withdrawal: React.FC = () => {
           </Alert>
 
           {error && (
-            <Alert severity="error">
-              {error}
-            </Alert>
+            <Alert severity="error">{error}</Alert>
           )}
 
           {success && (
@@ -540,40 +604,9 @@ const Withdrawal: React.FC = () => {
                         }}
                       >
                         {paymentMethods.map((item) => (
-                          <FormControlLabel
+                          <PaymentMethodOption
                             key={item.id}
-                            value={item.id}
-                            control={
-                              <Radio
-                                sx={{
-                                  color: GREEN,
-                                  '&.Mui-checked': {
-                                    color: GREEN,
-                                  },
-                                }}
-                              />
-                            }
-                            label={
-                              <Typography fontWeight={700}>
-                                {item.name}
-                                {item.currency
-                                  ? ` (${item.currency})`
-                                  : ''}
-                              </Typography>
-                            }
-                            sx={{
-                              mx: 0,
-                              mb: 0.5,
-                              p: 1,
-                              border: `1px solid ${
-                                method === item.id ? GREEN : BORDER
-                              }`,
-                              borderRadius: 2,
-                              background:
-                                method === item.id
-                                  ? '#EDF7EF'
-                                  : '#FFFFFF',
-                            }}
+                            item={item}
                           />
                         ))}
                       </RadioGroup>
@@ -589,13 +622,42 @@ const Withdrawal: React.FC = () => {
                         background: '#F9FCF8',
                       }}
                     >
-                      <Typography
-                        fontWeight={800}
-                        fontSize={16}
+                      <Stack
+                        direction="row"
+                        spacing={2}
+                        alignItems="center"
                         mb={2}
                       >
-                        Withdrawal Payment Details
-                      </Typography>
+                        {selectedMethod.logoUrl && (
+                          <Box
+                            component="img"
+                            src={selectedMethod.logoUrl}
+                            alt={`${selectedMethod.name} logo`}
+                            sx={{
+                              width: 54,
+                              height: 54,
+                              objectFit: 'contain',
+                              borderRadius: 2,
+                              border: `1px solid ${BORDER}`,
+                              background: '#FFFFFF',
+                              p: 0.5,
+                            }}
+                          />
+                        )}
+
+                        <Box>
+                          <Typography fontWeight={800} fontSize={16}>
+                            Withdrawal Payment Details
+                          </Typography>
+
+                          <Typography
+                            fontSize={12}
+                            color="text.secondary"
+                          >
+                            {selectedMethod.name}
+                          </Typography>
+                        </Box>
+                      </Stack>
 
                       <Stack spacing={0}>
                         <DetailRow
@@ -624,10 +686,77 @@ const Withdrawal: React.FC = () => {
                         />
 
                         <DetailRow
+                          label="Cryptocurrency"
+                          value={selectedMethod.cryptoSymbol}
+                        />
+
+                        <DetailRow
+                          label="Network"
+                          value={selectedMethod.network}
+                        />
+
+                        <DetailRow
+                          label="Currency"
+                          value={selectedMethod.currency}
+                        />
+
+                        <DetailRow
                           label="Additional Details"
                           value={selectedMethod.details}
                         />
                       </Stack>
+
+                      {selectedMethod.qrCodeUrl && (
+                        <Box
+                          sx={{
+                            mt: 2.5,
+                            p: 2,
+                            background: '#FFFFFF',
+                            border: `1px solid ${BORDER}`,
+                            borderRadius: 2,
+                            textAlign: 'center',
+                          }}
+                        >
+                          <Typography
+                            fontWeight={800}
+                            fontSize={13}
+                            mb={1.5}
+                          >
+                            Withdrawal QR Code
+                          </Typography>
+
+                          <Box
+                            component="img"
+                            src={selectedMethod.qrCodeUrl}
+                            alt={`${selectedMethod.name} QR code`}
+                            sx={{
+                              width: '100%',
+                              maxWidth: 220,
+                              maxHeight: 220,
+                              objectFit: 'contain',
+                              borderRadius: 2,
+                            }}
+                          />
+
+                          <Button
+                            size="small"
+                            startIcon={<CopyIcon />}
+                            onClick={() =>
+                              copyDetails(selectedMethod.qrCodeUrl!)
+                            }
+                            sx={{
+                              display: 'flex',
+                              mx: 'auto',
+                              mt: 1,
+                              color: GREEN,
+                              textTransform: 'none',
+                              fontWeight: 700,
+                            }}
+                          >
+                            Copy QR Image Link
+                          </Button>
+                        </Box>
+                      )}
 
                       {selectedMethod.instructions && (
                         <Box
