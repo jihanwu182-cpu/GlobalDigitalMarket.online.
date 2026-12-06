@@ -802,8 +802,7 @@ const fundUserAccount = async (
     const description =
       cleanString(
         req.body?.description
-      ) ||
-      'Account credited by administrator.';
+      );
 
     if (!isPositiveInteger(userId)) {
       return res.status(400).json({
@@ -4721,6 +4720,14 @@ const ensurePaymentMethodTable = async () => {
 
       instructions TEXT,
 
+      logo_url TEXT,
+      qr_code_url TEXT,
+      crypto_symbol VARCHAR(20),
+      network VARCHAR(80),
+
+      purpose VARCHAR(20)
+        NOT NULL DEFAULT 'DEPOSIT',
+
       status VARCHAR(20)
         NOT NULL DEFAULT 'ACTIVE',
 
@@ -4734,11 +4741,17 @@ const ensurePaymentMethodTable = async () => {
     )
   `);
 
-  // Add purpose to existing installations without requiring manual SQL.
   await pool.query(`
     ALTER TABLE payment_methods
-    ADD COLUMN IF NOT EXISTS purpose VARCHAR(20)
-      NOT NULL DEFAULT 'DEPOSIT'
+    ADD COLUMN IF NOT EXISTS purpose
+    VARCHAR(20) NOT NULL DEFAULT 'DEPOSIT'
+  `);
+
+  await pool.query(`
+    ALTER TABLE payment_methods ADD COLUMN IF NOT EXISTS logo_url TEXT,
+    ADD COLUMN IF NOT EXISTS qr_code_url TEXT,
+    ADD COLUMN IF NOT EXISTS crypto_symbol VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS network VARCHAR(80)
   `);
 };
 
@@ -4768,9 +4781,6 @@ const getPaymentMethods = async (
         type:
           method.type,
 
-        purpose:
-          method.purpose || 'DEPOSIT',
-
         currency:
           method.currency,
 
@@ -4791,6 +4801,14 @@ const getPaymentMethods = async (
 
         instructions:
           method.instructions || '',
+
+        logoUrl: method.logo_url || '',
+        qrCodeUrl: method.qr_code_url || '',
+        cryptoSymbol: method.crypto_symbol || '',
+        network: method.network || '',
+
+        purpose:
+          method.purpose || 'DEPOSIT',
 
         status:
           method.status,
@@ -4844,11 +4862,6 @@ const createPaymentMethod = async (
         req.body?.currency || 'USD'
       ).toUpperCase();
 
-    const purpose =
-      normalizeStatus(
-        req.body?.purpose || 'DEPOSIT'
-      );
-
     const details =
       cleanString(
         req.body?.details
@@ -4879,10 +4892,30 @@ const createPaymentMethod = async (
         req.body?.instructions
       );
 
+    const logoUrl = cleanString(req.body?.logoUrl);
+    const qrCodeUrl = cleanString(req.body?.qrCodeUrl);
+    const cryptoSymbol = cleanString(req.body?.cryptoSymbol).toUpperCase();
+    const network = cleanString(req.body?.network);
+
+    const purpose =
+      normalizeStatus(
+        req.body?.purpose || 'DEPOSIT'
+      );
+
     const status =
       normalizeStatus(
         req.body?.status || 'ACTIVE'
       );
+
+    if (
+      purpose !== 'DEPOSIT' &&
+      purpose !== 'WITHDRAWAL'
+    ) {
+      return res.status(400).json({
+        message:
+          'Payment method purpose must be DEPOSIT or WITHDRAWAL.',
+      });
+    }
 
     if (!name) {
       return res.status(400).json({
@@ -4901,23 +4934,12 @@ const createPaymentMethod = async (
       });
     }
 
-    if (
-      purpose !== 'DEPOSIT' &&
-      purpose !== 'WITHDRAWAL'
-    ) {
-      return res.status(400).json({
-        message:
-          'Payment method purpose must be DEPOSIT or WITHDRAWAL.',
-      });
-    }
-
     const result =
       await pool.query(
         `
         INSERT INTO payment_methods (
           name,
           type,
-          purpose,
           currency,
           details,
           account_name,
@@ -4925,6 +4947,11 @@ const createPaymentMethod = async (
           bank_name,
           wallet_address,
           instructions,
+          logo_url,
+          qr_code_url,
+          crypto_symbol,
+          network,
+          purpose,
           status,
           created_by
         )
@@ -4941,7 +4968,11 @@ const createPaymentMethod = async (
           $9,
           $10,
           $11,
-          $12
+          $12,
+          $13,
+          $14,
+          $15,
+          $16
         )
 
         RETURNING *
@@ -4949,7 +4980,6 @@ const createPaymentMethod = async (
         [
           name,
           type,
-          purpose,
           currency,
           details || null,
           accountName || null,
@@ -4957,6 +4987,11 @@ const createPaymentMethod = async (
           bankName || null,
           walletAddress || null,
           instructions || null,
+          logoUrl || null,
+          qrCodeUrl || null,
+          cryptoSymbol || null,
+          network || null,
+          purpose,
           status,
           req.user.id,
         ]
@@ -5012,11 +5047,6 @@ const updatePaymentMethod = async (
         req.body?.currency || 'USD'
       ).toUpperCase();
 
-    const purpose =
-      normalizeStatus(
-        req.body?.purpose || 'DEPOSIT'
-      );
-
     const details =
       cleanString(
         req.body?.details
@@ -5047,10 +5077,30 @@ const updatePaymentMethod = async (
         req.body?.instructions
       );
 
+    const logoUrl = cleanString(req.body?.logoUrl);
+    const qrCodeUrl = cleanString(req.body?.qrCodeUrl);
+    const cryptoSymbol = cleanString(req.body?.cryptoSymbol).toUpperCase();
+    const network = cleanString(req.body?.network);
+
+    const purpose =
+      normalizeStatus(
+        req.body?.purpose || 'DEPOSIT'
+      );
+
     const status =
       normalizeStatus(
         req.body?.status || 'ACTIVE'
       );
+
+    if (
+      purpose !== 'DEPOSIT' &&
+      purpose !== 'WITHDRAWAL'
+    ) {
+      return res.status(400).json({
+        message:
+          'Payment method purpose must be DEPOSIT or WITHDRAWAL.',
+      });
+    }
 
     if (!name) {
       return res.status(400).json({
@@ -5069,16 +5119,6 @@ const updatePaymentMethod = async (
       });
     }
 
-    if (
-      purpose !== 'DEPOSIT' &&
-      purpose !== 'WITHDRAWAL'
-    ) {
-      return res.status(400).json({
-        message:
-          'Payment method purpose must be DEPOSIT or WITHDRAWAL.',
-      });
-    }
-
     const result =
       await pool.query(
         `
@@ -5087,25 +5127,28 @@ const updatePaymentMethod = async (
         SET
           name = $1,
           type = $2,
-          purpose = $3,
-          currency = $4,
-          details = $5,
-          account_name = $6,
-          account_number = $7,
-          bank_name = $8,
-          wallet_address = $9,
-          instructions = $10,
-          status = $11,
+          currency = $3,
+          details = $4,
+          account_name = $5,
+          account_number = $6,
+          bank_name = $7,
+          wallet_address = $8,
+          instructions = $9,
+          logo_url = $10,
+          qr_code_url = $11,
+          crypto_symbol = $12,
+          network = $13,
+          purpose = $14,
+          status = $15,
           updated_at = CURRENT_TIMESTAMP
 
-        WHERE id = $12
+        WHERE id = $16
 
         RETURNING *
         `,
         [
           name,
           type,
-          purpose,
           currency,
           details || null,
           accountName || null,
@@ -5113,6 +5156,11 @@ const updatePaymentMethod = async (
           bankName || null,
           walletAddress || null,
           instructions || null,
+          logoUrl || null,
+          qrCodeUrl || null,
+          cryptoSymbol || null,
+          network || null,
+          purpose,
           status,
           methodId,
         ]
