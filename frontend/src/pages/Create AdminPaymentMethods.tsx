@@ -1,16 +1,47 @@
 
+
 import React, { useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Card, CardContent, Chip, CircularProgress,
-  Dialog, DialogActions, DialogContent, DialogTitle, FormControl,
-  Grid, InputLabel, MenuItem, Select, Stack, TextField, Typography,
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  Grid,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { Add, Delete, Edit, ArrowBack, CloudUpload } from '@mui/icons-material';
+
+import {
+  Add,
+  Delete,
+  Edit,
+  ArrowBack,
+  CloudUpload,
+} from '@mui/icons-material';
+
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
 type Purpose = 'DEPOSIT' | 'WITHDRAWAL';
-type MethodType = 'BANK' | 'CRYPTO' | 'CARD' | 'MOBILE_MONEY' | 'OTHER';
+
+type MethodType =
+  | 'BANK'
+  | 'CRYPTO'
+  | 'CARD'
+  | 'MOBILE_MONEY'
+  | 'OTHER';
 
 interface PaymentMethod {
   id: number;
@@ -67,17 +98,24 @@ const emptyForm = (): PaymentMethodForm => ({
 const API_BASE_URL = process.env.REACT_APP_API_URL || '';
 const api = axios.create({ baseURL: API_BASE_URL });
 
+const GREEN = '#00843D';
+const DARK_GREEN = '#006B32';
+
 const AdminPaymentMethods: React.FC = () => {
   const navigate = useNavigate();
 
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<'logo' | 'qr' | ''>('');
+  const [uploading, setUploading] = useState(false);
+
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingMethod, setEditingMethod] = useState<PaymentMethod | null>(null);
+  const [editingMethod, setEditingMethod] =
+    useState<PaymentMethod | null>(null);
+
   const [form, setForm] = useState<PaymentMethodForm>(emptyForm());
 
   const getToken = () =>
@@ -88,9 +126,13 @@ const AdminPaymentMethods: React.FC = () => {
 
   const getConfig = () => ({
     headers: {
-      Authorization: getToken() ? `Bearer ${getToken()}` : '',
+      Authorization: getToken()
+        ? `Bearer ${getToken()}`
+        : '',
     },
   });
+
+  const isWithdrawal = form.purpose === 'WITHDRAWAL';
 
   const loadPaymentMethods = async () => {
     try {
@@ -102,7 +144,9 @@ const AdminPaymentMethods: React.FC = () => {
         getConfig()
       );
 
-      setPaymentMethods(response.data?.paymentMethods || []);
+      setPaymentMethods(
+        response.data?.paymentMethods || []
+      );
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
@@ -142,7 +186,10 @@ const AdminPaymentMethods: React.FC = () => {
       qrCodeUrl: method.qrCodeUrl || '',
       cryptoSymbol: method.cryptoSymbol || '',
       network: method.network || '',
-      status: method.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
+      status:
+        method.status === 'INACTIVE'
+          ? 'INACTIVE'
+          : 'ACTIVE',
     });
 
     setError('');
@@ -160,16 +207,13 @@ const AdminPaymentMethods: React.FC = () => {
     }));
   };
 
-  const uploadImage = async (
-    file: File,
-    kind: 'logo' | 'qr'
-  ) => {
+  const uploadLogo = async (file: File) => {
     const formData = new FormData();
 
     formData.append('image', file);
-    formData.append('kind', kind);
+    formData.append('kind', 'logo');
 
-    setUploading(kind);
+    setUploading(true);
     setError('');
 
     try {
@@ -191,24 +235,16 @@ const AdminPaymentMethods: React.FC = () => {
         throw new Error('The upload did not return an image URL.');
       }
 
-      handleChange(
-        kind === 'logo' ? 'logoUrl' : 'qrCodeUrl',
-        url
-      );
-
-      setSuccess(
-        kind === 'logo'
-          ? 'Logo uploaded.'
-          : 'QR code uploaded.'
-      );
+      handleChange('logoUrl', url);
+      setSuccess('Payment method logo uploaded.');
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
         err.message ||
-        'Image upload failed.'
+        'Logo upload failed.'
       );
     } finally {
-      setUploading('');
+      setUploading(false);
     }
   };
 
@@ -218,36 +254,48 @@ const AdminPaymentMethods: React.FC = () => {
       return;
     }
 
-    if (form.type === 'CRYPTO' && !form.cryptoSymbol.trim()) {
-      setError('Enter the cryptocurrency symbol.');
-      return;
-    }
-
-    if (form.type === 'CRYPTO' && !form.network.trim()) {
-      setError('Enter the blockchain network.');
-      return;
+    // Deposit methods still require their receiving details.
+    if (!isWithdrawal) {
+      if (
+        form.type === 'CRYPTO' &&
+        (!form.cryptoSymbol.trim() || !form.network.trim())
+      ) {
+        setError(
+          'Enter the cryptocurrency symbol and blockchain network.'
+        );
+        return;
+      }
     }
 
     setSaving(true);
     setError('');
     setSuccess('');
 
-    const payload = {
-      name: form.name.trim(),
-      type: form.type,
-      purpose: form.purpose,
-      details: form.details.trim(),
-      accountName: form.accountName.trim(),
-      accountNumber: form.accountNumber.trim(),
-      bankName: form.bankName.trim(),
-      walletAddress: form.walletAddress.trim(),
-      instructions: form.instructions.trim(),
-      logoUrl: form.logoUrl,
-      qrCodeUrl: form.qrCodeUrl,
-      cryptoSymbol: form.cryptoSymbol.trim().toUpperCase(),
-      network: form.network.trim(),
-      status: form.status,
-    };
+    // Withdrawal methods contain no admin payout destination.
+    const payload = isWithdrawal
+      ? {
+          name: form.name.trim(),
+          type: form.type,
+          purpose: form.purpose,
+          logoUrl: form.logoUrl,
+          status: form.status,
+        }
+      : {
+          name: form.name.trim(),
+          type: form.type,
+          purpose: form.purpose,
+          details: form.details.trim(),
+          accountName: form.accountName.trim(),
+          accountNumber: form.accountNumber.trim(),
+          bankName: form.bankName.trim(),
+          walletAddress: form.walletAddress.trim(),
+          instructions: form.instructions.trim(),
+          logoUrl: form.logoUrl,
+          qrCodeUrl: form.qrCodeUrl,
+          cryptoSymbol: form.cryptoSymbol.trim().toUpperCase(),
+          network: form.network.trim(),
+          status: form.status,
+        };
 
     try {
       if (editingMethod) {
@@ -281,7 +329,11 @@ const AdminPaymentMethods: React.FC = () => {
   };
 
   const handleDelete = async (method: PaymentMethod) => {
-    if (!window.confirm(`Delete payment method "${method.name}"?`)) {
+    if (
+      !window.confirm(
+        `Delete payment method "${method.name}"?`
+      )
+    ) {
       return;
     }
 
@@ -304,22 +356,20 @@ const AdminPaymentMethods: React.FC = () => {
     }
   };
 
-  const uploadControl = (
-    kind: 'logo' | 'qr',
-    currentUrl: string
-  ) => (
+  const uploadLogoControl = () => (
     <Stack spacing={1}>
       <Button
         component="label"
         variant="outlined"
         startIcon={<CloudUpload />}
-        disabled={!!uploading}
+        disabled={uploading}
+        sx={{
+          color: GREEN,
+          borderColor: GREEN,
+          textTransform: 'none',
+        }}
       >
-        {uploading === kind
-          ? 'Uploading...'
-          : kind === 'logo'
-          ? 'Upload Logo'
-          : 'Upload QR Code'}
+        {uploading ? 'Uploading...' : 'Upload Method Logo'}
 
         <input
           hidden
@@ -329,7 +379,7 @@ const AdminPaymentMethods: React.FC = () => {
             const file = event.target.files?.[0];
 
             if (file) {
-              void uploadImage(file, kind);
+              void uploadLogo(file);
             }
 
             event.currentTarget.value = '';
@@ -337,18 +387,18 @@ const AdminPaymentMethods: React.FC = () => {
         />
       </Button>
 
-      {currentUrl && (
+      {form.logoUrl && (
         <Box
           component="img"
-          src={currentUrl}
-          alt="Payment image preview"
+          src={form.logoUrl}
+          alt="Payment method logo"
           sx={{
-            maxWidth: kind === 'logo' ? 100 : 180,
-            maxHeight: 150,
+            width: 90,
+            height: 90,
             objectFit: 'contain',
             border: '1px solid',
             borderColor: 'divider',
-            borderRadius: 1,
+            borderRadius: 2,
             p: 1,
           }}
         />
@@ -370,7 +420,7 @@ const AdminPaymentMethods: React.FC = () => {
           justifyContent: 'center',
         }}
       >
-        <CircularProgress />
+        <CircularProgress sx={{ color: GREEN }} />
       </Box>
     );
   }
@@ -390,7 +440,7 @@ const AdminPaymentMethods: React.FC = () => {
           </Typography>
 
           <Typography color="text.secondary">
-            Manage deposit and withdrawal payment instructions.
+            Manage deposit and withdrawal methods.
           </Typography>
         </Box>
 
@@ -407,6 +457,12 @@ const AdminPaymentMethods: React.FC = () => {
             variant="contained"
             startIcon={<Add />}
             onClick={handleAdd}
+            sx={{
+              backgroundColor: GREEN,
+              '&:hover': {
+                backgroundColor: DARK_GREEN,
+              },
+            }}
           >
             Add Payment Method
           </Button>
@@ -441,7 +497,7 @@ const AdminPaymentMethods: React.FC = () => {
             </Typography>
 
             <Typography color="text.secondary" sx={{ mb: 3 }}>
-              Add a bank account, cryptocurrency wallet, or other payment method.
+              Add a deposit or withdrawal method.
             </Typography>
 
             <Button
@@ -495,7 +551,11 @@ const AdminPaymentMethods: React.FC = () => {
                     </Stack>
 
                     <Chip
-                      label={method.status}
+                      label={
+                        method.status === 'ACTIVE'
+                          ? 'Enabled'
+                          : 'Disabled'
+                      }
                       size="small"
                       color={
                         method.status === 'ACTIVE'
@@ -505,77 +565,89 @@ const AdminPaymentMethods: React.FC = () => {
                     />
                   </Stack>
 
-                  <Box sx={{ mt: 2 }}>
-                    {method.cryptoSymbol && (
-                      <Typography variant="body2">
-                        <strong>Asset:</strong> {method.cryptoSymbol}
-                      </Typography>
-                    )}
+                  {method.purpose === 'DEPOSIT' && (
+                    <Box sx={{ mt: 2 }}>
+                      {method.bankName && (
+                        <Typography variant="body2">
+                          <strong>Bank:</strong> {method.bankName}
+                        </Typography>
+                      )}
 
-                    {method.network && (
-                      <Typography variant="body2">
-                        <strong>Network:</strong> {method.network}
-                      </Typography>
-                    )}
+                      {method.accountName && (
+                        <Typography variant="body2">
+                          <strong>Account Name:</strong> {method.accountName}
+                        </Typography>
+                      )}
 
-                    {method.bankName && (
-                      <Typography variant="body2">
-                        <strong>Bank:</strong> {method.bankName}
-                      </Typography>
-                    )}
+                      {method.accountNumber && (
+                        <Typography variant="body2">
+                          <strong>Account Number:</strong> {method.accountNumber}
+                        </Typography>
+                      )}
 
-                    {method.accountName && (
-                      <Typography variant="body2">
-                        <strong>Account Name:</strong> {method.accountName}
-                      </Typography>
-                    )}
+                      {method.walletAddress && (
+                        <Typography
+                          variant="body2"
+                          sx={{ wordBreak: 'break-word' }}
+                        >
+                          <strong>Wallet:</strong> {method.walletAddress}
+                        </Typography>
+                      )}
 
-                    {method.accountNumber && (
-                      <Typography variant="body2">
-                        <strong>Account Number:</strong> {method.accountNumber}
-                      </Typography>
-                    )}
+                      {method.cryptoSymbol && (
+                        <Typography variant="body2">
+                          <strong>Asset:</strong> {method.cryptoSymbol}
+                        </Typography>
+                      )}
 
-                    {method.walletAddress && (
-                      <Typography
-                        variant="body2"
-                        sx={{ wordBreak: 'break-word' }}
-                      >
-                        <strong>Wallet:</strong> {method.walletAddress}
-                      </Typography>
-                    )}
+                      {method.network && (
+                        <Typography variant="body2">
+                          <strong>Network:</strong> {method.network}
+                        </Typography>
+                      )}
 
-                    {method.details && (
-                      <Typography variant="body2" sx={{ mt: 1 }}>
-                        {method.details}
-                      </Typography>
-                    )}
+                      {method.details && (
+                        <Typography variant="body2" sx={{ mt: 1 }}>
+                          {method.details}
+                        </Typography>
+                      )}
 
-                    {method.instructions && (
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ mt: 1 }}
-                      >
-                        {method.instructions}
-                      </Typography>
-                    )}
+                      {method.instructions && (
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mt: 1 }}
+                        >
+                          {method.instructions}
+                        </Typography>
+                      )}
 
-                    {method.qrCodeUrl && (
-                      <Box
-                        component="img"
-                        src={method.qrCodeUrl}
-                        alt={`${method.name} QR code`}
-                        sx={{
-                          display: 'block',
-                          mt: 2,
-                          width: 130,
-                          height: 130,
-                          objectFit: 'contain',
-                        }}
-                      />
-                    )}
-                  </Box>
+                      {method.qrCodeUrl && (
+                        <Box
+                          component="img"
+                          src={method.qrCodeUrl}
+                          alt={`${method.name} QR code`}
+                          sx={{
+                            display: 'block',
+                            mt: 2,
+                            width: 120,
+                            height: 120,
+                            objectFit: 'contain',
+                          }}
+                        />
+                      )}
+                    </Box>
+                  )}
+
+                  {method.purpose === 'WITHDRAWAL' && (
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mt: 2 }}
+                    >
+                      Customers enter their own payout details when requesting a withdrawal.
+                    </Typography>
+                  )}
 
                   <Stack direction="row" spacing={1} sx={{ mt: 3 }}>
                     <Button
@@ -623,7 +695,9 @@ const AdminPaymentMethods: React.FC = () => {
                 fullWidth
                 label="Payment Method Name"
                 value={form.name}
-                onChange={e => handleChange('name', e.target.value)}
+                onChange={e =>
+                  handleChange('name', e.target.value)
+                }
                 required
               />
             </Grid>
@@ -635,9 +709,27 @@ const AdminPaymentMethods: React.FC = () => {
                 <Select
                   value={form.purpose}
                   label="Purpose"
-                  onChange={e =>
-                    handleChange('purpose', e.target.value)
-                  }
+                  onChange={e => {
+                    const purpose = e.target.value as Purpose;
+
+                    setForm(previous => ({
+                      ...previous,
+                      purpose,
+                      ...(purpose === 'WITHDRAWAL'
+                        ? {
+                            details: '',
+                            accountName: '',
+                            accountNumber: '',
+                            bankName: '',
+                            walletAddress: '',
+                            instructions: '',
+                            qrCodeUrl: '',
+                            cryptoSymbol: '',
+                            network: '',
+                          }
+                        : {}),
+                    }));
+                  }}
                 >
                   <MenuItem value="DEPOSIT">Deposit</MenuItem>
                   <MenuItem value="WITHDRAWAL">Withdrawal</MenuItem>
@@ -665,148 +757,226 @@ const AdminPaymentMethods: React.FC = () => {
               </FormControl>
             </Grid>
 
-            {form.type === 'BANK' && (
+            {isWithdrawal ? (
+              <Grid item xs={12}>
+                <Alert severity="info">
+                  Customers will enter their own bank account, wallet address or other payout details when requesting a withdrawal. You only need to configure the method and its status.
+                </Alert>
+              </Grid>
+            ) : (
               <>
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Bank Name"
-                    value={form.bankName}
-                    onChange={e =>
-                      handleChange('bankName', e.target.value)
-                    }
-                  />
-                </Grid>
+                {form.type === 'BANK' && (
+                  <>
+                    <Grid item xs={12} sm={6}>
+                      <TextField
+                        fullWidth
+                        label="Bank Name"
+                        value={form.bankName}
+                        onChange={e =>
+                          handleChange('bankName', e.target.value)
+                        }
+                      />
+                    </Grid>
 
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Account Name"
-                    value={form.accountName}
-                    onChange={e =>
-                      handleChange('accountName', e.target.value)
-                    }
-                  />
+                    <Grid item xs={12} sm={6}>
+                      <TextField
+                        fullWidth
+                        label="Account Name"
+                        value={form.accountName}
+                        onChange={e =>
+                          handleChange('accountName', e.target.value)
+                        }
+                      />
+                    </Grid>
+
+                    <Grid item xs={12}>
+                      <TextField
+                        fullWidth
+                        label="Account Number"
+                        value={form.accountNumber}
+                        onChange={e =>
+                          handleChange('accountNumber', e.target.value)
+                        }
+                      />
+                    </Grid>
+                  </>
+                )}
+
+                {form.type === 'CRYPTO' && (
+                  <>
+                    <Grid item xs={12} sm={4}>
+                      <TextField
+                        fullWidth
+                        label="Crypto Symbol"
+                        value={form.cryptoSymbol}
+                        onChange={e =>
+                          handleChange('cryptoSymbol', e.target.value)
+                        }
+                      />
+                    </Grid>
+
+                    <Grid item xs={12} sm={8}>
+                      <TextField
+                        fullWidth
+                        label="Blockchain Network"
+                        value={form.network}
+                        onChange={e =>
+                          handleChange('network', e.target.value)
+                        }
+                      />
+                    </Grid>
+
+                    <Grid item xs={12}>
+                      <TextField
+                        fullWidth
+                        label="Wallet Address"
+                        value={form.walletAddress}
+                        onChange={e =>
+                          handleChange('walletAddress', e.target.value)
+                        }
+                        multiline
+                        minRows={2}
+                      />
+                    </Grid>
+                  </>
+                )}
+
+                {form.type !== 'BANK' && form.type !== 'CRYPTO' && (
+                  <>
+                    <Grid item xs={12} sm={6}>
+                      <TextField
+                        fullWidth
+                        label="Account / Recipient Name"
+                        value={form.accountName}
+                        onChange={e =>
+                          handleChange('accountName', e.target.value)
+                        }
+                      />
+                    </Grid>
+
+                    <Grid item xs={12} sm={6}>
+                      <TextField
+                        fullWidth
+                        label="Account / Reference Number"
+                        value={form.accountNumber}
+                        onChange={e =>
+                          handleChange('accountNumber', e.target.value)
+                        }
+                      />
+                    </Grid>
+                  </>
+                )}
+
+                <Grid item xs={12}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                    Deposit QR Code (optional)
+                  </Typography>
+
+                  <Button
+                    component="label"
+                    variant="outlined"
+                    startIcon={<CloudUpload />}
+                  >
+                    Upload Deposit QR Code
+
+                    <input
+                      hidden
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+
+                        if (file) {
+                          const formData = new FormData();
+                          formData.append('image', file);
+                          formData.append('kind', 'qr');
+
+                          setUploading(true);
+
+                          api.post(
+                            '/api/admin/payment-methods/upload',
+                            formData,
+                            {
+                              headers: {
+                                Authorization: getToken()
+                                  ? `Bearer ${getToken()}`
+                                  : '',
+                              },
+                            }
+                          )
+                            .then(response => {
+                              if (response.data?.url) {
+                                handleChange(
+                                  'qrCodeUrl',
+                                  response.data.url
+                                );
+                                setSuccess('Deposit QR code uploaded.');
+                              }
+                            })
+                            .catch((err: any) => {
+                              setError(
+                                err?.response?.data?.message ||
+                                'QR code upload failed.'
+                              );
+                            })
+                            .finally(() => setUploading(false));
+                        }
+
+                        e.currentTarget.value = '';
+                      }}
+                    />
+                  </Button>
+
+                  {form.qrCodeUrl && (
+                    <Box
+                      component="img"
+                      src={form.qrCodeUrl}
+                      alt="Deposit QR code"
+                      sx={{
+                        display: 'block',
+                        mt: 2,
+                        width: 140,
+                        height: 140,
+                        objectFit: 'contain',
+                      }}
+                    />
+                  )}
                 </Grid>
 
                 <Grid item xs={12}>
                   <TextField
                     fullWidth
-                    label="Account Number"
-                    value={form.accountNumber}
+                    label="Payment Details"
+                    value={form.details}
                     onChange={e =>
-                      handleChange('accountNumber', e.target.value)
-                    }
-                  />
-                </Grid>
-              </>
-            )}
-
-            {form.type === 'CRYPTO' && (
-              <>
-                <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label="Crypto Symbol (BTC, ETH, USDT)"
-                    value={form.cryptoSymbol}
-                    onChange={e =>
-                      handleChange('cryptoSymbol', e.target.value)
-                    }
-                  />
-                </Grid>
-
-                <Grid item xs={12} sm={8}>
-                  <TextField
-                    fullWidth
-                    label="Blockchain Network"
-                    value={form.network}
-                    onChange={e =>
-                      handleChange('network', e.target.value)
-                    }
-                  />
-                </Grid>
-
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    label="Wallet Address"
-                    value={form.walletAddress}
-                    onChange={e =>
-                      handleChange('walletAddress', e.target.value)
+                      handleChange('details', e.target.value)
                     }
                     multiline
                     minRows={2}
                   />
                 </Grid>
-              </>
-            )}
 
-            {form.type !== 'BANK' && form.type !== 'CRYPTO' && (
-              <>
-                <Grid item xs={12} sm={6}>
+                <Grid item xs={12}>
                   <TextField
                     fullWidth
-                    label="Account / Recipient Name"
-                    value={form.accountName}
+                    label="Deposit Instructions"
+                    value={form.instructions}
                     onChange={e =>
-                      handleChange('accountName', e.target.value)
+                      handleChange('instructions', e.target.value)
                     }
-                  />
-                </Grid>
-
-                <Grid item xs={12} sm={6}>
-                  <TextField
-                    fullWidth
-                    label="Account / Reference Number"
-                    value={form.accountNumber}
-                    onChange={e =>
-                      handleChange('accountNumber', e.target.value)
-                    }
+                    multiline
+                    minRows={3}
                   />
                 </Grid>
               </>
             )}
 
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12}>
               <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                Payment Method Logo
+                Payment Method Logo (optional)
               </Typography>
 
-              {uploadControl('logo', form.logoUrl)}
-            </Grid>
-
-            <Grid item xs={12} sm={6}>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                QR Code (optional)
-              </Typography>
-
-              {uploadControl('qr', form.qrCodeUrl)}
-            </Grid>
-
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Payment Details"
-                value={form.details}
-                onChange={e =>
-                  handleChange('details', e.target.value)
-                }
-                multiline
-                minRows={2}
-              />
-            </Grid>
-
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Instructions"
-                value={form.instructions}
-                onChange={e =>
-                  handleChange('instructions', e.target.value)
-                }
-                multiline
-                minRows={3}
-              />
+              {uploadLogoControl()}
             </Grid>
 
             <Grid item xs={12}>
@@ -820,8 +990,8 @@ const AdminPaymentMethods: React.FC = () => {
                     handleChange('status', e.target.value)
                   }
                 >
-                  <MenuItem value="ACTIVE">Active</MenuItem>
-                  <MenuItem value="INACTIVE">Inactive</MenuItem>
+                  <MenuItem value="ACTIVE">Enabled</MenuItem>
+                  <MenuItem value="INACTIVE">Disabled</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -831,7 +1001,7 @@ const AdminPaymentMethods: React.FC = () => {
         <DialogActions>
           <Button
             onClick={() => setDialogOpen(false)}
-            disabled={saving || !!uploading}
+            disabled={saving || uploading}
           >
             Cancel
           </Button>
@@ -839,13 +1009,21 @@ const AdminPaymentMethods: React.FC = () => {
           <Button
             variant="contained"
             onClick={handleSave}
-            disabled={saving || !!uploading}
+            disabled={saving || uploading}
+            sx={{
+              backgroundColor: GREEN,
+              '&:hover': {
+                backgroundColor: DARK_GREEN,
+              },
+            }}
           >
-            {saving
-              ? <CircularProgress size={22} />
-              : editingMethod
-              ? 'Update'
-              : 'Create'}
+            {saving ? (
+              <CircularProgress size={22} color="inherit" />
+            ) : editingMethod ? (
+              'Update'
+            ) : (
+              'Create'
+            )}
           </Button>
         </DialogActions>
       </Dialog>
