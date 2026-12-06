@@ -1955,106 +1955,158 @@ const rejectDeposit = async (
 // GET WITHDRAWALS
 // ============================================================
 
+
 const getWithdrawals = async (
   req,
   res,
   next
 ) => {
   try {
-    const result =
-      await pool.query(`
-        SELECT
-          t.*,
+    const result = await pool.query(`
+      SELECT
+        t.*,
 
-          u.id AS user_id,
-          u.first_name,
-          u.last_name,
-          u.email,
-          u.username,
+        u.id AS user_id,
+        u.first_name,
+        u.last_name,
+        u.email,
+        u.username,
 
-          a.account_number
+        a.account_number
 
-        FROM transactions t
+      FROM transactions t
 
-        INNER JOIN accounts a
-          ON a.id = t.account_id
+      INNER JOIN accounts a
+        ON a.id = t.account_id
 
-        INNER JOIN users u
-          ON u.id = a.user_id
+      INNER JOIN users u
+        ON u.id = a.user_id
 
-        WHERE
-          t.transaction_type = 'WITHDRAWAL'
+      WHERE
+        t.transaction_type = 'WITHDRAWAL'
 
-        ORDER BY
-          t.created_at DESC
-      `);
+      ORDER BY
+        t.created_at DESC
+    `);
 
-    return res.status(200).json({
-      withdrawals:
-        result.rows.map((row) => ({
-          id:
-            row.id,
+    const withdrawals = result.rows.map((row) => {
+      // Safely read transaction metadata.
+      let metadata = {};
 
-          accountId:
-            row.account_id,
+      try {
+        metadata =
+          typeof row.metadata === 'string'
+            ? JSON.parse(row.metadata)
+            : row.metadata || {};
+      } catch (error) {
+        metadata = {};
+      }
+
+      const payoutDetails =
+        metadata.payoutDetails || {};
+
+      const withdrawalMethod =
+        metadata.withdrawalMethod || {};
+
+      return {
+        id: row.id,
+
+        accountId: row.account_id,
+
+        accountNumber: row.account_number,
+
+        transactionReference:
+          row.transaction_reference,
+
+        amount: safeNumber(row.amount),
+
+        currency: row.currency,
+
+        paymentMethod:
+          row.payment_method || '',
+
+        status: row.status,
+
+        description:
+          row.description || '',
+
+        adminNote:
+          row.admin_note || '',
+
+        proofOfPaymentUrl:
+          row.proof_of_payment_url || '',
+
+        verifiedBy: row.verified_by,
+
+        verifiedAt: row.verified_at,
+
+        createdAt: row.created_at,
+
+        updatedAt: row.updated_at,
+
+        // SELECTED WITHDRAWAL METHOD
+        withdrawalMethod: {
+          id: withdrawalMethod.id || '',
+          name:
+            withdrawalMethod.name ||
+            row.payment_method ||
+            '',
+          type: withdrawalMethod.type || '',
+        },
+
+        // CUSTOMER'S RECEIVING DETAILS
+        payoutDetails: {
+          bankName:
+            payoutDetails.bankName || '',
+
+          accountName:
+            payoutDetails.accountName || '',
 
           accountNumber:
-            row.account_number,
+            payoutDetails.accountNumber || '',
 
-          transactionReference:
-            row.transaction_reference,
+          cryptoSymbol:
+            payoutDetails.cryptoSymbol || '',
 
-          amount:
-            safeNumber(row.amount),
+          network:
+            payoutDetails.network || '',
 
-          currency:
-            row.currency,
+          walletAddress:
+            payoutDetails.walletAddress || '',
 
-          paymentMethod:
-            row.payment_method || '',
+          provider:
+            payoutDetails.provider || '',
 
-          status:
-            row.status,
+          mobileNumber:
+            payoutDetails.mobileNumber || '',
 
-          description:
-            row.description || '',
+          otherDetails:
+            payoutDetails.otherDetails || '',
+        },
 
-          adminNote:
-            row.admin_note || '',
+        user: {
+          id: row.user_id,
 
-          proofOfPaymentUrl:
-            row.proof_of_payment_url || '',
+          firstName:
+            row.first_name,
 
-          verifiedBy:
-            row.verified_by,
+          lastName:
+            row.last_name,
 
-          verifiedAt:
-            row.verified_at,
+          email:
+            row.email,
 
-          createdAt:
-            row.created_at,
-
-          updatedAt:
-            row.updated_at,
-
-          user: {
-            id:
-              row.user_id,
-
-            firstName:
-              row.first_name,
-
-            lastName:
-              row.last_name,
-
-            email:
-              row.email,
-
-            username:
-              row.username || '',
-          },
-        })),
+          username:
+            row.username || '',
+        },
+      };
     });
+
+    return res.status(200).json({
+      withdrawals,
+      count: withdrawals.length,
+    });
+
   } catch (error) {
     logger.error(
       'Admin withdrawals error:',
