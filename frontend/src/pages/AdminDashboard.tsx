@@ -57,6 +57,8 @@ import {
   Block,
   CheckCircle,
   ContentCopy,
+  Image as ImageIcon,
+  QrCode2,
   CreditCard,
   Delete,
   Edit,
@@ -253,6 +255,10 @@ interface PaymentMethod {
   bankName?: string;
   walletAddress?: string;
   instructions?: string;
+  logoUrl?: string;
+  qrCodeUrl?: string;
+  cryptoSymbol?: string;
+  network?: string;
   status: string;
   createdBy?: number;
   createdAt?: string;
@@ -640,9 +646,6 @@ const [rejectKycDialogOpen, setRejectKycDialogOpen] =
       'DEPOSIT'
     );
 
-  const [moneyDescription, setMoneyDescription] =
-    useState('');
-
   const [moneyLoading, setMoneyLoading] =
     useState(false);
 
@@ -668,11 +671,6 @@ const [rejectKycDialogOpen, setRejectKycDialogOpen] =
   ] = useState<TransactionStatus>(
     'PENDING'
   );
-
-  const [
-    transactionNote,
-    setTransactionNote,
-  ] = useState('');
 
   const [
     transactionLoading,
@@ -891,8 +889,11 @@ const [rejectKycDialogOpen, setRejectKycDialogOpen] =
     name: '',
     purpose: 'DEPOSIT' as 'DEPOSIT' | 'WITHDRAWAL',
     type: 'BANK',
-    currency: 'USD',
     details: '',
+    logoUrl: '',
+    qrCodeUrl: '',
+    cryptoSymbol: 'BTC',
+    network: '',
     accountName: '',
     accountNumber: '',
     bankName: '',
@@ -1364,7 +1365,6 @@ const rejectKyc = async () => {
       'DEPOSIT'
     );
 
-    setMoneyDescription('');
   };
 
   // ==========================================================
@@ -1422,8 +1422,6 @@ const rejectKyc = async () => {
                   .toUpperCase(),
               category:
                 moneyCategory,
-              description:
-                moneyDescription.trim(),
             }
           );
 
@@ -1443,8 +1441,7 @@ const rejectKyc = async () => {
         });
 
         setMoneyAmount('');
-        setMoneyDescription('');
-        setMoneyCategory(
+            setMoneyCategory(
           'DEPOSIT'
         );
 
@@ -1499,11 +1496,6 @@ const rejectKyc = async () => {
           : 'PENDING'
       );
 
-      setTransactionNote(
-        transaction.adminNote ||
-        ''
-      );
-
       setTransactionDialogOpen(
         true
       );
@@ -1528,7 +1520,6 @@ const rejectKyc = async () => {
           `/admin/transactions/${selectedTransaction.id}/status`,
           {
             status: transactionStatus,
-            adminNote: transactionNote,
           }
         );
 
@@ -1645,8 +1636,6 @@ const rejectKyc = async () => {
             `/admin/transactions/${withdrawal.id}/status`,
             {
               status: 'COMPLETED',
-              adminNote:
-                'Withdrawal approved by administrator.',
             }
           );
 
@@ -2782,8 +2771,6 @@ const rejectKyc = async () => {
           method.purpose || 'DEPOSIT',
         type:
           method.type || 'BANK',
-        currency:
-          method.currency || 'USD',
         details:
           method.details || '',
         accountName:
@@ -2794,6 +2781,10 @@ const rejectKyc = async () => {
           method.bankName || '',
         walletAddress:
           method.walletAddress || '',
+        logoUrl: method.logoUrl || '',
+        qrCodeUrl: method.qrCodeUrl || '',
+        cryptoSymbol: method.cryptoSymbol || 'BTC',
+        network: method.network || '',
         instructions:
           method.instructions || '',
         status:
@@ -2805,6 +2796,47 @@ const rejectKyc = async () => {
         true
       );
     };
+
+  // ==========================================================
+  // UPLOAD PAYMENT METHOD IMAGE (Cloudinary via existing upload route)
+  // ==========================================================
+
+  const uploadPaymentAsset = async (file: File): Promise<string> => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      throw new Error('Please choose a JPG, PNG or WebP image.');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Image size must not exceed 5 MB.');
+    }
+    const formData = new FormData();
+    formData.append('proof', file);
+    const response = await apiClient.post('/wallet/upload-proof', formData);
+    const url = response.data?.proofOfPaymentUrl;
+    if (typeof url !== 'string' || !url.trim()) {
+      throw new Error('Image upload did not return a valid URL.');
+    }
+    return url;
+  };
+
+  const handlePaymentAssetChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    field: 'logoUrl' | 'qrCodeUrl'
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      setPaymentLoading(true);
+      const url = await uploadPaymentAsset(file);
+      setPaymentForm((current: any) => ({ ...current, [field]: url }));
+      setSuccess(field === 'logoUrl' ? 'Payment logo uploaded.' : 'QR code uploaded.');
+    } catch (error) {
+      setError(getErrorMessage(error));
+    } finally {
+      setPaymentLoading(false);
+      event.target.value = '';
+    }
+  };
 
   // ==========================================================
   // SAVE PAYMENT
@@ -2836,10 +2868,6 @@ const rejectKyc = async () => {
             paymentForm.type
               .trim()
               .toUpperCase(),
-          currency:
-            paymentForm.currency
-              .trim()
-              .toUpperCase(),
           details:
             paymentForm.details.trim(),
           accountName:
@@ -2850,6 +2878,10 @@ const rejectKyc = async () => {
             paymentForm.bankName.trim(),
           walletAddress:
             paymentForm.walletAddress.trim(),
+          logoUrl: paymentForm.logoUrl,
+          qrCodeUrl: paymentForm.qrCodeUrl,
+          cryptoSymbol: paymentForm.cryptoSymbol.trim().toUpperCase(),
+          network: paymentForm.network.trim(),
           instructions:
             paymentForm.instructions.trim(),
           status:
@@ -4891,6 +4923,12 @@ const rejectKyc = async () => {
                         />
                       </Stack>
 
+                      {method.logoUrl && (
+                        <Box component="img" src={method.logoUrl} alt={`${method.name} logo`} sx={{ width: 54, height: 54, objectFit: 'contain' }} />
+                      )}
+                      {method.qrCodeUrl && (
+                        <Box component="img" src={method.qrCodeUrl} alt={`${method.name} QR code`} sx={{ width: 120, height: 120, objectFit: 'contain' }} />
+                      )}
                       <Typography>
                         Purpose:{' '}
                         <strong>
@@ -4907,14 +4945,6 @@ const rejectKyc = async () => {
                         </strong>
                       </Typography>
 
-                      <Typography>
-                        Currency:{' '}
-                        <strong>
-                          {
-                            method.currency
-                          }
-                        </strong>
-                      </Typography>
 
                       {method.bankName && (
                         <Typography>
@@ -6280,21 +6310,6 @@ case 'investment-plans':
               }
             />
 
-            <TextField
-              fullWidth
-              multiline
-              minRows={3}
-              label="Description / Admin Note"
-              value={
-                moneyDescription
-              }
-              onChange={(event) =>
-                setMoneyDescription(
-                  event.target.value
-                )
-              }
-            />
-
             <Alert
               severity={
                 moneyDialog.type ===
@@ -6438,20 +6453,6 @@ case 'investment-plans':
               </Select>
             </FormControl>
 
-            <TextField
-              fullWidth
-              multiline
-              minRows={3}
-              label="Admin Note"
-              value={
-                transactionNote
-              }
-              onChange={(event) =>
-                setTransactionNote(
-                  event.target.value
-                )
-              }
-            />
           </Stack>
         </DialogContent>
 
@@ -7493,264 +7494,104 @@ case 'investment-plans':
           )
         }
         fullWidth
+        fullScreen={isMobile}
         maxWidth="md"
       >
-        <DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>
           {editingPaymentMethod
             ? 'Edit Payment Method'
             : 'Create Payment Method'}
         </DialogTitle>
 
-        <DialogContent dividers>
-          <Grid
-            container
-            spacing={2}
-          >
-            <Grid
-              item
-              xs={12}
-              sm={6}
-            >
-              <TextField
-                fullWidth
-                label="Name"
-                value={
-                  paymentForm.name
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    name:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+        <DialogContent dividers sx={{ p: { xs: 2, sm: 3 }, background: '#F6F8F3' }}>
+          <Stack spacing={2.2}>
+            <TextField fullWidth required label="Payment Name" placeholder="e.g. Bank Transfer, USDT (TRC20), Bitcoin" value={paymentForm.name} onChange={(e) => setPaymentForm({ ...paymentForm, name: e.target.value })} />
 
-            <Grid
-              item
-              xs={12}
-              sm={6}
-            >
-              <FormControl fullWidth>
-                <InputLabel>Purpose</InputLabel>
-                <Select
-                  label="Purpose"
-                  value={paymentForm.purpose}
-                  onChange={(event) =>
-                    setPaymentForm({
-                      ...paymentForm,
-                      purpose: event.target.value as 'DEPOSIT' | 'WITHDRAWAL',
-                    })
-                  }
-                >
-                  <MenuItem value="DEPOSIT">DEPOSIT</MenuItem>
-                  <MenuItem value="WITHDRAWAL">WITHDRAWAL</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
+            <Box>
+              <Typography fontWeight={800} mb={1}>Purpose</Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                {(['DEPOSIT', 'WITHDRAWAL'] as const).map((purpose) => (
+                  <Button key={purpose} fullWidth variant={paymentForm.purpose === purpose ? 'contained' : 'outlined'} onClick={() => setPaymentForm({ ...paymentForm, purpose })} sx={{ textTransform: 'none', fontWeight: 800, backgroundColor: paymentForm.purpose === purpose ? '#00843D' : '#FFFFFF', color: paymentForm.purpose === purpose ? '#FFFFFF' : '#006B32' }}>{purpose === 'DEPOSIT' ? 'Deposit' : 'Withdrawal'}</Button>
+                ))}
+              </Stack>
+            </Box>
 
-            <Grid
-              item
-              xs={12}
-              sm={3}
-            >
-              <TextField
-                fullWidth
-                label="Type"
-                value={
-                  paymentForm.type
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    type:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+            <FormControl fullWidth>
+              <InputLabel>Payment Type</InputLabel>
+              <Select label="Payment Type" value={paymentForm.type} onChange={(e) => setPaymentForm({ ...paymentForm, type: String(e.target.value).toUpperCase() })}>
+                <MenuItem value="BANK">Bank</MenuItem>
+                <MenuItem value="CRYPTO">Crypto</MenuItem>
+                <MenuItem value="MOBILE_MONEY">Mobile Money</MenuItem>
+                <MenuItem value="E_WALLET">E-Wallet</MenuItem>
+                <MenuItem value="OTHER">Other</MenuItem>
+              </Select>
+            </FormControl>
 
-            <Grid
-              item
-              xs={12}
-              sm={3}
-            >
-              <TextField
-                fullWidth
-                label="Currency"
-                value={
-                  paymentForm.currency
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    currency:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+            {paymentForm.type === 'BANK' && (
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#EDF7EF' }}>
+                <Typography fontWeight={800} mb={1}>Bank Details</Typography>
+                <Stack spacing={1.5}>
+                  <TextField fullWidth label="Bank Name" value={paymentForm.bankName} onChange={(e) => setPaymentForm({ ...paymentForm, bankName: e.target.value })} />
+                  <TextField fullWidth label="Account Name" value={paymentForm.accountName} onChange={(e) => setPaymentForm({ ...paymentForm, accountName: e.target.value })} />
+                  <TextField fullWidth label="Account Number" value={paymentForm.accountNumber} onChange={(e) => setPaymentForm({ ...paymentForm, accountNumber: e.target.value })} />
+                </Stack>
+              </Paper>
+            )}
 
-            <Grid
-              item
-              xs={12}
-              sm={6}
-            >
-              <TextField
-                fullWidth
-                label="Bank Name"
-                value={
-                  paymentForm.bankName
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    bankName:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+            {paymentForm.type === 'CRYPTO' && (
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#EDF7EF' }}>
+                <Typography fontWeight={800} mb={1}>Cryptocurrency Details</Typography>
+                <Stack spacing={1.5}>
+                  <FormControl fullWidth>
+                    <InputLabel>Cryptocurrency</InputLabel>
+                    <Select label="Cryptocurrency" value={paymentForm.cryptoSymbol} onChange={(e) => setPaymentForm({ ...paymentForm, cryptoSymbol: String(e.target.value), name: paymentForm.name || `${String(e.target.value)} Wallet` })}>
+                      {['BTC', 'ETH', 'USDT', 'USDC', 'BNB', 'TRX', 'SOL', 'XRP', 'LTC', 'DOGE', 'ADA', 'OTHER'].map((symbol) => <MenuItem key={symbol} value={symbol}>{symbol}</MenuItem>)}
+                    </Select>
+                  </FormControl>
+                  <TextField fullWidth label="Network (e.g. Bitcoin, ERC20, TRC20, BEP20)" value={paymentForm.network} onChange={(e) => setPaymentForm({ ...paymentForm, network: e.target.value })} />
+                  <TextField fullWidth label="Wallet Address" value={paymentForm.walletAddress} onChange={(e) => setPaymentForm({ ...paymentForm, walletAddress: e.target.value })} />
+                  <Typography fontSize={12} color="text.secondary">Make sure the selected network matches the wallet address and QR code.</Typography>
+                </Stack>
+              </Paper>
+            )}
 
-            <Grid
-              item
-              xs={12}
-              sm={6}
-            >
-              <TextField
-                fullWidth
-                label="Account Name"
-                value={
-                  paymentForm.accountName
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    accountName:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+            {(paymentForm.type === 'MOBILE_MONEY' || paymentForm.type === 'E_WALLET' || paymentForm.type === 'OTHER') && (
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#EDF7EF' }}>
+                <Typography fontWeight={800} mb={1}>Payment Details</Typography>
+                <Stack spacing={1.5}>
+                  <TextField fullWidth label="Provider / Account Name" value={paymentForm.accountName} onChange={(e) => setPaymentForm({ ...paymentForm, accountName: e.target.value })} />
+                  <TextField fullWidth label="Account / Phone / Wallet Number" value={paymentForm.accountNumber} onChange={(e) => setPaymentForm({ ...paymentForm, accountNumber: e.target.value })} />
+                  <TextField fullWidth label="Wallet Address (if applicable)" value={paymentForm.walletAddress} onChange={(e) => setPaymentForm({ ...paymentForm, walletAddress: e.target.value })} />
+                </Stack>
+              </Paper>
+            )}
 
-            <Grid
-              item
-              xs={12}
-            >
-              <TextField
-                fullWidth
-                label="Account Number"
-                value={
-                  paymentForm.accountNumber
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    accountNumber:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+              <Typography fontWeight={800} mb={1}>Payment Logo (Optional)</Typography>
+              <Button component="label" variant="outlined" startIcon={<ImageIcon />} sx={{ textTransform: 'none' }}>Upload Logo<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => handlePaymentAssetChange(e, 'logoUrl')} /></Button>
+              {paymentForm.logoUrl && <Box component="img" src={paymentForm.logoUrl} alt="Payment logo preview" sx={{ display: 'block', mt: 1.5, width: 76, height: 76, objectFit: 'contain' }} />}
+              <Typography fontSize={11} color="text.secondary" mt={0.5}>JPG, PNG or WebP. Maximum 5 MB.</Typography>
+            </Paper>
 
-            <Grid
-              item
-              xs={12}
-            >
-              <TextField
-                fullWidth
-                label="Wallet Address"
-                value={
-                  paymentForm.walletAddress
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    walletAddress:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+            {paymentForm.type === 'CRYPTO' && (
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                <Typography fontWeight={800} mb={1}>Wallet QR Code</Typography>
+                <Button component="label" variant="outlined" startIcon={<QrCode2 />} sx={{ textTransform: 'none' }}>Upload QR Code<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => handlePaymentAssetChange(e, 'qrCodeUrl')} /></Button>
+                {paymentForm.qrCodeUrl && <Box component="img" src={paymentForm.qrCodeUrl} alt="Wallet QR code preview" sx={{ display: 'block', mt: 1.5, width: 150, height: 150, objectFit: 'contain' }} />}
+                <Typography fontSize={11} color="text.secondary" mt={0.5}>Upload the QR code generated for this exact wallet address and network.</Typography>
+              </Paper>
+            )}
 
-            <Grid
-              item
-              xs={12}
-            >
-              <TextField
-                fullWidth
-                multiline
-                minRows={3}
-                label="Details"
-                value={
-                  paymentForm.details
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    details:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
+            <TextField fullWidth multiline minRows={2} label="Additional Details (Optional)" value={paymentForm.details} onChange={(e) => setPaymentForm({ ...paymentForm, details: e.target.value })} />
+            <TextField fullWidth multiline minRows={2} label="Customer Instructions (Optional)" value={paymentForm.instructions} onChange={(e) => setPaymentForm({ ...paymentForm, instructions: e.target.value })} />
 
-            <Grid
-              item
-              xs={12}
-            >
-              <TextField
-                fullWidth
-                multiline
-                minRows={3}
-                label="Instructions"
-                value={
-                  paymentForm.instructions
-                }
-                onChange={(event) =>
-                  setPaymentForm({
-                    ...paymentForm,
-                    instructions:
-                      event.target.value,
-                  })
-                }
-              />
-            </Grid>
-
-            <Grid
-              item
-              xs={12}
-            >
-              <FormControl fullWidth>
-                <InputLabel>
-                  Status
-                </InputLabel>
-
-                <Select
-                  label="Status"
-                  value={
-                    paymentForm.status
-                  }
-                  onChange={(event) =>
-                    setPaymentForm({
-                      ...paymentForm,
-                      status:
-                        event.target.value,
-                    })
-                  }
-                >
-                  <MenuItem value="ACTIVE">
-                    ACTIVE
-                  </MenuItem>
-
-                  <MenuItem value="INACTIVE">
-                    INACTIVE
-                  </MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-          </Grid>
+            <Box>
+              <Typography fontWeight={800} mb={1}>Status</Typography>
+              <Stack direction="row" spacing={1}>
+                {(['ACTIVE', 'INACTIVE'] as const).map((status) => <Button key={status} fullWidth variant={paymentForm.status === status ? 'contained' : 'outlined'} onClick={() => setPaymentForm({ ...paymentForm, status })} sx={{ textTransform: 'none', backgroundColor: paymentForm.status === status ? '#00843D' : '#FFFFFF', color: paymentForm.status === status ? '#FFFFFF' : '#006B32' }}>{status === 'ACTIVE' ? 'Active' : 'Inactive'}</Button>)}
+              </Stack>
+            </Box>
+          </Stack>
         </DialogContent>
 
         <DialogActions>
@@ -7775,6 +7616,7 @@ case 'investment-plans':
             disabled={
               paymentLoading
             }
+            sx={{ backgroundColor: '#00843D', '&:hover': { backgroundColor: '#006B32' }, fontWeight: 800 }}
           >
             {paymentLoading ? (
               <CircularProgress
