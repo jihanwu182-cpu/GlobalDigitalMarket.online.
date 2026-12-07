@@ -1,7 +1,9 @@
+
 import React, { useEffect, useMemo, useState } from 'react';
 
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
@@ -28,11 +30,19 @@ import BusinessIcon from '@mui/icons-material/Business';
 import LanguageIcon from '@mui/icons-material/Language';
 import SecurityIcon from '@mui/icons-material/Security';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import InsightsIcon from '@mui/icons-material/Insights';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import QueryStatsIcon from '@mui/icons-material/QueryStats';
+import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 
 import { useNavigate } from 'react-router-dom';
-
 import apiClient from '../services/apiClient';
 import logo from '../GlobalDigitalMarket-logo-clean.png';
+
+/* ============================================================
+   TYPES
+============================================================ */
 
 interface PublicTestimonial {
   id: number;
@@ -44,21 +54,6 @@ interface PublicTestimonial {
   status: 'PUBLISHED' | 'DRAFT';
 }
 
-/* =========================================
-   TYPES
-========================================= */
-
-interface MarketItem {
-  symbol: string;
-  name: string;
-  price: string;
-  change: string;
-  positive: boolean;
-}
-/* ============================================================
-   TYPES
-============================================================ */
-
 interface MarketItem {
   symbol: string;
   name: string;
@@ -67,16 +62,31 @@ interface MarketItem {
   positive: boolean;
 }
 
+interface CompanyCardProps {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+}
+
+interface BenefitProps {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+}
+
 /* ============================================================
-   SUPPORT EMAIL
+   CONSTANTS
 ============================================================ */
 
-const SUPPORT_EMAIL =
-  'support@globaldigitalmarket.online';
+const SUPPORT_EMAIL = 'support@globaldigitalmarket.online';
 
-/* ============================================================
-   DEFAULT MARKET DATA
-============================================================ */
+const NAVY = '#071329';
+const DEEP_NAVY = '#020817';
+const BLUE = '#1768FF';
+const LIGHT_BLUE = '#168FFF';
+const GOLD = '#D4A646';
+const MUTED = '#9AABC8';
+const WHITE = '#FFFFFF';
 
 const defaultMarkets: MarketItem[] = [
   {
@@ -110,125 +120,242 @@ const defaultMarkets: MarketItem[] = [
 ];
 
 /* ============================================================
-   LOGO
+   GLOBAL STYLES
 ============================================================ */
-const CompanyLogo: React.FC<{
-  compact?: boolean;
-}> = ({ compact = false }) => {
-  return (
-    <Box
-      component="img"
-      src={logo}
-      alt="GlobalDigitalMarket"
-      sx={{
-        width: compact ? 150 : 190,
-        height: compact ? 70 : 82,
-        objectFit: 'contain',
-        display: 'block',
-      }}
-    />
-  );
+
+const pageBackground = {
+  background: DEEP_NAVY,
+  color: WHITE,
+};
+
+const primaryButtonSx = {
+  background: `linear-gradient(135deg, ${BLUE}, ${LIGHT_BLUE})`,
+  color: WHITE,
+  textTransform: 'none',
+  fontWeight: 800,
+  borderRadius: 2,
+  px: 2.8,
+  py: 1.35,
+  boxShadow: '0 8px 24px rgba(23,104,255,0.20)',
+  '&:hover': {
+    background: 'linear-gradient(135deg,#1054d9,#0878dc)',
+    boxShadow: '0 10px 28px rgba(23,104,255,0.28)',
+  },
+};
+
+const outlineButtonSx = {
+  color: WHITE,
+  borderColor: 'rgba(255,255,255,0.28)',
+  textTransform: 'none',
+  fontWeight: 700,
+  borderRadius: 2,
+  px: 2.8,
+  py: 1.35,
+  '&:hover': {
+    borderColor: 'rgba(92,180,255,0.8)',
+    background: 'rgba(255,255,255,0.05)',
+  },
 };
 
 /* ============================================================
-   MOVING MARKET TICKER
+   COMPANY LOGO
+============================================================ */
+
+const CompanyLogo: React.FC<{ compact?: boolean }> = ({
+  compact = false,
+}) => (
+  <Box
+    component="img"
+    src={logo}
+    alt="Global Digital Market"
+    sx={{
+      width: compact ? 150 : 185,
+      height: compact ? 65 : 76,
+      objectFit: 'contain',
+      display: 'block',
+    }}
+  />
+);
+
+/* ============================================================
+   SECTION HEADING
+============================================================ */
+
+const SectionHeading: React.FC<{
+  eyebrow: string;
+  title: string;
+  description?: string;
+  light?: boolean;
+}> = ({ eyebrow, title, description, light = true }) => (
+  <Box sx={{ maxWidth: 760, mb: 4 }}>
+    <Typography
+      sx={{
+        color: '#55A8FF',
+        fontSize: 10,
+        fontWeight: 900,
+        letterSpacing: 2,
+        mb: 1.5,
+      }}
+    >
+      {eyebrow}
+    </Typography>
+
+    <Typography
+      component="h2"
+      sx={{
+        color: light ? WHITE : NAVY,
+        fontSize: { xs: 29, md: 42 },
+        fontWeight: 900,
+        letterSpacing: -1.2,
+        lineHeight: 1.13,
+      }}
+    >
+      {title}
+    </Typography>
+
+    {description && (
+      <Typography
+        sx={{
+          color: light ? '#A6B6D2' : '#66738A',
+          fontSize: 14,
+          lineHeight: 1.9,
+          mt: 1.6,
+          maxWidth: 690,
+        }}
+      >
+        {description}
+      </Typography>
+    )}
+  </Box>
+);
+
+/* ============================================================
+   MARKET TICKER
 ============================================================ */
 
 const MarketTicker: React.FC<{
   markets: MarketItem[];
-}> = ({ markets }) => {
+  illustrative: boolean;
+}> = ({ markets, illustrative }) => {
   const tickerItems = [...markets, ...markets];
 
   return (
     <Box
       sx={{
         overflow: 'hidden',
-        background:
-          'linear-gradient(90deg,#06132f,#071b42,#06132f)',
-        borderTop:
-          '1px solid rgba(91,149,255,0.12)',
-        borderBottom:
-          '1px solid rgba(91,149,255,0.12)',
+        background: '#06142D',
+        borderTop: '1px solid rgba(91,149,255,0.12)',
+        borderBottom: '1px solid rgba(91,149,255,0.12)',
       }}
     >
-      <Box
+      <Stack
+        direction="row"
+        alignItems="center"
         sx={{
-          display: 'flex',
-          width: 'max-content',
-          animation:
-            'globalMarketTicker 32s linear infinite',
-          '@keyframes globalMarketTicker': {
-            from: {
-              transform: 'translateX(0)',
-            },
-            to: {
-              transform: 'translateX(-50%)',
-            },
-          },
+          minHeight: 43,
+          overflow: 'hidden',
         }}
       >
-        {tickerItems.map(
-          (market, index) => (
-            <Stack
-              key={`${market.symbol}-${index}`}
-              direction="row"
-              alignItems="center"
-              spacing={1.2}
-              sx={{
-                minWidth: {
-                  xs: 220,
-                  sm: 270,
-                },
-                px: 2.5,
-                py: 1.1,
-                borderRight:
-                  '1px solid rgba(255,255,255,0.06)',
-              }}
-            >
-              <Typography
+        <Box
+          sx={{
+            px: 2,
+            height: 43,
+            display: 'flex',
+            alignItems: 'center',
+            background: '#0C2851',
+            flexShrink: 0,
+            zIndex: 2,
+          }}
+        >
+          <Typography
+            sx={{
+              color: '#70DFFF',
+              fontSize: 9,
+              fontWeight: 900,
+              letterSpacing: 1.2,
+            }}
+          >
+            MARKET WATCH
+          </Typography>
+        </Box>
+
+        <Box sx={{ overflow: 'hidden', flex: 1 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              width: 'max-content',
+              animation: 'globalMarketTicker 35s linear infinite',
+              '@keyframes globalMarketTicker': {
+                from: { transform: 'translateX(0)' },
+                to: { transform: 'translateX(-50%)' },
+              },
+              '&:hover': {
+                animationPlayState: 'paused',
+              },
+            }}
+          >
+            {tickerItems.map((market, index) => (
+              <Stack
+                key={`${market.symbol}-${index}`}
+                direction="row"
+                alignItems="center"
+                spacing={1}
                 sx={{
-                  color: '#5ce8ff',
-                  fontSize: 11,
-                  fontWeight: 900,
+                  minWidth: { xs: 205, sm: 245 },
+                  px: 2,
+                  py: 1,
+                  borderRight: '1px solid rgba(255,255,255,0.07)',
                 }}
               >
-                {market.symbol}
-              </Typography>
-
-              <Typography
-                sx={{
-                  color: '#fff',
-                  fontSize: 12,
-                  fontWeight: 900,
-                }}
-              >
-                {market.price}
-              </Typography>
-
-              <Typography
-                sx={{
-                  color: market.positive
-                    ? '#45df91'
-                    : '#ff7188',
-                  fontSize: 10,
-                  fontWeight: 900,
-                }}
-              >
-                {market.change}
-              </Typography>
-
-              {market.positive ? (
-                <TrendingUpIcon
+                <Typography
                   sx={{
-                    fontSize: 16,
-                    color: '#45df91',
+                    color: '#65DFFF',
+                    fontSize: 10,
+                    fontWeight: 900,
                   }}
-                />
-              ) : null}
-            </Stack>
-          )
-        )}
-      </Box>
+                >
+                  {market.symbol}
+                </Typography>
+
+                <Typography
+                  sx={{
+                    color: WHITE,
+                    fontSize: 11,
+                    fontWeight: 800,
+                  }}
+                >
+                  {market.price}
+                </Typography>
+
+                <Typography
+                  sx={{
+                    color: market.positive ? '#48D99A' : '#FF7188',
+                    fontSize: 10,
+                    fontWeight: 800,
+                  }}
+                >
+                  {market.change}
+                </Typography>
+              </Stack>
+            ))}
+          </Box>
+        </Box>
+      </Stack>
+
+      {illustrative && (
+        <Typography
+          sx={{
+            px: 2,
+            py: 0.5,
+            fontSize: 9,
+            color: '#8398BC',
+            textAlign: 'right',
+            background: '#041027',
+          }}
+        >
+          Illustrative market values — not live trading quotes.
+        </Typography>
+      )}
     </Box>
   );
 };
@@ -237,135 +364,96 @@ const MarketTicker: React.FC<{
    MARKET CARD
 ============================================================ */
 
-const MarketCard: React.FC<{
-  market: MarketItem;
-}> = ({ market }) => {
-  return (
-    <Card
+const MarketCard: React.FC<{ market: MarketItem }> = ({ market }) => (
+  <Card
+    elevation={0}
+    sx={{
+      borderRadius: 2.5,
+      p: 1.7,
+      color: WHITE,
+      background: 'rgba(9,25,58,0.94)',
+      border: '1px solid rgba(91,149,255,0.18)',
+      minWidth: 0,
+    }}
+  >
+    <Typography
       sx={{
-        borderRadius: 2.5,
-        p: 1.7,
-        color: '#fff',
-        background:
-          'rgba(7,21,53,0.92)',
-        border:
-          '1px solid rgba(91,149,255,0.20)',
+        color: '#67DFFF',
+        fontSize: 11,
+        fontWeight: 900,
       }}
+    >
+      {market.symbol}
+    </Typography>
+
+    <Typography
+      sx={{
+        color: '#879ABD',
+        fontSize: 9,
+        mt: 0.5,
+      }}
+    >
+      {market.name}
+    </Typography>
+
+    <Stack
+      direction="row"
+      justifyContent="space-between"
+      alignItems="center"
+      spacing={1}
+      sx={{ mt: 1.4 }}
     >
       <Typography
         sx={{
-          color: '#5ce8ff',
-          fontSize: 11,
+          fontSize: 14,
           fontWeight: 900,
+          overflowWrap: 'anywhere',
         }}
       >
-        {market.symbol}
+        {market.price}
       </Typography>
 
       <Typography
         sx={{
-          color: '#7086bc',
-          fontSize: 9,
-          mt: 0.4,
+          color: market.positive ? '#48D99A' : '#FF7188',
+          fontSize: 10,
+          fontWeight: 900,
         }}
       >
-        {market.name}
+        {market.change}
       </Typography>
-
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{
-          mt: 1.2,
-        }}
-      >
-        <Typography
-          sx={{
-            fontSize: 14,
-            fontWeight: 900,
-          }}
-        >
-          {market.price}
-        </Typography>
-
-        <Typography
-          sx={{
-            color: market.positive
-              ? '#39dd91'
-              : '#ff6e85',
-            fontSize: 10,
-            fontWeight: 900,
-          }}
-        >
-          {market.change}
-        </Typography>
-      </Stack>
-    </Card>
-  );
-};
+    </Stack>
+  </Card>
+);
 
 /* ============================================================
-   TRADING CHART
+   ILLUSTRATIVE CHART
 ============================================================ */
 
 const TradingChart: React.FC = () => {
   const points = [
-    [0, 210],
-    [18, 192],
-    [35, 198],
-    [52, 170],
-    [69, 180],
-    [86, 158],
-    [103, 172],
-    [120, 145],
-    [137, 155],
-    [154, 136],
-    [171, 151],
-    [188, 124],
-    [205, 142],
-    [222, 118],
-    [239, 132],
-    [256, 108],
-    [273, 116],
-    [290, 92],
-    [307, 105],
-    [324, 80],
-    [341, 95],
-    [358, 68],
-    [375, 82],
-    [392, 54],
-    [409, 70],
-    [426, 48],
-    [443, 64],
-    [460, 42],
+    [0, 210], [18, 192], [35, 198], [52, 170],
+    [69, 180], [86, 158], [103, 172], [120, 145],
+    [137, 155], [154, 136], [171, 151], [188, 124],
+    [205, 142], [222, 118], [239, 132], [256, 108],
+    [273, 116], [290, 92], [307, 105], [324, 80],
+    [341, 95], [358, 68], [375, 82], [392, 54],
+    [409, 70], [426, 48], [443, 64], [460, 42],
   ];
 
-  const linePoints = points
-    .map(
-      ([x, y]) => `${x},${y}`
-    )
-    .join(' ');
-
-  const areaPoints =
-    `0,230 ${linePoints} 460,230`;
+  const linePoints = points.map(([x, y]) => `${x},${y}`).join(' ');
+  const areaPoints = `0,230 ${linePoints} 460,230`;
 
   return (
     <Box
       sx={{
         width: '100%',
-        height: {
-          xs: 210,
-          md: 330,
-
-        },
+        height: { xs: 205, md: 285 },
         position: 'relative',
         overflow: 'hidden',
-        borderRadius: 3,
-        background:
-           'rgba(2,11,32,0.38)',
-        border:
-          '1px solid rgba(105,145,230,0.15)',
+        borderRadius: 2.5,
+        background: 'rgba(2,11,32,0.55)',
+        border: '1px solid rgba(105,145,230,0.15)',
       }}
     >
       <Box
@@ -374,41 +462,9 @@ const TradingChart: React.FC = () => {
           inset: 0,
           backgroundImage:
             'linear-gradient(rgba(105,145,230,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(105,145,230,0.08) 1px, transparent 1px)',
-          backgroundSize:
-            '100% 48px, 70px 100%',
+          backgroundSize: '100% 45px, 70px 100%',
         }}
       />
-
-      <Stack
-        sx={{
-          position: 'absolute',
-          right: 8,
-          top: 35,
-          bottom: 35,
-          justifyContent:
-            'space-between',
-          zIndex: 2,
-        }}
-      >
-        {[
-          '1.08550',
-          '1.08480',
-          '1.08410',
-          '1.08340',
-          '1.08270',
-          '1.08200',
-        ].map((item) => (
-          <Typography
-            key={item}
-            sx={{
-              fontSize: 9,
-              color: '#5f75a9',
-            }}
-          >
-            {item}
-          </Typography>
-        ))}
-      </Stack>
 
       <svg
         viewBox="0 0 460 250"
@@ -416,11 +472,9 @@ const TradingChart: React.FC = () => {
         style={{
           position: 'absolute',
           left: 0,
-          top: 30,
-          width:
-            'calc(100% - 55px)',
-          height:
-            'calc(100% - 65px)',
+          top: 15,
+          width: '100%',
+          height: 'calc(100% - 35px)',
         }}
       >
         <defs>
@@ -431,29 +485,17 @@ const TradingChart: React.FC = () => {
             x2="0"
             y2="1"
           >
-            <stop
-              offset="0%"
-              stopColor="#168fff"
-              stopOpacity="0.30"
-            />
-
-            <stop
-              offset="100%"
-              stopColor="#168fff"
-              stopOpacity="0"
-            />
+            <stop offset="0%" stopColor="#168FFF" stopOpacity="0.30" />
+            <stop offset="100%" stopColor="#168FFF" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        <polygon
-          points={areaPoints}
-          fill="url(#chartAreaHome)"
-        />
+        <polygon points={areaPoints} fill="url(#chartAreaHome)" />
 
         <polyline
           points={linePoints}
           fill="none"
-          stroke="#26a9ff"
+          stroke="#39B6FF"
           strokeWidth="2.5"
           vectorEffect="non-scaling-stroke"
         />
@@ -462,44 +504,34 @@ const TradingChart: React.FC = () => {
       <Box
         sx={{
           position: 'absolute',
-          right: 55,
-          top: '42%',
+          right: 12,
+          top: '37%',
           px: 1,
           py: 0.5,
           borderRadius: 1,
-          background: '#16a66a',
-          color: '#fff',
+          background: '#168F70',
+          color: WHITE,
           fontSize: 10,
           fontWeight: 900,
         }}
       >
-        1.08472
+        Illustrative
       </Box>
 
       <Box
         sx={{
           position: 'absolute',
           left: 12,
-          right: 60,
-          bottom: 7,
+          right: 12,
+          bottom: 8,
           display: 'flex',
-          justifyContent:
-            'space-between',
+          justifyContent: 'space-between',
         }}
       >
-        {[
-          '06:00',
-          '09:00',
-          '12:00',
-          '15:00',
-          '18:00',
-        ].map((time) => (
+        {['06:00', '09:00', '12:00', '15:00', '18:00'].map((time) => (
           <Typography
             key={time}
-            sx={{
-              fontSize: 9,
-              color: '#526997',
-            }}
+            sx={{ fontSize: 9, color: '#7187B2' }}
           >
             {time}
           </Typography>
@@ -513,95 +545,256 @@ const TradingChart: React.FC = () => {
    BENEFIT
 ============================================================ */
 
-const Benefit: React.FC<{
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}> = ({
+const Benefit: React.FC<BenefitProps> = ({ icon, title, text }) => (
+  <Box
+    sx={{
+      textAlign: 'center',
+      px: 2,
+      py: 3,
+    }}
+  >
+    <Box
+      sx={{
+        width: 54,
+        height: 54,
+        borderRadius: 2.5,
+        background: '#EEF4FF',
+        color: BLUE,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        mx: 'auto',
+        mb: 1.8,
+      }}
+    >
+      {icon}
+    </Box>
+
+    <Typography
+      sx={{
+        color: NAVY,
+        fontWeight: 900,
+        fontSize: 14,
+      }}
+    >
+      {title}
+    </Typography>
+
+    <Typography
+      sx={{
+        color: '#66738A',
+        fontSize: 11,
+        lineHeight: 1.8,
+        mt: 0.9,
+      }}
+    >
+      {text}
+    </Typography>
+  </Box>
+);
+
+/* ============================================================
+   COMPANY CARD
+============================================================ */
+
+const CompanyCard: React.FC<CompanyCardProps> = ({
   icon,
   title,
   text,
-}) => {
-  return (
+}) => (
+  <Card
+    elevation={0}
+    sx={{
+      p: 3,
+      height: '100%',
+      borderRadius: 3,
+      background: '#FFFFFF',
+      border: '1px solid #E5EAF2',
+      transition: 'all 0.25s ease',
+      '&:hover': {
+        transform: 'translateY(-4px)',
+        boxShadow: '0 15px 35px rgba(7,19,49,0.08)',
+        borderColor: '#C7D9F8',
+      },
+    }}
+  >
     <Box
       sx={{
-        textAlign: 'center',
-        px: 2,
-        py: 3,
+        width: 48,
+        height: 48,
+        borderRadius: 2,
+        color: BLUE,
+        background: '#EEF4FF',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        mb: 2,
       }}
     >
-      <Box
-        sx={{
-          color: '#1263ff',
-          display: 'flex',
-          justifyContent: 'center',
-          mb: 1.5,
-        }}
-      >
-        {icon}
-      </Box>
-
-      <Typography
-        sx={{
-          color: '#071331',
-          fontWeight: 900,
-          fontSize: 15,
-        }}
-      >
-        {title}
-      </Typography>
-
-      <Typography
-        sx={{
-          color: '#65718b',
-          fontSize: 11,
-          lineHeight: 1.7,
-          mt: 0.8,
-        }}
-      >
-        {text}
-      </Typography>
+      {icon}
     </Box>
+
+    <Typography
+      sx={{
+        fontSize: 17,
+        fontWeight: 900,
+        color: NAVY,
+      }}
+    >
+      {title}
+    </Typography>
+
+    <Typography
+      sx={{
+        color: '#68758E',
+        fontSize: 12,
+        lineHeight: 1.85,
+        mt: 1.2,
+      }}
+    >
+      {text}
+    </Typography>
+  </Card>
+);
+
+/* ============================================================
+   FOOTER COLUMN
+============================================================ */
+
+const FooterColumn: React.FC<{
+  title: string;
+  items: string[];
+}> = ({ title, items }) => (
+  <Box>
+    <Typography
+      sx={{
+        fontSize: 12,
+        fontWeight: 900,
+        mb: 1.8,
+        color: WHITE,
+      }}
+    >
+      {title}
+    </Typography>
+
+    {items.map((item) => (
+      <Typography
+        key={item}
+        sx={{
+          color: '#8294B8',
+          fontSize: 11,
+          mb: 1.2,
+          lineHeight: 1.5,
+        }}
+      >
+        {item}
+      </Typography>
+    ))}
+  </Box>
+);
+
+/* ============================================================
+   TESTIMONIAL CARD
+============================================================ */
+
+const TestimonialCard: React.FC<{
+  testimonial: PublicTestimonial;
+}> = ({ testimonial }) => {
+  const rating = Math.max(
+    0,
+    Math.min(5, Number(testimonial.rating) || 0)
+  );
+
+  return (
+    <Card
+      elevation={0}
+      sx={{
+        p: 3,
+        height: '100%',
+        borderRadius: 3,
+        background: WHITE,
+        border: '1px solid #E4EAF2',
+        boxShadow: '0 8px 25px rgba(7,19,49,0.045)',
+      }}
+    >
+      <Typography
+        sx={{
+          color: GOLD,
+          fontSize: 17,
+          letterSpacing: 2,
+        }}
+      >
+        {'★'.repeat(rating)}
+        {'☆'.repeat(5 - rating)}
+      </Typography>
+
+      <Typography
+        sx={{
+          color: '#53627A',
+          fontSize: 13,
+          lineHeight: 1.9,
+          mt: 2,
+          minHeight: 90,
+          overflowWrap: 'anywhere',
+        }}
+      >
+        “{testimonial.testimonial}”
+      </Typography>
+
+      <Divider sx={{ my: 2 }} />
+
+      <Stack direction="row" alignItems="center" spacing={1.5}>
+        <Avatar
+          src={testimonial.photoUrl || undefined}
+          alt={testimonial.name}
+          sx={{
+            width: 42,
+            height: 42,
+            background: '#EAF1FF',
+            color: BLUE,
+            fontWeight: 900,
+          }}
+        >
+          {testimonial.name?.charAt(0)?.toUpperCase() || 'C'}
+        </Avatar>
+
+        <Box>
+          <Typography
+            sx={{
+              fontSize: 13,
+              fontWeight: 900,
+              color: NAVY,
+            }}
+          >
+            {testimonial.name}
+          </Typography>
+
+          <Typography
+            sx={{
+              fontSize: 10,
+              color: '#8995A9',
+            }}
+          >
+            {testimonial.country}
+          </Typography>
+        </Box>
+      </Stack>
+    </Card>
   );
 };
 
 /* ============================================================
-   HOME
+   HOME PAGE
 ============================================================ */
 
 const Home: React.FC = () => {
-  const [testimonials, setTestimonials] = useState<PublicTestimonial[]>([]);
-  useEffect(() => {
-  const loadTestimonials = async () => {
-    try {
-      const response = await apiClient.get('/testimonials');
-      setTestimonials(response.data?.testimonials || response.data || []);
-    } catch (error) {
-      console.error('Failed to load testimonials:', error);
-    }
-  };
-
-  loadTestimonials();
-}, []);
   const navigate = useNavigate();
 
-
-  const [
-    mobileMenu,
-    setMobileMenu,
-  ] = useState(false);
-
-  const [
-    markets,
-    setMarkets,
-  ] = useState<MarketItem[]>(
-    defaultMarkets
-  );
-
-  const [
-    marketNotice,
-    setMarketNotice,
-  ] = useState('');
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [markets, setMarkets] = useState<MarketItem[]>(defaultMarkets);
+  const [marketIsLive, setMarketIsLive] = useState(false);
+  const [marketNotice, setMarketNotice] = useState('');
+  const [testimonials, setTestimonials] = useState<PublicTestimonial[]>([]);
 
   /* ==========================================================
      LOAD PUBLIC MARKET DATA
@@ -612,34 +805,18 @@ const Home: React.FC = () => {
 
     const loadMarkets = async () => {
       try {
-        const response =
-          await apiClient.get(
-            '/public/market-summary'
-          );
+        const response = await apiClient.get('/public/market-summary');
 
-        if (!active) {
-          return;
+        if (!active) return;
+
+        const incomingMarkets = response.data?.markets;
+
+        if (Array.isArray(incomingMarkets) && incomingMarkets.length > 0) {
+          setMarkets(incomingMarkets);
+          setMarketIsLive(true);
         }
-
-        const data =
-          response.data || {};
-
-        if (
-          Array.isArray(
-            data.markets
-          ) &&
-          data.markets.length > 0
-        ) {
-          setMarkets(
-            data.markets
-          );
-        }
-      } catch {
-        /*
-         * If the public endpoint is not
-         * available, the default market
-         * display remains visible.
-         */
+      } catch (error) {
+        console.error('Failed to load public market data:', error);
       }
     };
 
@@ -651,32 +828,91 @@ const Home: React.FC = () => {
   }, []);
 
   /* ==========================================================
-     NAVIGATION
+     LOAD PUBLISHED TESTIMONIALS
   ========================================================== */
 
+  useEffect(() => {
+    let active = true;
+
+    const loadTestimonials = async () => {
+      try {
+        const response = await apiClient.get('/testimonials');
+
+        if (!active) return;
+
+        const data = response.data?.testimonials || response.data || [];
+
+        if (Array.isArray(data)) {
+          setTestimonials(
+            data.filter(
+              (item: PublicTestimonial) =>
+                item.status === 'PUBLISHED' &&
+                Boolean(item.testimonial?.trim())
+            )
+          );
+        }
+      } catch (error) {
+        console.error('Failed to load testimonials:', error);
+      }
+    };
+
+    loadTestimonials();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /* ==========================================================
+     MARKET NOTICE
+  ========================================================== */
+
+  useEffect(() => {
+    if (!marketIsLive) return;
+
+    setMarketNotice('Market information successfully refreshed.');
+
+    const timer = window.setTimeout(() => {
+      setMarketNotice('');
+    }, 3000);
+
+    return () => window.clearTimeout(timer);
+  }, [marketIsLive]);
+
+  /* ==========================================================
+     NAVIGATION HELPERS
+  ========================================================== */
+
+  const closeMenu = () => setMobileMenu(false);
+
   const goLogin = () => {
-    setMobileMenu(false);
+    closeMenu();
     navigate('/login');
   };
 
   const goRegister = () => {
-    setMobileMenu(false);
+    closeMenu();
     navigate('/register');
   };
 
   const goMarkets = () => {
-    setMobileMenu(false);
+    closeMenu();
     navigate('/market');
   };
 
   const goTrading = () => {
-    setMobileMenu(false);
+    closeMenu();
     navigate('/trading');
   };
 
   const goSupport = () => {
-    setMobileMenu(false);
+    closeMenu();
     navigate('/support');
+  };
+
+  const goCompany = () => {
+    closeMenu();
+    navigate('/company');
   };
 
   const openEmail = () => {
@@ -684,52 +920,40 @@ const Home: React.FC = () => {
       `mailto:${SUPPORT_EMAIL}?subject=Global Digital Market Support`;
   };
 
-  const scrollToSection = (
-    id: string
-  ) => {
-    setMobileMenu(false);
+  const scrollToSection = (id: string) => {
+    closeMenu();
 
-    document
-      .getElementById(id)
-      ?.scrollIntoView({
-        behavior: 'smooth',
-      });
+    document.getElementById(id)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   };
 
-  const displayedMarkets =
-    useMemo(
-      () =>
-        markets.slice(0, 4),
-      [markets]
-    );
+  const displayedMarkets = useMemo(
+    () => markets.slice(0, 4),
+    [markets]
+  );
 
-  /*
-   * Small status message showing
-   * that the market display can refresh.
-   */
-  useEffect(() => {
-    const timer =
-      window.setInterval(() => {
-        setMarketNotice(
-          'Market display refreshed'
-        );
+  /* ==========================================================
+     NAVIGATION LINKS
+  ========================================================== */
 
-        window.setTimeout(() => {
-          setMarketNotice('');
-        }, 2200);
-      }, 30000);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
+  const navLinks = [
+    { label: 'Home', action: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+    { label: 'Markets', action: goMarkets },
+    { label: 'Trading', action: goTrading },
+    { label: 'About Us', action: () => scrollToSection('about') },
+    { label: 'Company', action: goCompany },
+    { label: 'Education', action: () => scrollToSection('education') },
+    { label: 'Contact', action: () => scrollToSection('contact') },
+  ];
 
   return (
     <Box
       sx={{
         minHeight: '100vh',
-        background: '#020817',
-        color: '#fff',
+        background: DEEP_NAVY,
+        color: WHITE,
         overflowX: 'hidden',
       }}
     >
@@ -742,122 +966,66 @@ const Home: React.FC = () => {
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          background:
-            'rgba(1,7,22,0.96)',
-          backdropFilter:
-            'blur(18px)',
-          borderBottom:
-            '1px solid rgba(112,145,220,0.14)',
+          background: 'rgba(2,8,23,0.96)',
+          backdropFilter: 'blur(18px)',
+          borderBottom: '1px solid rgba(112,145,220,0.14)',
         }}
       >
         <Container
           maxWidth="xl"
           sx={{
-            minHeight: 68,
+            minHeight: 76,
             display: 'flex',
             alignItems: 'center',
-            justifyContent:
-              'space-between',
+            justifyContent: 'space-between',
             gap: 2,
           }}
         >
-          <CompanyLogo />
-
-          {/* DESKTOP NAV */}
+          <Box onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            sx={{ cursor: 'pointer' }}
+          >
+            <CompanyLogo />
+          </Box>
 
           <Stack
             direction="row"
-            spacing={2.5}
+            spacing={2.3}
             alignItems="center"
             sx={{
-              display: {
-                xs: 'none',
-                lg: 'flex',
-              },
+              display: { xs: 'none', lg: 'flex' },
             }}
           >
-            <Button
-              onClick={() =>
-                window.scrollTo({
-                  top: 0,
-                  behavior: 'smooth',
-                })
-              }
-              sx={navButtonSx}
-            >
-              Home
-            </Button>
-
-            <Button
-              onClick={goMarkets}
-              sx={navButtonSx}
-            >
-              Markets
-            </Button>
-
-            <Button
-              onClick={goTrading}
-              sx={navButtonSx}
-            >
-              Trading
-            </Button>
-
-            <Button
-              onClick={() =>
-                scrollToSection('about')
-              }
-              sx={navButtonSx}
-            >
-              About Us
-            </Button>
-
-            <Button
-  onClick={() => {
-    setMobileMenu(false);
-    navigate('/company');
-  }}
-  sx={navButtonSx}
->
-  Company
-</Button>
-
-            <Button
-              onClick={() =>
-                scrollToSection('education')
-              }
-              sx={navButtonSx}
-            >
-              Education
-            </Button>
-
-            <Button
-              onClick={() =>
-                scrollToSection('contact')
-              }
-              sx={navButtonSx}
-            >
-              Contact
-            </Button>
+            {navLinks.map((link) => (
+              <Button
+                key={link.label}
+                onClick={link.action}
+                sx={{
+                  color: '#B9C7E8',
+                  textTransform: 'none',
+                  fontSize: 12,
+                  minWidth: 0,
+                  px: 0,
+                  fontWeight: 650,
+                  '&:hover': {
+                    color: '#62B7FF',
+                    background: 'transparent',
+                  },
+                }}
+              >
+                {link.label}
+              </Button>
+            ))}
           </Stack>
 
-          <Stack
-            direction="row"
-            spacing={1}
-            alignItems="center"
-          >
+          <Stack direction="row" spacing={1} alignItems="center">
             <Button
               onClick={goLogin}
               variant="outlined"
               sx={{
-                display: {
-                  xs: 'none',
-                  sm: 'inline-flex',
-                },
-                color: '#fff',
-                borderColor:
-                  'rgba(255,255,255,0.35)',
-                textTransform: 'none',
-                fontSize: 12,
+                display: { xs: 'none', sm: 'inline-flex' },
+                ...outlineButtonSx,
+                py: 0.9,
+                px: 2,
               }}
             >
               Login
@@ -867,10 +1035,9 @@ const Home: React.FC = () => {
               onClick={goRegister}
               variant="contained"
               sx={{
-                background:
-                  'linear-gradient(135deg,#1768ff,#168fff)',
-                textTransform: 'none',
-                fontWeight: 900,
+                ...primaryButtonSx,
+                py: 1,
+                px: 2,
                 fontSize: 12,
               }}
             >
@@ -878,193 +1045,117 @@ const Home: React.FC = () => {
             </Button>
 
             <IconButton
-              onClick={() =>
-                setMobileMenu(
-                  !mobileMenu
-                )
-              }
+              onClick={() => setMobileMenu(!mobileMenu)}
               sx={{
-                display: {
-                  xs: 'flex',
-                  lg: 'none',
-                },
-                color: '#fff',
+                display: { xs: 'flex', lg: 'none' },
+                color: WHITE,
               }}
+              aria-label="Toggle navigation menu"
             >
-              {mobileMenu ? (
-                <CloseIcon />
-              ) : (
-                <MenuIcon />
-              )}
+              {mobileMenu ? <CloseIcon /> : <MenuIcon />}
             </IconButton>
           </Stack>
         </Container>
 
-        {/* MOBILE MENU */}
+        {/* MOBILE NAVIGATION */}
 
         {mobileMenu && (
           <Box
             sx={{
-              display: {
-                xs: 'block',
-                lg: 'none',
-              },
+              display: { xs: 'block', lg: 'none' },
               px: 2,
               pb: 2,
-              background:
-                '#030a20',
-              borderTop:
-                '1px solid rgba(255,255,255,0.07)',
+              background: '#030A20',
+              borderTop: '1px solid rgba(255,255,255,0.07)',
             }}
           >
+            {navLinks.map((link) => (
+              <Button
+                key={link.label}
+                fullWidth
+                onClick={link.action}
+                sx={{
+                  justifyContent: 'flex-start',
+                  color: WHITE,
+                  textTransform: 'none',
+                  py: 1.25,
+                  '&:hover': {
+                    background: 'rgba(255,255,255,0.06)',
+                    color: '#65B7FF',
+                  },
+                }}
+              >
+                {link.label}
+              </Button>
+            ))}
+
             <Button
               fullWidth
-              onClick={() => {
-                setMobileMenu(false);
-                window.scrollTo({
-                  top: 0,
-                  behavior: 'smooth',
-                });
+              onClick={goLogin}
+              sx={{
+                justifyContent: 'flex-start',
+                color: '#8FB8FF',
+                textTransform: 'none',
+                py: 1.25,
               }}
-              sx={mobileNavButtonSx}
             >
-              Home
-            </Button>
-
-            <Button
-              fullWidth
-              onClick={goMarkets}
-              sx={mobileNavButtonSx}
-            >
-              Markets
-            </Button>
-
-            <Button
-              fullWidth
-              onClick={goTrading}
-              sx={mobileNavButtonSx}
-            >
-              Trading
-            </Button>
-
-            <Button
-              fullWidth
-              onClick={() =>
-                scrollToSection('about')
-              }
-              sx={mobileNavButtonSx}
-            >
-              About Us
-            </Button>
-
-            <Button
-  fullWidth
-  onClick={() => {
-    setMobileMenu(false);
-    navigate('/company');
-  }}
-  sx={mobileNavButtonSx}
->
-  Company
-</Button>
-
-            <Button
-              fullWidth
-              onClick={() =>
-                scrollToSection('education')
-              }
-              sx={mobileNavButtonSx}
-            >
-              Education
-            </Button>
-
-            <Button
-              fullWidth
-              onClick={() =>
-                scrollToSection('contact')
-              }
-              sx={mobileNavButtonSx}
-            >
-              Contact
+              Login
             </Button>
           </Box>
         )}
       </Box>
 
       {/* ====================================================
-          MOVING MARKET VALUE BAR
+          MARKET TICKER
       ==================================================== */}
 
       <MarketTicker
         markets={markets}
+        illustrative={!marketIsLive}
       />
 
       {/* ====================================================
-          HERO
+          HERO SECTION
       ==================================================== */}
 
-<Box
-  sx={{
-    position: 'relative',
-    overflow: 'hidden',
-    background:
-      'radial-gradient(circle at 78% 18%, rgba(25,105,255,0.34), transparent 28%), radial-gradient(circle at 15% 25%, rgba(0,183,255,0.14), transparent 30%), radial-gradient(circle at 55% 85%, rgba(212,166,70,0.08), transparent 30%), linear-gradient(135deg, #010716 0%, #031331 45%, #061b45 100%)',
-    '&::before': {
-      content: '""',
-      position: 'absolute',
-      inset: 0,
-      pointerEvents: 'none',
-      backgroundImage:
-  'linear-gradient(90deg, rgba(1,7,22,0.96) 0%, rgba(1,12,35,0.82) 42%, rgba(1,10,28,0.25) 100%), url("/global-market-hero.png.PNG")',
-backgroundSize: {
-  xs: 'auto 100%',
-  md: 'cover',
-},
-backgroundPosition: {
-  xs: '75% center',
-  md: 'center',
-},
-backgroundRepeat: 'no-repeat',
-    },
-    '&::after': {
-      content: '""',
-      position: 'absolute',
-      width: {
-        xs: 360,
-        md: 650,
-      },
-      height: {
-        xs: 360,
-        md: 650,
-      },
-      right: {
-        xs: '-170px',
-        md: '-210px',
-      },
-      top: {
-        xs: '120px',
-        md: '40px',
-      },
-      borderRadius: '50%',
-      border:
-        '1px solid rgba(91,160,255,0.12)',
-      boxShadow:
-        '0 0 80px rgba(30,115,255,0.08), inset 0 0 80px rgba(30,115,255,0.05)',
-      pointerEvents: 'none',
-    },
-  }}
->
-
-  
-        
-      
+      <Box
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          background:
+            'radial-gradient(circle at 80% 20%, rgba(25,105,255,0.32), transparent 30%), radial-gradient(circle at 15% 25%, rgba(0,183,255,0.13), transparent 30%), linear-gradient(135deg,#010716 0%,#031331 50%,#061B45 100%)',
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage:
+              'linear-gradient(90deg,rgba(1,7,22,0.97) 0%,rgba(1,12,35,0.88) 45%,rgba(1,10,28,0.45) 100%),url("/global-market-hero.png.PNG")',
+            backgroundSize: { xs: 'auto 100%', md: 'cover' },
+            backgroundPosition: { xs: '75% center', md: 'center' },
+            backgroundRepeat: 'no-repeat',
+          },
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            width: { xs: 330, md: 620 },
+            height: { xs: 330, md: 620 },
+            right: { xs: '-190px', md: '-220px' },
+            top: { xs: '120px', md: '35px' },
+            borderRadius: '50%',
+            border: '1px solid rgba(91,160,255,0.12)',
+            boxShadow:
+              '0 0 80px rgba(30,115,255,0.08),inset 0 0 80px rgba(30,115,255,0.05)',
+            pointerEvents: 'none',
+          },
+        }}
+      >
         <Container
           maxWidth="xl"
           sx={{
-            py: {
-              xs: 5,
-              md: 8,
-            },
+            position: 'relative',
+            zIndex: 1,
+            py: { xs: 6, md: 10 },
           }}
         >
           <Box
@@ -1074,70 +1165,56 @@ backgroundRepeat: 'no-repeat',
                 xs: '1fr',
                 lg: '0.95fr 1.05fr',
               },
-              gap: 5,
+              gap: { xs: 5, lg: 6 },
               alignItems: 'center',
             }}
           >
-            
-             {/* LEFT HERO */}
-<Box>
-  <Stack
-    direction="row"
-    spacing={1}
-    alignItems="center"
-    sx={{
-      mb: 1.5,
-    }}
-  >
-          
-    <Typography
-      sx={{
-        color: '#d4a646',
-        fontSize: 11,
-        fontWeight: 900,
-        letterSpacing: 2,
-      }}
-    >
-      EST. 2018
-    </Typography>
+            {/* HERO COPY */}
 
-    <Box
-      sx={{
-        width: 34,
-        height: 1,
-        background:
-          'linear-gradient(90deg, #d4a646, rgba(212,166,70,0))',
-      }}
-    />
-  </Stack>
-
-
-  
-           
+            <Box>
               <Stack
                 direction="row"
                 spacing={1}
                 alignItems="center"
-                sx={{
-                  mb: 2,
-                }}
+                sx={{ mb: 2 }}
               >
-                <Chip
-                  icon={
-                    <TrendingUpIcon />
-                  }
-                  label="GLOBAL MARKETS"
-                  size="small"
+                <Typography
                   sx={{
-                    color: '#67e9ff',
-                    background:
-                      'rgba(35,135,255,0.12)',
-                    border:
-                      '1px solid rgba(92,232,255,0.18)',
+                    color: GOLD,
+                    fontSize: 11,
                     fontWeight: 900,
+                    letterSpacing: 2,
+                  }}
+                >
+                  EST. 2018
+                </Typography>
+
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 1,
+                    background:
+                      'linear-gradient(90deg,#D4A646,rgba(212,166,70,0))',
                   }}
                 />
               </Stack>
+
+              <Chip
+                icon={<TrendingUpIcon />}
+                label="GLOBAL FINANCIAL MARKETS"
+                size="small"
+                sx={{
+                  mb: 2.5,
+                  color: '#74E5FF',
+                  background: 'rgba(35,135,255,0.12)',
+                  border: '1px solid rgba(92,232,255,0.20)',
+                  fontWeight: 900,
+                  fontSize: 10,
+                  '& .MuiChip-icon': {
+                    color: '#74E5FF',
+                  },
+                }}
+              />
 
               <Typography
                 component="h1"
@@ -1145,134 +1222,97 @@ backgroundRepeat: 'no-repeat',
                   fontSize: {
                     xs: 39,
                     sm: 51,
-                    md: 64,
+                    md: 62,
+                    xl: 70,
                   },
-                  lineHeight: 1.02,
+                  lineHeight: 1.04,
                   fontWeight: 950,
-                  letterSpacing: -2.3,
-                  maxWidth: 650,
+                  letterSpacing: -2.5,
+                  maxWidth: 680,
                 }}
               >
-                A Broker Built
-                <br />
-                for Traders
-                <br />
-                and Investors
+                A Smarter Way to
+                <Box
+                  component="span"
+                  sx={{
+                    display: 'block',
+                    color: '#69B9FF',
+                  }}
+                >
+                  Access Global Markets.
+                </Box>
               </Typography>
 
               <Typography
                 sx={{
-                  mt: 2.5,
-                  color: '#b4c0dc',
-                  fontSize: {
-                    xs: 14,
-                    md: 15,
-                  },
-                  lineHeight: 1.85,
-                  maxWidth: 610,
+                  mt: 2.8,
+                  color: '#C0CCE1',
+                  fontSize: { xs: 14, md: 16 },
+                  lineHeight: 1.9,
+                  maxWidth: 600,
                 }}
               >
-                GlobalDigitalMarket.online
-                provides access to global
-                financial markets through
-                contracts for difference
-                (CFDs) on forex, indices,
-                commodities and shares.
+                GlobalDigitalMarket.online provides access to
+                global financial markets through contracts for
+                difference (CFDs) on forex, indices, commodities
+                and shares.
               </Typography>
 
               <Typography
                 sx={{
-                  mt: 1.5,
-                  color: '#b4c0dc',
-                  fontSize: {
-                    xs: 14,
-                    md: 15,
-                  },
-                  lineHeight: 1.85,
-                  maxWidth: 610,
+                  mt: 1.6,
+                  color: '#A9B9D4',
+                  fontSize: 13,
+                  lineHeight: 1.9,
+                  maxWidth: 600,
                 }}
               >
-                We exist to give traders a
-                transparent,
-                technology-driven
-                environment where pricing
-                is clear, execution is
-                reliable and support is
-                genuinely responsive — so
-                you can focus on the markets,
-                not the mechanics of your
-                broker.
+                Our platform is designed around a straightforward
+                principle: give clients a clear digital environment
+                where they can explore market information, manage
+                their trading activities and access helpful support
+                without unnecessary complexity.
               </Typography>
 
               <Typography
                 sx={{
-                  mt: 1.5,
-                  color: '#b4c0dc',
-                  fontSize: {
-                    xs: 14,
-                    md: 15,
-                  },
-                  lineHeight: 1.85,
-                  maxWidth: 610,
+                  mt: 1.6,
+                  color: '#A9B9D4',
+                  fontSize: 13,
+                  lineHeight: 1.9,
+                  maxWidth: 600,
                 }}
               >
-                We are committed to long-term
-                relationships, not one-off
-                trades. That means investing
-                in the infrastructure,
-                education and service that
-                help clients trade with
-                confidence over time.
+                We believe a professional trading experience
+                should bring together accessible technology,
+                useful educational resources, transparent
+                communication and responsive customer service.
+                Our focus is on building a platform that supports
+                informed decisions and long-term client
+                relationships.
               </Typography>
-
-              {/* HERO BUTTONS */}
 
               <Stack
-                direction={{
-                  xs: 'column',
-                  sm: 'row',
-                }}
+                direction={{ xs: 'column', sm: 'row' }}
                 spacing={1.5}
-                sx={{
-                  mt: 3,
-                }}
+                sx={{ mt: 3.5 }}
               >
                 <Button
                   variant="contained"
                   onClick={goRegister}
-                  endIcon={
-                    <ArrowForwardIcon />
-                  }
-                  sx={{
-                    background:
-                      'linear-gradient(135deg,#1768ff,#168fff)',
-                    color: '#fff',
-                    textTransform: 'none',
-                    fontWeight: 900,
-                    py: 1.45,
-                    px: 2.8,
-                  }}
+                  endIcon={<ArrowForwardIcon />}
+                  sx={primaryButtonSx}
                 >
-                  Open Live Account
+                  Open a Live Account
                 </Button>
 
                 <Button
                   variant="outlined"
                   onClick={goTrading}
-                  endIcon={
-                    <ArrowForwardIcon />
-                  }
-                  sx={{
-                    color: '#fff',
-                    borderColor:
-                      'rgba(255,255,255,0.35)',
-                    textTransform: 'none',
-                    fontWeight: 800,
-                    py: 1.45,
-                    px: 2.8,
-                  }}
+                  endIcon={<ArrowForwardIcon />}
+                  sx={outlineButtonSx}
                 >
-                  Access Trading
+                  Explore Trading
                 </Button>
               </Stack>
 
@@ -1280,164 +1320,152 @@ backgroundRepeat: 'no-repeat',
                 direction="row"
                 spacing={1}
                 alignItems="center"
-                sx={{
-                  mt: 2.5,
-                }}
+                sx={{ mt: 3 }}
               >
                 <ShieldOutlinedIcon
-                  sx={{
-                    color: '#64e8a3',
-                    fontSize: 18,
-                  }}
+                  sx={{ color: '#64E8A3', fontSize: 19 }}
                 />
 
                 <Typography
                   sx={{
-                    color: '#b7c4df',
+                    color: '#B7C4DF',
                     fontSize: 11,
                   }}
                 >
-                  Security-focused account
-                  infrastructure
+                  Security-focused account infrastructure
                 </Typography>
               </Stack>
             </Box>
 
-            {/* RIGHT MARKET TERMINAL */}
+            {/* MARKET TERMINAL */}
 
             <Box>
               <Card
+                elevation={0}
                 sx={{
                   borderRadius: 4,
-                  p: 1.2,
+                  p: { xs: 1.2, md: 2 },
                   background:
                     'linear-gradient(145deg,rgba(10,28,67,0.98),rgba(3,12,33,0.98))',
-                  border:
-                    '1px solid rgba(95,154,255,0.22)',
-                  boxShadow:
-                    '0 25px 80px rgba(0,0,0,0.40)',
+                  border: '1px solid rgba(95,154,255,0.24)',
+                  boxShadow: '0 25px 80px rgba(0,0,0,0.40)',
                 }}
               >
                 <Stack
                   direction="row"
                   justifyContent="space-between"
                   alignItems="center"
-                  sx={{
-                    px: 1,
-                    py: 1,
-                  }}
+                  sx={{ px: 1, py: 1.3 }}
                 >
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    alignItems="center"
-                  >
+                  <Stack direction="row" spacing={1.3} alignItems="center">
                     <Box
                       sx={{
-                        width: 36,
-                        height: 36,
+                        width: 42,
+                        height: 42,
                         borderRadius: 2,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        background:
-                          'rgba(255,255,255,0.06)',
+                        background: 'rgba(255,255,255,0.07)',
                       }}
                     >
                       <CandlestickChartIcon
-                        sx={{
-                          color: '#7ea9ff',
-                        }}
+                        sx={{ color: '#7EA9FF', fontSize: 25 }}
                       />
                     </Box>
 
                     <Box>
                       <Typography
                         sx={{
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: 900,
                         }}
                       >
-                        EUR/USD
+                        Market Overview
                       </Typography>
 
                       <Typography
                         sx={{
-                          fontSize: 9,
-                          color: '#6f83ae',
+                          fontSize: 10,
+                          color: '#8197C1',
                         }}
                       >
-                        Euro / U.S. Dollar
+                        Global market information
                       </Typography>
                     </Box>
                   </Stack>
 
-                  <Box
+                  <Chip
+                    size="small"
+                    label={marketIsLive ? 'API DATA' : 'ILLUSTRATIVE'}
                     sx={{
-                      textAlign: 'right',
+                      color: marketIsLive ? '#55E4A0' : '#F0C978',
+                      background: 'rgba(255,255,255,0.06)',
+                      fontSize: 9,
+                      fontWeight: 900,
                     }}
-                  >
-                    <Typography
-                      sx={{
-                        fontSize: 19,
-                        fontWeight: 950,
-                      }}
-                    >
-                      1.08472
-                    </Typography>
-
-                    <Typography
-                      sx={{
-                        color: '#39db8c',
-                        fontSize: 10,
-                        fontWeight: 800,
-                      }}
-                    >
-                      +0.00321 (+0.30%)
-                    </Typography>
-                  </Box>
+                  />
                 </Stack>
 
-                <Stack
-                  direction="row"
-                  spacing={0.5}
+                <Divider
                   sx={{
+                    borderColor: 'rgba(255,255,255,0.08)',
+                    my: 1,
+                  }}
+                />
+
+                <Box sx={{ px: 1, py: 1 }}>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="center"
+                  >
+                    <Box>
+                      <Typography
+                        sx={{
+                          fontSize: 12,
+                          color: '#7F95BD',
+                          fontWeight: 700,
+                        }}
+                      >
+                        MARKET SNAPSHOT
+                      </Typography>
+
+                      <Typography
+                        sx={{
+                          fontSize: 20,
+                          fontWeight: 950,
+                          mt: 0.5,
+                        }}
+                      >
+                        {displayedMarkets[0]?.symbol || 'EUR/USD'}
+                      </Typography>
+                    </Box>
+
+                    <InsightsIcon
+                      sx={{
+                        fontSize: 28,
+                        color: '#5CAFFF',
+                      }}
+                    />
+                  </Stack>
+                </Box>
+
+                <Box sx={{ px: 1 }}>
+                  <TradingChart />
+                </Box>
+
+                <Typography
+                  sx={{
+                    color: '#8499BD',
+                    fontSize: 9,
+                    mt: 1.2,
                     px: 1,
-                    py: 1,
-                    overflowX: 'auto',
                   }}
                 >
-                  {[
-                    '1m',
-                    '5m',
-                    '15m',
-                    '1h',
-                    '4h',
-                    '1D',
-                  ].map((period) => (
-                    <Button
-                      key={period}
-                      size="small"
-                      sx={{
-                        minWidth: 38,
-                        color:
-                          period === '5m'
-                            ? '#fff'
-                            : '#7890bf',
-                        background:
-                          period === '5m'
-                            ? 'rgba(56,116,255,0.25)'
-                            : 'transparent',
-                        fontSize: 9,
-                        textTransform: 'none',
-                      }}
-                    >
-                      {period}
-                    </Button>
-                  ))}
-                </Stack>
-
-                <TradingChart />
+                  Illustrative chart design. It is not an executable
+                  trading chart.
+                </Typography>
 
                 <Box
                   sx={{
@@ -1447,20 +1475,31 @@ backgroundRepeat: 'no-repeat',
                       sm: 'repeat(4,1fr)',
                     },
                     gap: 1,
-                    mt: 1,
+                    mt: 2,
                   }}
                 >
-                  {displayedMarkets.map(
-                    (market) => (
-                      <MarketCard
-                        key={
-                          market.symbol
-                        }
-                        market={market}
-                      />
-                    )
-                  )}
+                  {displayedMarkets.map((market) => (
+                    <MarketCard
+                      key={market.symbol}
+                      market={market}
+                    />
+                  ))}
                 </Box>
+
+                <Button
+                  fullWidth
+                  onClick={goMarkets}
+                  endIcon={<ArrowForwardIcon />}
+                  sx={{
+                    mt: 2,
+                    color: '#7CCBFF',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    textTransform: 'none',
+                  }}
+                >
+                  Explore Market Information
+                </Button>
               </Card>
             </Box>
           </Box>
@@ -1472,18 +1511,13 @@ backgroundRepeat: 'no-repeat',
       ==================================================== */}
 
       {marketNotice && (
-        <Container
-          maxWidth="xl"
-          sx={{
-            mt: 2,
-          }}
-        >
+        <Container maxWidth="xl" sx={{ mt: 2 }}>
           <Alert
-            severity="info"
+            severity="success"
             sx={{
-              background:
-                'rgba(22,120,255,0.08)',
-              color: '#a9c4ff',
+              background: 'rgba(22,120,255,0.08)',
+              color: '#B6D2FF',
+              border: '1px solid rgba(90,150,255,0.16)',
             }}
           >
             {marketNotice}
@@ -1492,54 +1526,38 @@ backgroundRepeat: 'no-repeat',
       )}
 
       {/* ====================================================
-          SUPPORT STRIP
+          TRUST / SUPPORT STRIP
       ==================================================== */}
 
       <Box
         sx={{
-          background:
-            'linear-gradient(135deg,#06204d,#071b42)',
-          py: 2.5,
-          borderTop:
-            '1px solid rgba(100,150,255,0.12)',
-          borderBottom:
-            '1px solid rgba(100,150,255,0.12)',
+          background: 'linear-gradient(135deg,#06204D,#071B42)',
+          py: 3,
+          borderTop: '1px solid rgba(100,150,255,0.12)',
+          borderBottom: '1px solid rgba(100,150,255,0.12)',
         }}
       >
         <Container maxWidth="xl">
           <Stack
-            direction={{
-              xs: 'column',
-              md: 'row',
-            }}
-            alignItems={{
-              xs: 'flex-start',
-              md: 'center',
-            }}
+            direction={{ xs: 'column', md: 'row' }}
+            alignItems={{ xs: 'flex-start', md: 'center' }}
             justifyContent="space-between"
             spacing={2}
           >
-            <Stack
-              direction="row"
-              spacing={1.5}
-              alignItems="center"
-            >
+            <Stack direction="row" spacing={1.5} alignItems="center">
               <Box
                 sx={{
-                  width: 46,
-                  height: 46,
+                  width: 48,
+                  height: 48,
                   borderRadius: 2,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background:
-                    'rgba(92,232,255,0.10)',
+                  background: 'rgba(92,232,255,0.10)',
                 }}
               >
                 <SupportAgentIcon
-                  sx={{
-                    color: '#5ce8ff',
-                  }}
+                  sx={{ color: '#5CE8FF', fontSize: 27 }}
                 />
               </Box>
 
@@ -1550,46 +1568,31 @@ backgroundRepeat: 'no-repeat',
                     fontWeight: 900,
                   }}
                 >
-                  Need Help?
+                  Support When You Need It
                 </Typography>
 
                 <Typography
                   sx={{
-                    color: '#8298c9',
+                    color: '#9AAFD6',
                     fontSize: 11,
+                    mt: 0.4,
                   }}
                 >
-                  Our support team is here to
-                  help with your account.
+                  Contact our team for account and platform assistance.
                 </Typography>
               </Box>
             </Stack>
 
             <Stack
-              direction={{
-                xs: 'column',
-                sm: 'row',
-              }}
+              direction={{ xs: 'column', sm: 'row' }}
               spacing={1}
-              sx={{
-                width: {
-                  xs: '100%',
-                  sm: 'auto',
-                },
-              }}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
               <Button
                 onClick={goSupport}
                 variant="contained"
-                startIcon={
-                  <SupportAgentIcon />
-                }
-                sx={{
-                  background:
-                    'linear-gradient(135deg,#1768ff,#168fff)',
-                  textTransform: 'none',
-                  fontWeight: 900,
-                }}
+                startIcon={<SupportAgentIcon />}
+                sx={primaryButtonSx}
               >
                 Live Chat Support
               </Button>
@@ -1597,16 +1600,8 @@ backgroundRepeat: 'no-repeat',
               <Button
                 onClick={openEmail}
                 variant="outlined"
-                startIcon={
-                  <EmailOutlinedIcon />
-                }
-                sx={{
-                  color: '#fff',
-                  borderColor:
-                    'rgba(255,255,255,0.30)',
-                  textTransform: 'none',
-                  fontWeight: 800,
-                }}
+                startIcon={<EmailOutlinedIcon />}
+                sx={outlineButtonSx}
               >
                 Email Support
               </Button>
@@ -1622,16 +1617,56 @@ backgroundRepeat: 'no-repeat',
       <Box
         id="education"
         sx={{
-          background: '#fff',
-          color: '#071331',
+          background: WHITE,
+          color: NAVY,
+          scrollMarginTop: '90px',
         }}
       >
-        <Container
-          maxWidth="xl"
-          sx={{
-            py: 1,
-          }}
-        >
+        <Container maxWidth="xl" sx={{ py: 2 }}>
+          <Box
+            sx={{
+              textAlign: 'center',
+              maxWidth: 750,
+              mx: 'auto',
+              pt: 3,
+            }}
+          >
+            <Typography
+              sx={{
+                color: BLUE,
+                fontSize: 10,
+                fontWeight: 900,
+                letterSpacing: 1.5,
+              }}
+            >
+              THE GDM EXPERIENCE
+            </Typography>
+
+            <Typography
+              sx={{
+                fontSize: { xs: 27, md: 36 },
+                fontWeight: 950,
+                mt: 1,
+                letterSpacing: -0.8,
+              }}
+            >
+              A Platform Built Around Your Trading Journey
+            </Typography>
+
+            <Typography
+              sx={{
+                color: '#6B7890',
+                fontSize: 13,
+                lineHeight: 1.8,
+                mt: 1.3,
+              }}
+            >
+              Discover the tools, information and support
+              designed to make your experience clearer and
+              more organised.
+            </Typography>
+          </Box>
+
           <Box
             sx={{
               display: 'grid',
@@ -1640,56 +1675,37 @@ backgroundRepeat: 'no-repeat',
                 sm: 'repeat(2,1fr)',
                 md: 'repeat(5,1fr)',
               },
+              mt: 2,
             }}
           >
             <Benefit
-              icon={
-                <SecurityIcon
-                  sx={{ fontSize: 31 }}
-                />
-              }
-              title="Secure Platform"
-              text="Security-focused systems and protected account access."
+              icon={<SecurityIcon sx={{ fontSize: 28 }} />}
+              title="Security Focus"
+              text="Security-conscious systems and account access designed to protect your platform experience."
             />
 
             <Benefit
-              icon={
-                <SpeedIcon
-                  sx={{ fontSize: 31 }}
-                />
-              }
-              title="Fast Execution"
-              text="Modern trading infrastructure designed for efficient order handling."
+              icon={<SpeedIcon sx={{ fontSize: 28 }} />}
+              title="Modern Technology"
+              text="A digital platform designed to support accessible and efficient account management."
             />
 
             <Benefit
-              icon={
-                <PublicIcon
-                  sx={{ fontSize: 31 }}
-                />
-              }
+              icon={<PublicIcon sx={{ fontSize: 28 }} />}
               title="Global Markets"
-              text="Access market information and instruments across global regions."
+              text="Explore market information across forex, indices, commodities and shares."
             />
 
             <Benefit
-              icon={
-                <SupportAgentIcon
-                  sx={{ fontSize: 31 }}
-                />
-              }
-              title="Responsive Support"
-              text="Get assistance through live chat and email support."
+              icon={<SupportAgentIcon sx={{ fontSize: 28 }} />}
+              title="Client Support"
+              text="Access assistance through available customer support channels."
             />
 
             <Benefit
-              icon={
-                <SchoolOutlinedIcon
-                  sx={{ fontSize: 31 }}
-                />
-              }
-              title="Education"
-              text="Learn more about markets, trading concepts and risk management."
+              icon={<SchoolOutlinedIcon sx={{ fontSize: 28 }} />}
+              title="Market Education"
+              text="Build your understanding of market concepts and trading risk."
             />
           </Box>
         </Container>
@@ -1702,189 +1718,192 @@ backgroundRepeat: 'no-repeat',
       <Box
         id="about"
         sx={{
-          background:
-            'linear-gradient(180deg,#020817,#04112b)',
+          background: 'linear-gradient(180deg,#020817,#04112B)',
+          scrollMarginTop: '90px',
         }}
       >
         <Container
           maxWidth="xl"
-          sx={{
-            py: {
-              xs: 5,
-              md: 7,
-            },
-          }}
+          sx={{ py: { xs: 6, md: 9 } }}
         >
-          <Typography
-            sx={{
-              color: '#168cff',
-              fontSize: 10,
-              fontWeight: 900,
-              letterSpacing: 1,
-            }}
-          >
-            ABOUT GLOBAL DIGITAL MARKET
-          </Typography>
+          <SectionHeading
+            eyebrow="ABOUT GLOBAL DIGITAL MARKET"
+            title="A Digital Market Experience With a Clear Purpose."
+            description="GlobalDigitalMarket.online is built around the idea that accessing financial markets should be supported by clear information, useful technology and dependable client service."
+          />
 
-          <Typography
+          <Box
             sx={{
-              fontSize: {
-                xs: 30,
-                md: 42,
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: '1fr',
+                md: '1.1fr 0.9fr',
               },
-              lineHeight: 1.1,
-              fontWeight: 950,
-              mt: 1.5,
-              maxWidth: 750,
+              gap: 5,
+              alignItems: 'start',
             }}
           >
-            Built for traders and
-            investors who expect more.
-          </Typography>
+            <Box>
+              <Typography
+                sx={{
+                  color: '#B0BFDA',
+                  fontSize: 14,
+                  lineHeight: 2,
+                  mb: 2,
+                }}
+              >
+                We provide access to global financial markets
+                through contracts for difference (CFDs) on
+                selected asset classes, including forex,
+                indices, commodities and shares.
+              </Typography>
 
-          <Typography
-            sx={{
-              color: '#9eafd1',
-              fontSize: 14,
-              lineHeight: 1.9,
-              mt: 2,
-              maxWidth: 760,
-            }}
-          >
-            GlobalDigitalMarket.online
-            provides access to global
-            financial markets through
-            contracts for difference
-            (CFDs) on forex, indices,
-            commodities and shares.
-          </Typography>
+              <Typography
+                sx={{
+                  color: '#B0BFDA',
+                  fontSize: 14,
+                  lineHeight: 2,
+                  mb: 2,
+                }}
+              >
+                We understand that every client approaches
+                financial markets with different goals,
+                experience levels and expectations. Our aim is
+                to provide a structured digital environment
+                where clients can explore available information,
+                manage their accounts and find the support
+                they need.
+              </Typography>
 
-          <Typography
-            sx={{
-              color: '#9eafd1',
-              fontSize: 14,
-              lineHeight: 1.9,
-              mt: 1.5,
-              maxWidth: 760,
-            }}
-          >
-            We exist to give traders a
-            transparent,
-            technology-driven environment
-            where pricing is clear,
-            execution is reliable and
-            support is genuinely
-            responsive.
-          </Typography>
+              <Typography
+                sx={{
+                  color: '#B0BFDA',
+                  fontSize: 14,
+                  lineHeight: 2,
+                }}
+              >
+                We place importance on communication,
+                platform development and educational
+                resources. We believe that a better client
+                experience begins with making essential
+                information easier to find and understand.
+              </Typography>
 
-          <Typography
-            sx={{
-              color: '#9eafd1',
-              fontSize: 14,
-              lineHeight: 1.9,
-              mt: 1.5,
-              maxWidth: 760,
-            }}
-          >
-            We are committed to long-term
-            relationships, not one-off
-            trades. That means investing
-            in infrastructure, education
-            and service that help clients
-            trade with confidence over
-            time.
-          </Typography>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.5}
+                sx={{ mt: 3 }}
+              >
+                <Button
+                  onClick={goCompany}
+                  endIcon={<ArrowForwardIcon />}
+                  sx={primaryButtonSx}
+                >
+                  Discover Our Company
+                </Button>
 
-          <Stack
-            direction={{
-              xs: 'column',
-              sm: 'row',
-            }}
-            spacing={1.5}
-            sx={{
-              mt: 3,
-            }}
-          >
-            <Button
-              onClick={goRegister}
-              variant="contained"
-              endIcon={
-                <ArrowForwardIcon />
-              }
+                <Button
+                  onClick={goSupport}
+                  startIcon={<SupportAgentIcon />}
+                  variant="outlined"
+                  sx={outlineButtonSx}
+                >
+                  Contact Us
+                </Button>
+              </Stack>
+            </Box>
+
+            <Box
               sx={{
-                background:
-                  'linear-gradient(135deg,#1768ff,#168fff)',
-                textTransform: 'none',
-                fontWeight: 900,
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 1.5,
               }}
             >
-              Open an Account
-            </Button>
+              {[
+                {
+                  icon: <InsightsIcon />,
+                  title: 'Market Access',
+                  text: 'Explore multiple market categories.',
+                },
+                {
+                  icon: <VerifiedUserOutlinedIcon />,
+                  title: 'Account Focus',
+                  text: 'A structured digital account experience.',
+                },
+                {
+                  icon: <MenuBookOutlinedIcon />,
+                  title: 'Education',
+                  text: 'Resources to support market understanding.',
+                },
+                {
+                  icon: <SupportAgentIcon />,
+                  title: 'Assistance',
+                  text: 'Customer support through available channels.',
+                },
+              ].map((item) => (
+                <Box
+                  key={item.title}
+                  sx={{
+                    p: 2.3,
+                    minHeight: 150,
+                    borderRadius: 3,
+                    border: '1px solid rgba(117,157,225,0.17)',
+                    background: 'rgba(13,34,75,0.60)',
+                  }}
+                >
+                  <Box sx={{ color: '#68B8FF', mb: 1.5 }}>
+                    {item.icon}
+                  </Box>
 
-            <Button
-              onClick={goSupport}
-              variant="outlined"
-              startIcon={
-                <SupportAgentIcon />
-              }
-              sx={{
-                color: '#fff',
-                borderColor:
-                  'rgba(255,255,255,0.30)',
-                textTransform: 'none',
-                fontWeight: 800,
-              }}
-            >
-              Contact Support
-            </Button>
-          </Stack>
+                  <Typography
+                    sx={{
+                      fontSize: 13,
+                      fontWeight: 900,
+                    }}
+                  >
+                    {item.title}
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontSize: 11,
+                      color: '#9DADCA',
+                      lineHeight: 1.7,
+                      mt: 0.8,
+                    }}
+                  >
+                    {item.text}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Box>
         </Container>
       </Box>
 
       {/* ====================================================
-          COMPANY
+          COMPANY PROFILE
       ==================================================== */}
 
       <Box
         id="company"
         sx={{
-          background: '#fff',
-          color: '#071331',
+          background: '#F7F9FD',
+          color: NAVY,
+          scrollMarginTop: '90px',
         }}
       >
         <Container
           maxWidth="xl"
-          sx={{
-            py: {
-              xs: 5,
-              md: 6,
-            },
-          }}
+          sx={{ py: { xs: 6, md: 8 } }}
         >
-          <Typography
-            sx={{
-              color: '#146cff',
-              fontSize: 10,
-              fontWeight: 900,
-              letterSpacing: 1,
-            }}
-          >
-            COMPANY PROFILE
-          </Typography>
-
-          <Typography
-            sx={{
-              fontSize: {
-                xs: 28,
-                md: 38,
-              },
-              fontWeight: 950,
-              mt: 1,
-            }}
-          >
-            Transparency,
-            technology and access.
-          </Typography>
+          <SectionHeading
+            eyebrow="COMPANY PROFILE"
+            title="Our Approach to Financial Technology."
+            description="Our work is guided by a commitment to platform development, accessible information and a client experience that values clarity."
+            light={false}
+          />
 
           <Box
             sx={{
@@ -1894,221 +1913,317 @@ backgroundRepeat: 'no-repeat',
                 md: 'repeat(3,1fr)',
               },
               gap: 2,
-              mt: 3,
             }}
           >
             <CompanyCard
               icon={<BusinessIcon />}
               title="Our Mission"
-              text="To provide a professional environment where traders and investors can access market information and manage their trading activities."
+              text="To provide a professional digital environment where clients can access market information, explore available financial instruments and manage their trading activities."
             />
 
             <CompanyCard
               icon={<LanguageIcon />}
-              title="Global Access"
-              text="Our platform is designed for users who want access to global financial markets through modern digital technology."
+              title="Global Perspective"
+              text="We aim to make global market information more accessible through modern digital technology and a platform designed around an international audience."
             />
 
             <CompanyCard
               icon={<AccountBalanceWalletIcon />}
-              title="Long-Term Service"
-              text="We focus on infrastructure, education and responsive support designed around lasting client relationships."
+              title="Client Experience"
+              text="We focus on account accessibility, clear communication, platform usability and responsive support throughout the client journey."
             />
+          </Box>
+
+          <Box
+            sx={{
+              mt: 3,
+              p: { xs: 2.5, md: 3.5 },
+              borderRadius: 3,
+              background: WHITE,
+              border: '1px solid #E4EAF2',
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: '1fr',
+                md: '1fr auto',
+              },
+              alignItems: 'center',
+              gap: 2,
+            }}
+          >
+            <Box>
+              <Typography
+                sx={{
+                  fontSize: 18,
+                  fontWeight: 900,
+                  color: NAVY,
+                }}
+              >
+                Interested in learning more about GDM?
+              </Typography>
+
+              <Typography
+                sx={{
+                  color: '#69768E',
+                  fontSize: 12,
+                  lineHeight: 1.8,
+                  mt: 0.8,
+                }}
+              >
+                Explore our company information or contact
+                our support team for assistance.
+              </Typography>
+            </Box>
+
+            <Button
+              onClick={goCompany}
+              endIcon={<ArrowForwardIcon />}
+              sx={primaryButtonSx}
+            >
+              View Company Profile
+            </Button>
           </Box>
         </Container>
       </Box>
-{/* ====================================================
-    TESTIMONIALS
-==================================================== */}
 
-<Box
-  id="testimonials"
-  sx={{
-    background:
-      'linear-gradient(180deg,#f7f9fd,#ffffff)',
-    color: '#071331',
-  }}
->
-  <Container
-    maxWidth="xl"
-    sx={{
-      py: {
-        xs: 5,
-        md: 7,
-      },
-    }}
-  >
-    <Box
-      sx={{
-        textAlign: 'center',
-        maxWidth: 760,
-        mx: 'auto',
-      }}
-    >
-      <Typography
-        sx={{
-          color: '#146cff',
-          fontSize: 10,
-          fontWeight: 900,
-          letterSpacing: 1.5,
-        }}
-      >
-        CLIENT EXPERIENCE
-      </Typography>
-
-      <Typography
-        sx={{
-          fontSize: {
-            xs: 28,
-            md: 40,
-          },
-          fontWeight: 950,
-          mt: 1,
-        }}
-      >
-        What Our Clients Say
-      </Typography>
-
-      <Typography
-        sx={{
-          color: '#68758f',
-          fontSize: 14,
-          lineHeight: 1.8,
-          mt: 1.5,
-        }}
-      >
-        Genuine customer experiences will be
-        displayed here as verified testimonials
-        become available.
-      </Typography>
-    </Box>
-
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: {
-          xs: '1fr',
-          md: 'repeat(3,1fr)',
-        },
-        gap: 2,
-        mt: 4,
-      }}
-    >
-      
-          {testimonials.map((testimonial) => (
-        <Card
-          key={testimonial.name}
-          sx={{
-            p: 3,
-            borderRadius: 3,
-            background:
-              'rgba(255,255,255,0.96)',
-            border:
-              '1px solid #e1e7f0',
-            boxShadow:
-              '0 12px 35px rgba(7,19,49,0.07)',
-          }}
-        >
-          <Typography
-            sx={{
-              color: '#d3a63f',
-              fontSize: 18,
-              letterSpacing: 2,
-            }}
-          >
-            ★★★★★
-          </Typography>
-
-          <Typography
-            sx={{
-              color: '#68758f',
-              fontSize: 13,
-              lineHeight: 1.8,
-              mt: 2,
-            }}
-          >
-            Genuine customer testimonial will
-            be displayed here.
-          </Typography>
-
-          <Typography
-            sx={{
-              fontSize: 14,
-              fontWeight: 900,
-              mt: 2.5,
-            }}
-          >
-            {testimonial.name}
-          </Typography>
-
-          <Typography
-            sx={{
-              color: '#8490a7',
-              fontSize: 10,
-              mt: 0.4,
-            }}
-          >
-            {testimonial.country}
-          </Typography>
-        </Card>
-      ))}
-    </Box>
-
-    <Box
-      sx={{
-        textAlign: 'center',
-        mt: 3,
-      }}
-    >
-      <Button
-        onClick={() => navigate('/company')}
-        endIcon={<ArrowForwardIcon />}
-        sx={{
-          color: '#146cff',
-          fontWeight: 900,
-          textTransform: 'none',
-        }}
-      >
-        View All Client Testimonials
-      </Button>
-    </Box>
-  </Container>
-</Box>
       {/* ====================================================
-          SUPPORT
+          TESTIMONIALS
+      ==================================================== */}
+
+      <Box
+        id="testimonials"
+        sx={{
+          background: 'linear-gradient(180deg,#FFFFFF,#F5F8FC)',
+          color: NAVY,
+          scrollMarginTop: '90px',
+        }}
+      >
+        <Container
+          maxWidth="xl"
+          sx={{ py: { xs: 6, md: 8 } }}
+        >
+          <Box
+            sx={{
+              textAlign: 'center',
+              maxWidth: 760,
+              mx: 'auto',
+              mb: 4,
+            }}
+          >
+            <Typography
+              sx={{
+                color: BLUE,
+                fontSize: 10,
+                fontWeight: 900,
+                letterSpacing: 1.7,
+              }}
+            >
+              CLIENT EXPERIENCE
+            </Typography>
+
+            <Typography
+              component="h2"
+              sx={{
+                fontSize: { xs: 29, md: 40 },
+                fontWeight: 950,
+                mt: 1.2,
+                letterSpacing: -1,
+              }}
+            >
+              Client Feedback
+            </Typography>
+
+            <Typography
+              sx={{
+                color: '#68758F',
+                fontSize: 13,
+                lineHeight: 1.8,
+                mt: 1.5,
+              }}
+            >
+              Read experiences shared by clients who have
+              chosen to provide feedback about their
+              interaction with Global Digital Market.
+            </Typography>
+          </Box>
+
+          {testimonials.length > 0 ? (
+            <>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: '1fr',
+                    md: 'repeat(3,1fr)',
+                  },
+                  gap: 2,
+                }}
+              >
+                {testimonials.slice(0, 6).map((testimonial) => (
+                  <TestimonialCard
+                    key={testimonial.id}
+                    testimonial={testimonial}
+                  />
+                ))}
+              </Box>
+
+              <Box sx={{ textAlign: 'center', mt: 3 }}>
+                <Button
+                  onClick={goCompany}
+                  endIcon={<ArrowForwardIcon />}
+                  sx={{
+                    color: BLUE,
+                    fontWeight: 900,
+                    textTransform: 'none',
+                  }}
+                >
+                  View More Client Feedback
+                </Button>
+              </Box>
+            </>
+          ) : (
+            <Box
+              sx={{
+                maxWidth: 650,
+                mx: 'auto',
+                p: 3.5,
+                textAlign: 'center',
+                borderRadius: 3,
+                border: '1px solid #E4EAF2',
+                background: WHITE,
+              }}
+            >
+              <Typography
+                sx={{
+                  fontSize: 15,
+                  fontWeight: 900,
+                  color: NAVY,
+                }}
+              >
+                Client experiences will appear here
+              </Typography>
+
+              <Typography
+                sx={{
+                  color: '#738098',
+                  fontSize: 12,
+                  lineHeight: 1.8,
+                  mt: 1,
+                }}
+              >
+                Published testimonials will be displayed
+                when they become available.
+              </Typography>
+            </Box>
+          )}
+        </Container>
+      </Box>
+
+      {/* ====================================================
+          RISK DISCLOSURE
+      ==================================================== */}
+
+      <Box
+        sx={{
+          background: '#FFF9ED',
+          color: '#47371A',
+          borderTop: '1px solid #F1E3C5',
+          borderBottom: '1px solid #F1E3C5',
+        }}
+      >
+        <Container maxWidth="xl" sx={{ py: 3 }}>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={2}
+            alignItems={{ xs: 'flex-start', md: 'center' }}
+          >
+            <Box
+              sx={{
+                width: 43,
+                height: 43,
+                borderRadius: 2,
+                flexShrink: 0,
+                background: '#F5E7C7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ShieldOutlinedIcon sx={{ color: '#8B651F' }} />
+            </Box>
+
+            <Box>
+              <Typography
+                sx={{
+                  fontSize: 14,
+                  fontWeight: 900,
+                }}
+              >
+                Important Risk Disclosure
+              </Typography>
+
+              <Typography
+                sx={{
+                  fontSize: 12,
+                  lineHeight: 1.8,
+                  mt: 0.6,
+                  color: '#66552F',
+                }}
+              >
+                Contracts for difference (CFDs) are complex
+                financial instruments and involve a high risk
+                of losing money rapidly due to leverage.
+                Trading may not be suitable for every
+                investor. Before trading, understand how
+                these products work, consider your financial
+                circumstances and assess whether you can
+                afford the risk of loss. Past performance
+                does not guarantee future results.
+              </Typography>
+            </Box>
+          </Stack>
+        </Container>
+      </Box>
+
+      {/* ====================================================
+          SUPPORT CTA
       ==================================================== */}
 
       <Box
         sx={{
           background:
-            'linear-gradient(135deg,#062b6b,#084bb3,#061c4c)',
-          py: {
-            xs: 5,
-            md: 6,
-          },
+            'radial-gradient(circle at 50% 0%,rgba(28,111,255,0.25),transparent 50%),linear-gradient(135deg,#062B6B,#084BB3,#061C4C)',
+          py: { xs: 6, md: 8 },
         }}
       >
         <Container maxWidth="md">
-          <Box
-            sx={{
-              textAlign: 'center',
-            }}
-          >
-            <SupportAgentIcon
+          <Box sx={{ textAlign: 'center' }}>
+            <Box
               sx={{
-                fontSize: 48,
-                color: '#5ce8ff',
+                width: 62,
+                height: 62,
+                mx: 'auto',
+                borderRadius: 3,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(92,232,255,0.12)',
+                border: '1px solid rgba(92,232,255,0.20)',
               }}
-            />
+            >
+              <SupportAgentIcon
+                sx={{
+                  fontSize: 35,
+                  color: '#5CE8FF',
+                }}
+              />
+            </Box>
 
             <Typography
+              component="h2"
               sx={{
-                fontSize: {
-                  xs: 28,
-                  md: 38,
-                },
+                fontSize: { xs: 29, md: 40 },
                 fontWeight: 950,
-                mt: 1,
+                mt: 2,
               }}
             >
               We're Here to Help
@@ -2116,52 +2231,51 @@ backgroundRepeat: 'no-repeat',
 
             <Typography
               sx={{
-                color: '#b7cdf8',
+                color: '#C0D2F2',
                 fontSize: 14,
-                lineHeight: 1.8,
+                lineHeight: 1.9,
                 mt: 1.5,
+                maxWidth: 600,
+                mx: 'auto',
               }}
             >
-              Have a question about your
-              account, trading or the
-              platform? Contact our support
-              team.
+              Whether you have a question about your account,
+              need help navigating the platform or want to
+              learn more about our services, our support
+              channels are available to assist you.
             </Typography>
 
             <Typography
               sx={{
-                color: '#fff',
-                fontSize: 15,
+                color: WHITE,
+                fontSize: 14,
                 fontWeight: 800,
-                mt: 2,
+                mt: 2.5,
               }}
             >
               {SUPPORT_EMAIL}
             </Typography>
 
             <Stack
-              direction={{
-                xs: 'column',
-                sm: 'row',
-              }}
+              direction={{ xs: 'column', sm: 'row' }}
               justifyContent="center"
               spacing={1.5}
-              sx={{
-                mt: 3,
-              }}
+              sx={{ mt: 3 }}
             >
               <Button
                 onClick={goSupport}
                 variant="contained"
-                startIcon={
-                  <SupportAgentIcon />
-                }
+                startIcon={<SupportAgentIcon />}
                 sx={{
-                  background: '#fff',
-                  color: '#0750b9',
+                  background: WHITE,
+                  color: '#0750B9',
                   textTransform: 'none',
-                  fontWeight: 950,
+                  fontWeight: 900,
                   px: 3,
+                  py: 1.3,
+                  '&:hover': {
+                    background: '#EAF2FF',
+                  },
                 }}
               >
                 Start Live Chat
@@ -2170,17 +2284,8 @@ backgroundRepeat: 'no-repeat',
               <Button
                 onClick={openEmail}
                 variant="outlined"
-                startIcon={
-                  <EmailOutlinedIcon />
-                }
-                sx={{
-                  color: '#fff',
-                  borderColor:
-                    'rgba(255,255,255,0.45)',
-                  textTransform: 'none',
-                  fontWeight: 900,
-                  px: 3,
-                }}
+                startIcon={<EmailOutlinedIcon />}
+                sx={outlineButtonSx}
               >
                 Email Support
               </Button>
@@ -2197,8 +2302,9 @@ backgroundRepeat: 'no-repeat',
         id="contact"
         sx={{
           background: '#020817',
-          pt: 5,
+          pt: 6,
           pb: 2,
+          scrollMarginTop: '90px',
         }}
       >
         <Container maxWidth="xl">
@@ -2218,20 +2324,38 @@ backgroundRepeat: 'no-repeat',
 
               <Typography
                 sx={{
-                  color: '#7789b1',
+                  color: '#899BBC',
                   fontSize: 11,
-                  lineHeight: 1.8,
+                  lineHeight: 1.9,
                   mt: 2,
                   maxWidth: 330,
                 }}
               >
-                GlobalDigitalMarket.online
-                provides access to global
-                financial markets through a
-                modern technology-driven
-                environment for traders and
-                investors.
+                GlobalDigitalMarket.online provides access
+                to global financial markets through a
+                modern digital environment for traders
+                and investors.
               </Typography>
+
+              <Stack
+                direction="row"
+                spacing={1}
+                alignItems="center"
+                sx={{ mt: 2 }}
+              >
+                <PublicIcon
+                  sx={{ fontSize: 15, color: '#62B7FF' }}
+                />
+
+                <Typography
+                  sx={{
+                    color: '#8294B8',
+                    fontSize: 10,
+                  }}
+                >
+                  Global financial market access
+                </Typography>
+              </Stack>
             </Box>
 
             <FooterColumn
@@ -2241,7 +2365,7 @@ backgroundRepeat: 'no-repeat',
                 'Commodities',
                 'Indices',
                 'Shares',
-                'CFDs',
+                'Contracts for Difference',
               ]}
             />
 
@@ -2261,7 +2385,7 @@ backgroundRepeat: 'no-repeat',
                 sx={{
                   fontSize: 12,
                   fontWeight: 900,
-                  mb: 1.5,
+                  mb: 1.8,
                 }}
               >
                 Support
@@ -2269,31 +2393,49 @@ backgroundRepeat: 'no-repeat',
 
               <Button
                 onClick={goSupport}
-                startIcon={
-                  <SupportAgentIcon />
-                }
-                sx={footerButtonSx}
+                startIcon={<SupportAgentIcon />}
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'flex-start',
+                  color: '#8294B8',
+                  textTransform: 'none',
+                  fontSize: 11,
+                  px: 0,
+                  mb: 0.7,
+                  '&:hover': {
+                    color: '#5CE8FF',
+                    background: 'transparent',
+                  },
+                }}
               >
                 Live Chat Support
               </Button>
 
               <Button
                 onClick={openEmail}
-                startIcon={
-                  <EmailOutlinedIcon />
-                }
-                sx={footerButtonSx}
+                startIcon={<EmailOutlinedIcon />}
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'flex-start',
+                  color: '#8294B8',
+                  textTransform: 'none',
+                  fontSize: 11,
+                  px: 0,
+                  '&:hover': {
+                    color: '#5CE8FF',
+                    background: 'transparent',
+                  },
+                }}
               >
                 Email Support
               </Button>
 
               <Typography
                 sx={{
-                  color: '#7284aa',
+                  color: '#8294B8',
                   fontSize: 10,
                   mt: 1,
-                  wordBreak:
-                    'break-word',
+                  wordBreak: 'break-word',
                 }}
               >
                 {SUPPORT_EMAIL}
@@ -2303,35 +2445,31 @@ backgroundRepeat: 'no-repeat',
 
           <Divider
             sx={{
-              my: 3,
-              borderColor:
-                'rgba(255,255,255,0.08)',
+              my: 3.5,
+              borderColor: 'rgba(255,255,255,0.09)',
             }}
           />
 
           <Stack
-            direction={{
-              xs: 'column',
-              md: 'row',
-            }}
+            direction={{ xs: 'column', md: 'row' }}
             justifyContent="space-between"
-            spacing={1}
+            alignItems={{ xs: 'flex-start', md: 'center' }}
+            spacing={1.5}
           >
             <Typography
               sx={{
-                color: '#596b92',
-                fontSize: 9,
+                color: '#65789F',
+                fontSize: 10,
               }}
             >
-              © {new Date().getFullYear()}{' '}
-              Global Digital Market. All
-              rights reserved.
+              © {new Date().getFullYear()} Global Digital Market.
+              All rights reserved.
             </Typography>
 
             <Typography
               sx={{
-                color: '#596b92',
-                fontSize: 9,
+                color: '#65789F',
+                fontSize: 10,
               }}
             >
               GlobalDigitalMarket.online
@@ -2339,150 +2477,32 @@ backgroundRepeat: 'no-repeat',
 
             <Typography
               sx={{
-                color: '#8395bb',
-                fontSize: 9,
+                color: '#8295B8',
+                fontSize: 10,
               }}
             >
-              🌐 English
+              English
             </Typography>
           </Stack>
+
+          <Typography
+            sx={{
+              color: '#596C91',
+              fontSize: 9,
+              lineHeight: 1.8,
+              mt: 2,
+              maxWidth: 1000,
+            }}
+          >
+            Trading in leveraged products such as CFDs carries
+            significant risk. Please review all applicable
+            product information and risk disclosures before
+            deciding whether to trade.
+          </Typography>
         </Container>
       </Box>
     </Box>
   );
-};
-
-/* ============================================================
-   COMPANY CARD
-============================================================ */
-
-const CompanyCard: React.FC<{
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}> = ({
-  icon,
-  title,
-  text,
-}) => {
-  return (
-    <Card
-      sx={{
-        p: 2.5,
-        borderRadius: 3,
-        background: '#f7f9fd',
-        border:
-          '1px solid #e3e8f2',
-        boxShadow: 'none',
-      }}
-    >
-      <Box
-        sx={{
-          color: '#1269ff',
-          mb: 1.5,
-        }}
-      >
-        {icon}
-      </Box>
-
-      <Typography
-        sx={{
-          fontSize: 17,
-          fontWeight: 950,
-        }}
-      >
-        {title}
-      </Typography>
-
-      <Typography
-        sx={{
-          color: '#68758e',
-          fontSize: 12,
-          lineHeight: 1.7,
-          mt: 1,
-        }}
-      >
-        {text}
-      </Typography>
-    </Card>
-  );
-};
-
-/* ============================================================
-   FOOTER COLUMN
-============================================================ */
-
-const FooterColumn: React.FC<{
-  title: string;
-  items: string[];
-}> = ({
-  title,
-  items,
-}) => {
-  return (
-    <Box>
-      <Typography
-        sx={{
-          fontSize: 12,
-          fontWeight: 900,
-          mb: 1.5,
-        }}
-      >
-        {title}
-      </Typography>
-
-      {items.map((item) => (
-        <Typography
-          key={item}
-          sx={{
-            color: '#7284aa',
-            fontSize: 10,
-            mb: 1,
-          }}
-        >
-          {item}
-        </Typography>
-      ))}
-    </Box>
-  );
-};
-
-/* ============================================================
-   STYLES
-============================================================ */
-
-const navButtonSx = {
-  color: '#b9c7e8',
-  textTransform: 'none',
-  fontSize: 12,
-  minWidth: 0,
-  px: 0,
-  fontWeight: 600,
-  '&:hover': {
-    color: '#4da9ff',
-    background: 'transparent',
-  },
-};
-
-const mobileNavButtonSx = {
-  justifyContent: 'flex-start',
-  color: '#fff',
-  textTransform: 'none',
-  py: 1.3,
-};
-
-const footerButtonSx = {
-  display: 'flex',
-  justifyContent: 'flex-start',
-  color: '#7284aa',
-  textTransform: 'none',
-  fontSize: 10,
-  px: 0,
-  mb: 0.5,
-  '&:hover': {
-    color: '#5ce8ff',
-    background: 'transparent',
-  },
 };
 
 export default Home;
