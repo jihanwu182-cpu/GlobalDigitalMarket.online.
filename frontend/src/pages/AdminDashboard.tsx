@@ -926,6 +926,13 @@ const [rejectKycDialogOpen, setRejectKycDialogOpen] =
     setPaymentLoading,
   ] = useState(false);
 
+  // Independent customer withdrawal options controlled by the admin.
+  const [withdrawalOptions, setWithdrawalOptions] = useState({
+    BANK: false,
+    CRYPTO: false,
+    MOBILE_MONEY: false,
+  });
+
   // ==========================================================
   // LOAD DASHBOARD
   // ==========================================================
@@ -2746,6 +2753,11 @@ const rejectKyc = async () => {
       setPaymentForm({
         ...emptyPaymentMethod,
       });
+      setWithdrawalOptions({
+        BANK: paymentMethods.some((m) => m.purpose === 'WITHDRAWAL' && m.type === 'BANK' && m.status === 'ACTIVE'),
+        CRYPTO: paymentMethods.some((m) => m.purpose === 'WITHDRAWAL' && m.type === 'CRYPTO' && m.status === 'ACTIVE'),
+        MOBILE_MONEY: paymentMethods.some((m) => m.purpose === 'WITHDRAWAL' && m.type === 'MOBILE_MONEY' && m.status === 'ACTIVE'),
+      });
 
       setPaymentDialogOpen(
         true
@@ -2763,6 +2775,14 @@ const rejectKyc = async () => {
       setEditingPaymentMethod(
         method
       );
+
+      if (method.purpose === 'WITHDRAWAL') {
+        setWithdrawalOptions({
+          BANK: paymentMethods.some((m) => m.purpose === 'WITHDRAWAL' && m.type === 'BANK' && m.status === 'ACTIVE'),
+          CRYPTO: paymentMethods.some((m) => m.purpose === 'WITHDRAWAL' && m.type === 'CRYPTO' && m.status === 'ACTIVE'),
+          MOBILE_MONEY: paymentMethods.some((m) => m.purpose === 'WITHDRAWAL' && m.type === 'MOBILE_MONEY' && m.status === 'ACTIVE'),
+        });
+      }
 
       setPaymentForm({
         name:
@@ -2842,83 +2862,75 @@ const rejectKyc = async () => {
   // SAVE PAYMENT
   // ==========================================================
 
-  const savePaymentMethod =
-    async () => {
-      if (
-        !paymentForm.name.trim()
-      ) {
-        setError(
-          'Payment method name is required.'
-        );
+  const savePaymentMethod = async () => {
+    setPaymentLoading(true);
+    try {
+      if (paymentForm.purpose === 'WITHDRAWAL') {
+        const options = [
+          { type: 'BANK', name: 'Bank Transfer', status: withdrawalOptions.BANK ? 'ACTIVE' : 'INACTIVE' },
+          { type: 'CRYPTO', name: 'Crypto', status: withdrawalOptions.CRYPTO ? 'ACTIVE' : 'INACTIVE' },
+          { type: 'MOBILE_MONEY', name: 'Mobile Money', status: withdrawalOptions.MOBILE_MONEY ? 'ACTIVE' : 'INACTIVE' },
+        ];
 
-        return;
-      }
+        for (const option of options) {
+          const existing = paymentMethods.find(
+            (m) => m.purpose === 'WITHDRAWAL' && m.type === option.type
+          );
+          const payload = {
+            name: option.name,
+            purpose: 'WITHDRAWAL',
+            type: option.type,
+            status: option.status,
+            details: '', accountName: '', accountNumber: '', bankName: '',
+            walletAddress: '', logoUrl: '', qrCodeUrl: '', cryptoSymbol: '',
+            network: '', instructions: '',
+          };
 
-      setPaymentLoading(
-        true
-      );
+          if (existing) {
+            await api.patch(`/admin/payment-methods/${existing.id}`, payload);
+          } else {
+            await api.post('/admin/payment-methods', payload);
+          }
+        }
 
-      try {
+        setSuccess('Withdrawal methods updated. Customers can select any enabled method and enter their own payout details.');
+      } else {
+        if (!paymentForm.name.trim()) {
+          setError('Payment method name is required.');
+          return;
+        }
+
         const payload = {
-          name:
-            paymentForm.name.trim(),
-          purpose:
-            paymentForm.purpose,
-          type:
-            paymentForm.type
-              .trim()
-              .toUpperCase(),
-          details:
-            paymentForm.details.trim(),
-          accountName:
-            paymentForm.accountName.trim(),
-          accountNumber:
-            paymentForm.accountNumber.trim(),
-          bankName:
-            paymentForm.bankName.trim(),
-          walletAddress:
-            paymentForm.walletAddress.trim(),
+          name: paymentForm.name.trim(),
+          purpose: 'DEPOSIT',
+          type: paymentForm.type.trim().toUpperCase(),
+          details: paymentForm.details.trim(),
+          accountName: paymentForm.accountName.trim(),
+          accountNumber: paymentForm.accountNumber.trim(),
+          bankName: paymentForm.bankName.trim(),
+          walletAddress: paymentForm.walletAddress.trim(),
           logoUrl: paymentForm.logoUrl,
           qrCodeUrl: paymentForm.qrCodeUrl,
           cryptoSymbol: paymentForm.cryptoSymbol.trim().toUpperCase(),
           network: paymentForm.network.trim(),
-          instructions:
-            paymentForm.instructions.trim(),
-          status:
-            paymentForm.status,
+          instructions: paymentForm.instructions.trim(),
+          status: paymentForm.status,
         };
 
-        const response =
-          editingPaymentMethod
-            ? await api.patch(
-                `/admin/payment-methods/${editingPaymentMethod.id}`,
-                payload
-              )
-            : await api.post(
-                '/admin/payment-methods',
-                payload
-              );
-
-        setSuccess(
-          response.data?.message ||
-          'Payment method saved.'
-        );
-
-        setPaymentDialogOpen(
-          false
-        );
-
-        await loadPaymentMethods();
-      } catch (err) {
-        setError(
-          getErrorMessage(err)
-        );
-      } finally {
-        setPaymentLoading(
-          false
-        );
+        const response = editingPaymentMethod
+          ? await api.patch(`/admin/payment-methods/${editingPaymentMethod.id}`, payload)
+          : await api.post('/admin/payment-methods', payload);
+        setSuccess(response.data?.message || 'Deposit payment method saved.');
       }
-    };
+
+      setPaymentDialogOpen(false);
+      await loadPaymentMethods();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
 
   // ==========================================================
   // DELETE PAYMENT
@@ -7567,8 +7579,6 @@ case 'investment-plans':
 
         <DialogContent dividers sx={{ p: { xs: 2, sm: 3 }, background: '#F6F8F3' }}>
           <Stack spacing={2.2}>
-            <TextField fullWidth required label="Payment Name" placeholder="e.g. Bank Transfer, USDT (TRC20), Bitcoin" value={paymentForm.name} onChange={(e) => setPaymentForm({ ...paymentForm, name: e.target.value })} />
-
             <Box>
               <Typography fontWeight={800} mb={1}>Purpose</Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
@@ -7578,81 +7588,93 @@ case 'investment-plans':
               </Stack>
             </Box>
 
-            <FormControl fullWidth>
-              <InputLabel>Payment Type</InputLabel>
-              <Select label="Payment Type" value={paymentForm.type} onChange={(e) => setPaymentForm({ ...paymentForm, type: String(e.target.value).toUpperCase() })}>
-                <MenuItem value="BANK">Bank</MenuItem>
-                <MenuItem value="CRYPTO">Crypto</MenuItem>
-                <MenuItem value="MOBILE_MONEY">Mobile Money</MenuItem>
-                <MenuItem value="E_WALLET">E-Wallet</MenuItem>
-                <MenuItem value="OTHER">Other</MenuItem>
-              </Select>
-            </FormControl>
-
-            {paymentForm.type === 'BANK' && (
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#EDF7EF' }}>
-                <Typography fontWeight={800} mb={1}>Bank Details</Typography>
-                <Stack spacing={1.5}>
-                  <TextField fullWidth label="Bank Name" value={paymentForm.bankName} onChange={(e) => setPaymentForm({ ...paymentForm, bankName: e.target.value })} />
-                  <TextField fullWidth label="Account Name" value={paymentForm.accountName} onChange={(e) => setPaymentForm({ ...paymentForm, accountName: e.target.value })} />
-                  <TextField fullWidth label="Account Number" value={paymentForm.accountNumber} onChange={(e) => setPaymentForm({ ...paymentForm, accountNumber: e.target.value })} />
-                </Stack>
-              </Paper>
+            {paymentForm.purpose === 'WITHDRAWAL' ? (
+              <Stack spacing={1.5}>
+                <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  Enable or disable each withdrawal method independently. Customers will select an enabled method and enter their own payout details. No customer bank or wallet details are collected in the admin dashboard.
+                </Alert>
+                {([
+                  { key: 'BANK', title: 'Bank Transfer', description: 'Allow customers to withdraw to their own bank accounts.' },
+                  { key: 'CRYPTO', title: 'Crypto', description: 'Allow customers to provide their own cryptocurrency wallet and network.' },
+                  { key: 'MOBILE_MONEY', title: 'Mobile Money', description: 'Allow customers to provide their own mobile money provider and number.' },
+                ] as const).map((option) => (
+                  <Paper key={option.key} variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#FFFFFF' }}>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'stretch', sm: 'center' }} justifyContent="space-between" spacing={1.5}>
+                      <Box>
+                        <Typography fontWeight={800}>{option.title}</Typography>
+                        <Typography variant="body2" color="text.secondary">{option.description}</Typography>
+                      </Box>
+                      <Stack direction="row" spacing={1}>
+                        <Button size="small" variant={withdrawalOptions[option.key] ? 'contained' : 'outlined'} onClick={() => setWithdrawalOptions((current) => ({ ...current, [option.key]: true }))} sx={{ textTransform: 'none', minWidth: 88 }}>Enable</Button>
+                        <Button size="small" color="inherit" variant={!withdrawalOptions[option.key] ? 'contained' : 'outlined'} onClick={() => setWithdrawalOptions((current) => ({ ...current, [option.key]: false }))} sx={{ textTransform: 'none', minWidth: 88 }}>Disable</Button>
+                      </Stack>
+                    </Stack>
+                    <Box mt={1}>
+                      <Chip size="small" label={withdrawalOptions[option.key] ? 'ENABLED' : 'DISABLED'} color={withdrawalOptions[option.key] ? 'success' : 'default'} />
+                    </Box>
+                  </Paper>
+                ))}
+              </Stack>
+            ) : (
+              <>
+                <TextField fullWidth required label="Payment Name" placeholder="e.g. Bank Transfer, USDT (TRC20), Bitcoin" value={paymentForm.name} onChange={(e) => setPaymentForm({ ...paymentForm, name: e.target.value })} />
+                <FormControl fullWidth>
+                  <InputLabel>Payment Type</InputLabel>
+                  <Select label="Payment Type" value={paymentForm.type} onChange={(e) => setPaymentForm({ ...paymentForm, type: String(e.target.value).toUpperCase() })}>
+                    <MenuItem value="BANK">Bank</MenuItem>
+                    <MenuItem value="CRYPTO">Crypto</MenuItem>
+                    <MenuItem value="MOBILE_MONEY">Mobile Money</MenuItem>
+                    <MenuItem value="E_WALLET">E-Wallet</MenuItem>
+                    <MenuItem value="OTHER">Other</MenuItem>
+                  </Select>
+                </FormControl>
+                {paymentForm.type === 'BANK' && (
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#FFFFFF' }}>
+                    <Typography fontWeight={800} mb={1}>Bank Details</Typography>
+                    <Stack spacing={1.5}>
+                      <TextField fullWidth label="Bank Name" value={paymentForm.bankName} onChange={(e) => setPaymentForm({ ...paymentForm, bankName: e.target.value })} />
+                      <TextField fullWidth label="Account Name" value={paymentForm.accountName} onChange={(e) => setPaymentForm({ ...paymentForm, accountName: e.target.value })} />
+                      <TextField fullWidth label="Account Number" value={paymentForm.accountNumber} onChange={(e) => setPaymentForm({ ...paymentForm, accountNumber: e.target.value })} />
+                    </Stack>
+                  </Paper>
+                )}
+                {paymentForm.type === 'CRYPTO' && (
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#FFFFFF' }}>
+                    <Typography fontWeight={800} mb={1}>Cryptocurrency Details</Typography>
+                    <Stack spacing={1.5}>
+                      <FormControl fullWidth><InputLabel>Cryptocurrency</InputLabel><Select label="Cryptocurrency" value={paymentForm.cryptoSymbol} onChange={(e) => setPaymentForm({ ...paymentForm, cryptoSymbol: String(e.target.value), name: paymentForm.name || `${String(e.target.value)} Wallet` })}>{['BTC', 'ETH', 'USDT', 'USDC', 'BNB', 'TRX', 'SOL', 'XRP', 'LTC', 'DOGE', 'ADA', 'OTHER'].map((symbol) => <MenuItem key={symbol} value={symbol}>{symbol}</MenuItem>)}</Select></FormControl>
+                      <TextField fullWidth label="Network" value={paymentForm.network} onChange={(e) => setPaymentForm({ ...paymentForm, network: e.target.value })} />
+                      <TextField fullWidth label="Wallet Address" value={paymentForm.walletAddress} onChange={(e) => setPaymentForm({ ...paymentForm, walletAddress: e.target.value })} />
+                    </Stack>
+                  </Paper>
+                )}
+                {(paymentForm.type === 'MOBILE_MONEY' || paymentForm.type === 'E_WALLET' || paymentForm.type === 'OTHER') && (
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#FFFFFF' }}>
+                    <Typography fontWeight={800} mb={1}>Payment Details</Typography>
+                    <Stack spacing={1.5}>
+                      <TextField fullWidth label="Provider / Account Name" value={paymentForm.accountName} onChange={(e) => setPaymentForm({ ...paymentForm, accountName: e.target.value })} />
+                      <TextField fullWidth label="Account / Phone / Wallet Number" value={paymentForm.accountNumber} onChange={(e) => setPaymentForm({ ...paymentForm, accountNumber: e.target.value })} />
+                      <TextField fullWidth label="Wallet Address (if applicable)" value={paymentForm.walletAddress} onChange={(e) => setPaymentForm({ ...paymentForm, walletAddress: e.target.value })} />
+                    </Stack>
+                  </Paper>
+                )}
+                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                  <Typography fontWeight={800} mb={1}>Payment Logo (Optional)</Typography>
+                  <Button component="label" variant="outlined" startIcon={<ImageIcon />} sx={{ textTransform: 'none' }}>Upload Logo<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => handlePaymentAssetChange(e, 'logoUrl')} /></Button>
+                  {paymentForm.logoUrl && <Box component="img" src={paymentForm.logoUrl} alt="Payment logo preview" sx={{ display: 'block', mt: 1.5, width: 76, height: 76, objectFit: 'contain' }} />}
+                </Paper>
+                {paymentForm.type === 'CRYPTO' && <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}><Typography fontWeight={800} mb={1}>Wallet QR Code</Typography><Button component="label" variant="outlined" startIcon={<QrCode2 />} sx={{ textTransform: 'none' }}>Upload QR Code<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => handlePaymentAssetChange(e, 'qrCodeUrl')} /></Button>{paymentForm.qrCodeUrl && <Box component="img" src={paymentForm.qrCodeUrl} alt="Wallet QR code preview" sx={{ display: 'block', mt: 1.5, width: 150, height: 150, objectFit: 'contain' }} />}</Paper>}
+                <TextField fullWidth multiline minRows={2} label="Additional Details (Optional)" value={paymentForm.details} onChange={(e) => setPaymentForm({ ...paymentForm, details: e.target.value })} />
+                <TextField fullWidth multiline minRows={2} label="Customer Instructions (Optional)" value={paymentForm.instructions} onChange={(e) => setPaymentForm({ ...paymentForm, instructions: e.target.value })} />
+              </>
             )}
 
-            {paymentForm.type === 'CRYPTO' && (
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#EDF7EF' }}>
-                <Typography fontWeight={800} mb={1}>Cryptocurrency Details</Typography>
-                <Stack spacing={1.5}>
-                  <FormControl fullWidth>
-                    <InputLabel>Cryptocurrency</InputLabel>
-                    <Select label="Cryptocurrency" value={paymentForm.cryptoSymbol} onChange={(e) => setPaymentForm({ ...paymentForm, cryptoSymbol: String(e.target.value), name: paymentForm.name || `${String(e.target.value)} Wallet` })}>
-                      {['BTC', 'ETH', 'USDT', 'USDC', 'BNB', 'TRX', 'SOL', 'XRP', 'LTC', 'DOGE', 'ADA', 'OTHER'].map((symbol) => <MenuItem key={symbol} value={symbol}>{symbol}</MenuItem>)}
-                    </Select>
-                  </FormControl>
-                  <TextField fullWidth label="Network (e.g. Bitcoin, ERC20, TRC20, BEP20)" value={paymentForm.network} onChange={(e) => setPaymentForm({ ...paymentForm, network: e.target.value })} />
-                  <TextField fullWidth label="Wallet Address" value={paymentForm.walletAddress} onChange={(e) => setPaymentForm({ ...paymentForm, walletAddress: e.target.value })} />
-                  <Typography fontSize={12} color="text.secondary">Make sure the selected network matches the wallet address and QR code.</Typography>
-                </Stack>
-              </Paper>
-            )}
-
-            {(paymentForm.type === 'MOBILE_MONEY' || paymentForm.type === 'E_WALLET' || paymentForm.type === 'OTHER') && (
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, background: '#EDF7EF' }}>
-                <Typography fontWeight={800} mb={1}>Payment Details</Typography>
-                <Stack spacing={1.5}>
-                  <TextField fullWidth label="Provider / Account Name" value={paymentForm.accountName} onChange={(e) => setPaymentForm({ ...paymentForm, accountName: e.target.value })} />
-                  <TextField fullWidth label="Account / Phone / Wallet Number" value={paymentForm.accountNumber} onChange={(e) => setPaymentForm({ ...paymentForm, accountNumber: e.target.value })} />
-                  <TextField fullWidth label="Wallet Address (if applicable)" value={paymentForm.walletAddress} onChange={(e) => setPaymentForm({ ...paymentForm, walletAddress: e.target.value })} />
-                </Stack>
-              </Paper>
-            )}
-
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-              <Typography fontWeight={800} mb={1}>Payment Logo (Optional)</Typography>
-              <Button component="label" variant="outlined" startIcon={<ImageIcon />} sx={{ textTransform: 'none' }}>Upload Logo<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => handlePaymentAssetChange(e, 'logoUrl')} /></Button>
-              {paymentForm.logoUrl && <Box component="img" src={paymentForm.logoUrl} alt="Payment logo preview" sx={{ display: 'block', mt: 1.5, width: 76, height: 76, objectFit: 'contain' }} />}
-              <Typography fontSize={11} color="text.secondary" mt={0.5}>JPG, PNG or WebP. Maximum 5 MB.</Typography>
-            </Paper>
-
-            {paymentForm.type === 'CRYPTO' && (
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                <Typography fontWeight={800} mb={1}>Wallet QR Code</Typography>
-                <Button component="label" variant="outlined" startIcon={<QrCode2 />} sx={{ textTransform: 'none' }}>Upload QR Code<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => handlePaymentAssetChange(e, 'qrCodeUrl')} /></Button>
-                {paymentForm.qrCodeUrl && <Box component="img" src={paymentForm.qrCodeUrl} alt="Wallet QR code preview" sx={{ display: 'block', mt: 1.5, width: 150, height: 150, objectFit: 'contain' }} />}
-                <Typography fontSize={11} color="text.secondary" mt={0.5}>Upload the QR code generated for this exact wallet address and network.</Typography>
-              </Paper>
-            )}
-
-            <TextField fullWidth multiline minRows={2} label="Additional Details (Optional)" value={paymentForm.details} onChange={(e) => setPaymentForm({ ...paymentForm, details: e.target.value })} />
-            <TextField fullWidth multiline minRows={2} label="Customer Instructions (Optional)" value={paymentForm.instructions} onChange={(e) => setPaymentForm({ ...paymentForm, instructions: e.target.value })} />
-
-            <Box>
+            {paymentForm.purpose === 'DEPOSIT' && (<Box>
               <Typography fontWeight={800} mb={1}>Status</Typography>
               <Stack direction="row" spacing={1}>
                 {(['ACTIVE', 'INACTIVE'] as const).map((status) => <Button key={status} fullWidth variant={paymentForm.status === status ? 'contained' : 'outlined'} onClick={() => setPaymentForm({ ...paymentForm, status })} sx={{ textTransform: 'none', backgroundColor: paymentForm.status === status ? '#00843D' : '#FFFFFF', color: paymentForm.status === status ? '#FFFFFF' : '#006B32' }}>{status === 'ACTIVE' ? 'Active' : 'Inactive'}</Button>)}
               </Stack>
-            </Box>
+            </Box>)}
           </Stack>
         </DialogContent>
 
