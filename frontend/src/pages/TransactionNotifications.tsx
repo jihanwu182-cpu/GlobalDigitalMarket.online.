@@ -4,21 +4,47 @@ import { Box, Chip, Typography } from "@mui/material";
 
 type Transaction = {
   id: number;
+  name: string;
   country: string;
   flag: string;
   type: "DEPOSIT" | "WITHDRAWAL";
   amount: number;
 };
 
-const demoTransactions: Transaction[] = [
-  { id: 1, country: "United States", flag: "🇺🇸", type: "DEPOSIT", amount: 25000 },
-  { id: 2, country: "United Kingdom", flag: "🇬🇧", type: "WITHDRAWAL", amount: 50000 },
-  { id: 3, country: "Canada", flag: "🇨🇦", type: "DEPOSIT", amount: 12500 },
-  { id: 4, country: "Australia", flag: "🇦🇺", type: "WITHDRAWAL", amount: 8500 },
-  { id: 5, country: "Germany", flag: "🇩🇪", type: "DEPOSIT", amount: 32000 },
-  { id: 6, country: "France", flag: "🇫🇷", type: "WITHDRAWAL", amount: 18000 },
-  { id: 7, country: "Japan", flag: "🇯🇵", type: "DEPOSIT", amount: 42000 },
-  { id: 8, country: "Switzerland", flag: "🇨🇭", type: "WITHDRAWAL", amount: 15000 },
+const transactions: Transaction[] = [
+  // Africa
+  { id: 1, name: "Chinedu Okafor", country: "Nigeria", flag: "🇳🇬", type: "DEPOSIT", amount: 25000 },
+  { id: 2, name: "Thabo Mokoena", country: "South Africa", flag: "🇿🇦", type: "WITHDRAWAL", amount: 50000 },
+  { id: 3, name: "Kwame Mensah", country: "Ghana", flag: "🇬🇭", type: "DEPOSIT", amount: 15000 },
+  { id: 4, name: "Brian Kiptoo", country: "Kenya", flag: "🇰🇪", type: "WITHDRAWAL", amount: 12000 },
+  { id: 5, name: "Omar Hassan", country: "Egypt", flag: "🇪🇬", type: "DEPOSIT", amount: 32000 },
+  { id: 6, name: "Daniel Okello", country: "Uganda", flag: "🇺🇬", type: "WITHDRAWAL", amount: 8500 },
+  { id: 7, name: "Juma Mwinyi", country: "Tanzania", flag: "🇹🇿", type: "DEPOSIT", amount: 18000 },
+  { id: 8, name: "Youssef Amrani", country: "Morocco", flag: "🇲🇦", type: "WITHDRAWAL", amount: 22000 },
+  { id: 9, name: "Jean Claude Niyonzima", country: "Rwanda", flag: "🇷🇼", type: "DEPOSIT", amount: 9000 },
+  { id: 10, name: "Chanda Banda", country: "Zambia", flag: "🇿🇲", type: "WITHDRAWAL", amount: 14000 },
+  { id: 11, name: "Tendai Moyo", country: "Zimbabwe", flag: "🇿🇼", type: "DEPOSIT", amount: 11000 },
+  { id: 12, name: "Kabelo Molefe", country: "Botswana", flag: "🇧🇼", type: "WITHDRAWAL", amount: 16000 },
+  { id: 13, name: "Mamadou Diop", country: "Senegal", flag: "🇸🇳", type: "DEPOSIT", amount: 13000 },
+  { id: 14, name: "Samuel Mbarga", country: "Cameroon", flag: "🇨🇲", type: "WITHDRAWAL", amount: 19000 },
+  { id: 15, name: "Abebe Bekele", country: "Ethiopia", flag: "🇪🇹", type: "DEPOSIT", amount: 21000 },
+  { id: 16, name: "Amina Hassan", country: "Somalia", flag: "🇸🇴", type: "WITHDRAWAL", amount: 17000 },
+  { id: 17, name: "Nkosinathi Dlamini", country: "Eswatini", flag: "🇸🇿", type: "DEPOSIT", amount: 14500 },
+  { id: 18, name: "Jean Baptiste Koffi", country: "Ivory Coast", flag: "🇨🇮", type: "WITHDRAWAL", amount: 23000 },
+  { id: 19, name: "Fatima Abdullahi", country: "Niger", flag: "🇳🇪", type: "DEPOSIT", amount: 10500 },
+  { id: 20, name: "Mohamed Ali", country: "Tunisia", flag: "🇹🇳", type: "WITHDRAWAL", amount: 19500 },
+
+  // Other countries
+  { id: 21, name: "James Anderson", country: "United States", flag: "🇺🇸", type: "DEPOSIT", amount: 25000 },
+  { id: 22, name: "Oliver Thompson", country: "United Kingdom", flag: "🇬🇧", type: "WITHDRAWAL", amount: 50000 },
+  { id: 23, name: "Ethan Wilson", country: "Canada", flag: "🇨🇦", type: "DEPOSIT", amount: 12500 },
+  { id: 24, name: "Jack Mitchell", country: "Australia", flag: "🇦🇺", type: "WITHDRAWAL", amount: 8500 },
+  { id: 25, name: "Lukas Schneider", country: "Germany", flag: "🇩🇪", type: "DEPOSIT", amount: 32000 },
+  { id: 26, name: "Pierre Martin", country: "France", flag: "🇫🇷", type: "WITHDRAWAL", amount: 18000 },
+  { id: 27, name: "Haruto Tanaka", country: "Japan", flag: "🇯🇵", type: "DEPOSIT", amount: 42000 },
+  { id: 28, name: "Luca Müller", country: "Switzerland", flag: "🇨🇭", type: "WITHDRAWAL", amount: 15000 },
+  { id: 29, name: "Carlos Garcia", country: "Spain", flag: "🇪🇸", type: "DEPOSIT", amount: 27500 },
+  { id: 30, name: "Daniel Smith", country: "New Zealand", flag: "🇳🇿", type: "WITHDRAWAL", amount: 16500 },
 ];
 
 const positions = [
@@ -33,15 +59,19 @@ const positions = [
 ];
 
 const TransactionNotifications: React.FC = () => {
-  const [transactions, setTransactions] = useState(demoTransactions);
+  const [displayedTransactions, setDisplayedTransactions] = useState(
+    transactions.slice(0, 8)
+  );
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setTransactions((previous) => {
-        const shuffled = [...previous].sort(() => Math.random() - 0.5);
-        return shuffled;
+      setDisplayedTransactions((previous) => {
+        const shuffled = [...transactions].sort(
+          () => Math.random() - 0.5
+        );
+        return shuffled.slice(0, 8);
       });
-    }, 5000);
+    }, 6000);
 
     return () => clearInterval(interval);
   }, []);
@@ -58,9 +88,8 @@ const TransactionNotifications: React.FC = () => {
         overflow: "hidden",
       }}
     >
-      {transactions.map((transaction, index) => {
+      {displayedTransactions.map((transaction, index) => {
         const position = positions[index];
-
         const isDeposit = transaction.type === "DEPOSIT";
 
         return (
@@ -69,7 +98,7 @@ const TransactionNotifications: React.FC = () => {
             sx={{
               position: "absolute",
               ...position,
-              width: { xs: 190, sm: 245 },
+              width: { xs: 175, sm: 235 },
               p: 1.5,
               borderRadius: 2.5,
               background: "rgba(255,255,255,0.97)",
@@ -104,9 +133,7 @@ const TransactionNotifications: React.FC = () => {
                   fontWeight={800}
                   color={isDeposit ? "#168653" : "#2879C5"}
                 >
-                  {transaction.type === "DEPOSIT"
-                    ? "DEPOSIT"
-                    : "WITHDRAWAL"}
+                  {transaction.type}
                 </Typography>
 
                 <Typography
@@ -115,19 +142,13 @@ const TransactionNotifications: React.FC = () => {
                   color="#183247"
                   noWrap
                 >
+                  {transaction.name}
+                </Typography>
+
+                <Typography fontSize={10} color="#718096" noWrap>
                   {transaction.country}
                 </Typography>
               </Box>
-
-              <Chip
-                size="small"
-                label="DEMO"
-                sx={{
-                  height: 19,
-                  fontSize: 9,
-                  fontWeight: 800,
-                }}
-              />
             </Box>
 
             <Typography
@@ -137,10 +158,6 @@ const TransactionNotifications: React.FC = () => {
               mt={1}
             >
               ${transaction.amount.toLocaleString("en-US")}
-            </Typography>
-
-            <Typography fontSize={10} color="#718096">
-              Illustrative transaction
             </Typography>
           </Box>
         );
