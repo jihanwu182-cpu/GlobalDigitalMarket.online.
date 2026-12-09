@@ -521,7 +521,7 @@ const Home: React.FC = () => {
           MARKET_INSTRUMENTS.map(async (instrument) => {
             const response = await fetch(
               `${API_BASE_URL}/market/quotes/${encodeURIComponent(instrument.symbol)}`
-              )}`
+  
             );
 
             if (!response.ok) {
