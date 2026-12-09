@@ -23,8 +23,9 @@ import {
   YAxis,
 } from "recharts";
 
-const API_BASE_URL =
-  (import.meta as any).env?.VITE_API_BASE_URL || "";
+const API_BASE_URL = (
+  process.env.REACT_APP_API_URL || "http://localhost:5000/api"
+).replace(/\/$/, "");
 
 interface ChartPoint {
   datetime: string;
@@ -82,8 +83,7 @@ const TradingChart: React.FC = () => {
 
       try {
         const url =
-          `${API_BASE_URL}/api/market/chart/` +
-          `${encodeURIComponent(symbol)}` +
+         `${API_BASE_URL}/market/chart/${encodeURIComponent(symbol)}?interval=${interval}&outputsize=100`
           `?interval=${encodeURIComponent(interval)}&outputsize=100`;
 
         const response = await fetch(url, {
