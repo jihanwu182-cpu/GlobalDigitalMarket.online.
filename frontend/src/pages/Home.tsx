@@ -96,7 +96,7 @@ const COLORS = {
 const SUPPORT_EMAIL = "support@globaldigitalmarket.online";
 
 const API_BASE_URL = (
-  (import.meta as any).env?.VITE_API_BASE_URL || ""
+  process.env.REACT_APP_API_URL || "http://localhost:5000/api"
 ).replace(/\/$/, "");
 
 const MARKET_INSTRUMENTS = [
@@ -520,8 +520,7 @@ const Home: React.FC = () => {
         const results = await Promise.allSettled(
           MARKET_INSTRUMENTS.map(async (instrument) => {
             const response = await fetch(
-              `${API_BASE_URL}/api/market/quotes/${encodeURIComponent(
-                instrument.symbol
+              `${API_BASE_URL}/market/quotes/${encodeURIComponent(instrument.symbol)}`
               )}`
             );
 
@@ -611,7 +610,7 @@ const Home: React.FC = () => {
     const loadTestimonials = async () => {
       try {
         const response = await fetch(
-          `${API_BASE_URL}/api/testimonials`
+          `${API_BASE_URL}/testimonials`
         );
 
         if (!response.ok) {
