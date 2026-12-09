@@ -42,7 +42,7 @@ import {
   X as XIcon,
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
-
+import TransactionNotifications from "./TransactionNotifications";
 /* --------------------------------------------------
    TYPES
 -------------------------------------------------- */
@@ -1517,41 +1517,7 @@ const Home: React.FC = () => {
         </Container>
       </Box>
 
-      {/* RISK DISCLOSURE */}
-
-      <Box
-        sx={{
-          background: "#FFF8E8",
-          borderTop: "1px solid #F4E6C7",
-          borderBottom: "1px solid #F4E6C7",
-          py: 4,
-        }}
-      >
-        <Container maxWidth="xl">
-          <Typography
-            color="#8A641F"
-            fontWeight={900}
-            fontSize={15}
-            mb={1}
-          >
-            Risk Disclosure
-          </Typography>
-
-          <Typography
-            color="#806B43"
-            fontSize={13}
-            lineHeight={1.9}
-          >
-            Trading and investing in financial instruments involves risk
-            and may not be suitable for every individual. Prices can rise
-            or fall, and you may lose some or all of your invested capital.
-            Leveraged products, including CFDs where offered, carry
-            additional risks. Make sure you understand the products and
-            risks involved before making any financial decision. Past
-            performance is not a reliable indicator of future results.
-          </Typography>
-        </Container>
-      </Box>
+  
 
       {/* FINAL CTA */}
 
@@ -1799,7 +1765,8 @@ const Home: React.FC = () => {
           </Stack>
         </Container>
       </Box>
-    </Box>
+   <TransactionNotifications />
+ </Box>
   );
 };
 
