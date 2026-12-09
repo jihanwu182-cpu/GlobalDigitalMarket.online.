@@ -83,10 +83,9 @@ const TradingChart: React.FC = () => {
 
       try {
         const url =
-         `${API_BASE_URL}/market/chart/${encodeURIComponent(symbol)}?interval=${interval}&outputsize=100`
-          `?interval=${encodeURIComponent(interval)}&outputsize=100`;
-
-        const response = await fetch(url, {
+          `${API_BASE_URL}/market/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&outputsize=100`;
+        
+const response = await fetch(url, {
           signal: controller.signal,
         });
 
