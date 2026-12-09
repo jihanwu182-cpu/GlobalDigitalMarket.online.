@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   Chip,
-  CircularProgress,
   Container,
   Divider,
   Drawer,
@@ -34,8 +33,6 @@ import {
   ArrowForward,
   CheckCircle,
   Email,
-  Phone,
-  LocationOn,
   Facebook,
   LinkedIn,
   Instagram,
@@ -43,6 +40,8 @@ import {
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import TransactionNotifications from "./TransactionNotifications";
+import TradingChart from "../components/TradingChart";
+
 /* --------------------------------------------------
    TYPES
 -------------------------------------------------- */
@@ -96,78 +95,50 @@ const COLORS = {
 
 const SUPPORT_EMAIL = "support@globaldigitalmarket.online";
 
-const DEFAULT_MARKETS: MarketItem[] = [
+const API_BASE_URL = (
+  (import.meta as any).env?.VITE_API_BASE_URL || ""
+).replace(/\/$/, "");
+
+const MARKET_INSTRUMENTS = [
   {
     symbol: "BTC/USD",
     name: "Bitcoin",
-    price: 67450.25,
-    change: 2.45,
     category: "Crypto",
   },
   {
     symbol: "ETH/USD",
     name: "Ethereum",
-    price: 3520.8,
-    change: 1.82,
     category: "Crypto",
   },
   {
     symbol: "EUR/USD",
     name: "Euro / US Dollar",
-    price: 1.0845,
-    change: -0.24,
     category: "Forex",
   },
   {
     symbol: "GBP/USD",
     name: "British Pound / US Dollar",
-    price: 1.2732,
-    change: 0.38,
     category: "Forex",
   },
   {
-    symbol: "GOLD",
+    symbol: "GOLD/USD",
     name: "Gold",
-    price: 2325.4,
-    change: 0.74,
     category: "Commodities",
   },
   {
-    symbol: "NASDAQ",
-    name: "NASDAQ 100",
-    price: 18125.6,
-    change: 1.12,
-    category: "Indices",
-  },
-];
-
-const DEFAULT_TESTIMONIALS: PublicTestimonial[] = [
-  {
-    id: 1,
-    name: "James R.",
-    role: "Platform user",
-    message:
-      "The platform has a clear layout and makes it easy to explore the markets and access the information I need.",
-    rating: 5,
-    published: true,
+    symbol: "SILVER/USD",
+    name: "Silver",
+    category: "Commodities",
   },
   {
-    id: 2,
-    name: "Sarah M.",
-    role: "Platform user",
-    message:
-      "I appreciate the straightforward navigation and the range of market information available in one place.",
-    rating: 5,
-    published: true,
+    symbol: "AAPL",
+    name: "Apple",
+    category: "Stocks",
   },
   {
-    id: 3,
-    name: "Daniel K.",
-    role: "Platform user",
-    message:
-      "The website is easy to use, and finding the different platform sections is simple.",
-    rating: 5,
-    published: true,
+    symbol: "MSFT",
+    name: "Microsoft",
+    category: "Stocks",
   },
 ];
 
@@ -279,50 +250,60 @@ const MarketTicker = ({ markets }: { markets: MarketItem[] }) => (
     }}
   >
     <Container maxWidth="xl">
-      <Stack
-        direction="row"
-        spacing={4}
-        sx={{
-          overflowX: "auto",
-          scrollbarWidth: "none",
-          "&::-webkit-scrollbar": { display: "none" },
-        }}
-      >
-        {markets.map((market) => (
-          <Stack
-            key={market.symbol}
-            direction="row"
-            alignItems="center"
-            spacing={1.5}
-            sx={{ flexShrink: 0 }}
-          >
-            <Typography
-              sx={{ color: COLORS.white, fontWeight: 700, fontSize: 13 }}
+      {markets.length === 0 ? (
+        <Typography
+          textAlign="center"
+          color="#AFC0CF"
+          fontSize={13}
+        >
+          Market quotes are currently unavailable.
+        </Typography>
+      ) : (
+        <Stack
+          direction="row"
+          spacing={4}
+          sx={{
+            overflowX: "auto",
+            scrollbarWidth: "none",
+            "&::-webkit-scrollbar": { display: "none" },
+          }}
+        >
+          {markets.map((market) => (
+            <Stack
+              key={market.symbol}
+              direction="row"
+              alignItems="center"
+              spacing={1.5}
+              sx={{ flexShrink: 0 }}
             >
-              {market.symbol}
-            </Typography>
+              <Typography
+                sx={{ color: COLORS.white, fontWeight: 700, fontSize: 13 }}
+              >
+                {market.symbol}
+              </Typography>
 
-            <Typography
-              sx={{ color: COLORS.white, fontWeight: 600, fontSize: 13 }}
-            >
-              {market.price.toLocaleString(undefined, {
-                maximumFractionDigits: 4,
-              })}
-            </Typography>
+              <Typography
+                sx={{ color: COLORS.white, fontWeight: 600, fontSize: 13 }}
+              >
+                {market.price.toLocaleString(undefined, {
+                  maximumFractionDigits: 4,
+                })}
+              </Typography>
 
-            <Typography
-              sx={{
-                color: market.change >= 0 ? "#42D6A4" : "#FF8585",
-                fontWeight: 700,
-                fontSize: 12,
-              }}
-            >
-              {market.change >= 0 ? "+" : ""}
-              {market.change.toFixed(2)}%
-            </Typography>
-          </Stack>
-        ))}
-      </Stack>
+              <Typography
+                sx={{
+                  color: market.change >= 0 ? "#42D6A4" : "#FF8585",
+                  fontWeight: 700,
+                  fontSize: 12,
+                }}
+              >
+                {market.change >= 0 ? "+" : ""}
+                {market.change.toFixed(2)}%
+              </Typography>
+            </Stack>
+          ))}
+        </Stack>
+      )}
     </Container>
   </Box>
 );
@@ -405,88 +386,6 @@ const MarketCard = ({ market }: { market: MarketItem }) => {
         </Stack>
       </CardContent>
     </Card>
-  );
-};
-
-const TradingChart = () => {
-  const points = [
-    78, 72, 76, 62, 67, 55, 61, 49, 53, 40, 45, 35, 43, 29, 36, 22, 28, 18,
-  ];
-
-  const chartPoints = points
-    .map((point, index) => `${index * 28},${point * 2}`)
-    .join(" ");
-
-  return (
-    <Box
-      sx={{
-        background: COLORS.white,
-        p: { xs: 2, md: 3 },
-        borderRadius: 3,
-        border: `1px solid ${COLORS.border}`,
-      }}
-    >
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        mb={3}
-      >
-        <Box>
-          <Typography fontWeight={800} color={COLORS.primary}>
-            Market performance
-          </Typography>
-          <Typography fontSize={12} color={COLORS.muted}>
-            Illustrative chart
-          </Typography>
-        </Box>
-
-        <Chip
-          label="Sample data"
-          size="small"
-          sx={{ background: COLORS.light, color: COLORS.muted }}
-        />
-      </Stack>
-
-      <Box sx={{ width: "100%", overflow: "hidden" }}>
-        <svg
-          viewBox="0 0 480 170"
-          width="100%"
-          role="img"
-          aria-label="Illustrative market performance chart"
-        >
-          {[30, 65, 100, 135].map((y) => (
-            <line
-              key={y}
-              x1="0"
-              y1={y}
-              x2="480"
-              y2={y}
-              stroke="#E8EEF3"
-              strokeWidth="1"
-            />
-          ))}
-
-          <polyline
-            points={chartPoints}
-            fill="none"
-            stroke={COLORS.secondary}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            transform="translate(0,0)"
-          />
-        </svg>
-      </Box>
-
-      <Stack direction="row" justifyContent="space-between">
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-          <Typography key={day} color={COLORS.muted} fontSize={11}>
-            {day}
-          </Typography>
-        ))}
-      </Stack>
-    </Box>
   );
 };
 
@@ -600,15 +499,17 @@ const Home: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [markets, setMarkets] = useState<MarketItem[]>(DEFAULT_MARKETS);
+
+  const [markets, setMarkets] = useState<MarketItem[]>([]);
   const [marketLoading, setMarketLoading] = useState(true);
   const [marketLive, setMarketLive] = useState(false);
-  const [testimonials, setTestimonials] = useState<PublicTestimonial[]>(
-    DEFAULT_TESTIMONIALS
-  );
+
+  const [testimonials, setTestimonials] = useState<
+    PublicTestimonial[]
+  >([]);
 
   /* -----------------------------------------------
-     LOAD PUBLIC MARKET DATA
+     LOAD TWELVE DATA MARKET QUOTES
   ------------------------------------------------ */
 
   useEffect(() => {
@@ -616,43 +517,68 @@ const Home: React.FC = () => {
 
     const loadMarkets = async () => {
       try {
-        const response = await fetch("/public/market-summary");
+        const results = await Promise.allSettled(
+          MARKET_INSTRUMENTS.map(async (instrument) => {
+            const response = await fetch(
+              `${API_BASE_URL}/api/market/quotes/${encodeURIComponent(
+                instrument.symbol
+              )}`
+            );
 
-        if (!response.ok) {
-          throw new Error("Unable to load market summary");
-        }
+            if (!response.ok) {
+              throw new Error(
+                `Unable to load ${instrument.symbol}: ${response.status}`
+              );
+            }
 
-        const result = await response.json();
+            const result = await response.json();
 
-        const data = Array.isArray(result)
-          ? result
-          : result.markets || result.data || [];
+            const price = Number(result.price);
+            const change = Number(
+              result.changePercent ?? result.change ?? 0
+            );
 
-        if (!Array.isArray(data) || !data.length) {
-          throw new Error("No market data returned");
-        }
+            if (!Number.isFinite(price)) {
+              throw new Error(
+                `Invalid price returned for ${instrument.symbol}`
+              );
+            }
 
-        const normalized: MarketItem[] = data
-          .map((item: any) => ({
-            symbol: String(item.symbol || item.ticker || ""),
-            name: String(item.name || item.label || item.symbol || "Market"),
-            price: Number(item.price ?? item.lastPrice ?? item.value),
-            change: Number(item.change ?? item.changePercent ?? 0),
-            category: item.category || item.type || "Market",
-          }))
+            return {
+              symbol: instrument.symbol,
+              name: instrument.name,
+              price,
+              change: Number.isFinite(change) ? change : 0,
+              category: instrument.category,
+            } as MarketItem;
+          })
+        );
+
+        const successfulMarkets = results
           .filter(
-            (item: MarketItem) =>
-              item.symbol &&
-              Number.isFinite(item.price) &&
-              Number.isFinite(item.change)
-          );
+            (
+              result
+            ): result is PromiseFulfilledResult<MarketItem> =>
+              result.status === "fulfilled"
+          )
+          .map((result) => result.value);
 
-        if (active && normalized.length) {
-          setMarkets(normalized);
-          setMarketLive(true);
+        if (active) {
+          setMarkets(successfulMarkets);
+          setMarketLive(successfulMarkets.length > 0);
         }
+
+        results.forEach((result, index) => {
+          if (result.status === "rejected") {
+            console.error(
+              `Market quote error (${MARKET_INSTRUMENTS[index].symbol}):`,
+              result.reason
+            );
+          }
+        });
       } catch (error) {
         console.error("Market data error:", error);
+
         if (active) {
           setMarketLive(false);
         }
@@ -665,8 +591,13 @@ const Home: React.FC = () => {
 
     loadMarkets();
 
+    const refreshInterval = window.setInterval(() => {
+      loadMarkets();
+    }, 5 * 60 * 1000);
+
     return () => {
       active = false;
+      window.clearInterval(refreshInterval);
     };
   }, []);
 
@@ -679,7 +610,9 @@ const Home: React.FC = () => {
 
     const loadTestimonials = async () => {
       try {
-        const response = await fetch("/testimonials");
+        const response = await fetch(
+          `${API_BASE_URL}/api/testimonials`
+        );
 
         if (!response.ok) {
           throw new Error("Unable to load testimonials");
@@ -698,7 +631,7 @@ const Home: React.FC = () => {
             item.published === true
         );
 
-        if (active && published.length) {
+        if (active) {
           setTestimonials(published);
         }
       } catch (error) {
@@ -1063,7 +996,13 @@ const Home: React.FC = () => {
                   </Typography>
 
                   <Chip
-                    label={marketLive ? "API connected" : "Sample data"}
+                    label={
+                      marketLoading
+                        ? "Loading prices"
+                        : marketLive
+                          ? "Provider data"
+                          : "Market data unavailable"
+                    }
                     size="small"
                     sx={{
                       background: "rgba(0,191,166,0.15)",
@@ -1072,6 +1011,23 @@ const Home: React.FC = () => {
                     }}
                   />
                 </Stack>
+
+                {marketLoading && (
+                  <Box sx={{ py: 2 }}>
+                    <LinearProgress />
+                  </Box>
+                )}
+
+                {!marketLoading && markets.length === 0 && (
+                  <Typography
+                    color="#C5D2DF"
+                    fontSize={13}
+                    sx={{ py: 2 }}
+                  >
+                    Market quotes are temporarily unavailable. Please try again
+                    later.
+                  </Typography>
+                )}
 
                 {markets.slice(0, 4).map((market) => (
                   <Box
@@ -1163,6 +1119,16 @@ const Home: React.FC = () => {
             <Box sx={{ mb: 3 }}>
               <LinearProgress />
             </Box>
+          )}
+
+          {!marketLoading && markets.length === 0 && (
+            <Typography
+              textAlign="center"
+              color={COLORS.muted}
+              sx={{ py: 4 }}
+            >
+              Market data is currently unavailable. Please check again shortly.
+            </Typography>
           )}
 
           <Grid container spacing={3}>
@@ -1517,8 +1483,6 @@ const Home: React.FC = () => {
         </Container>
       </Box>
 
-  
-
       {/* FINAL CTA */}
 
       <Box
@@ -1765,8 +1729,9 @@ const Home: React.FC = () => {
           </Stack>
         </Container>
       </Box>
-   <TransactionNotifications />
- </Box>
+
+      <TransactionNotifications />
+    </Box>
   );
 };
 
