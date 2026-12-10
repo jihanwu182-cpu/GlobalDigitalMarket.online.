@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   Box,
@@ -9,14 +10,13 @@ import {
   Divider,
   Grid,
   Link,
-  Rating,
   Stack,
   Typography,
 } from '@mui/material';
+
 import {
   ArrowForward,
   Business,
-  CheckCircle,
   Language,
   Security,
   VerifiedUser,
@@ -24,7 +24,16 @@ import {
 
 import logo from '../GlobalDigitalMarket-logo-clean.png';
 
-const certificates = [
+type Certificate = {
+  country: string;
+  authority: string;
+  type: string;
+  reference: string;
+  company: string;
+  website: string;
+};
+
+const certificates: Certificate[] = [
   {
     country: 'United States • Oregon',
     authority: 'Division of Financial Regulation',
@@ -69,9 +78,10 @@ const certificates = [
   },
 ];
 
-      {/* =====================================================
-          HERO
-      ====================================================== */}
+const Company: React.FC = () => {
+  return (
+    <Box>
+      {/* HERO SECTION */}
 
       <Box
         sx={{
@@ -140,7 +150,11 @@ const certificates = [
 
             <Typography
               sx={{
-                fontSize: { xs: '2.4rem', sm: '3.3rem', md: '4.4rem' },
+                fontSize: {
+                  xs: '2.4rem',
+                  sm: '3.3rem',
+                  md: '4.4rem',
+                },
                 fontWeight: 900,
                 lineHeight: 1.05,
                 maxWidth: 950,
@@ -158,7 +172,7 @@ const certificates = [
               }}
             >
               Company information, regulatory resources,
-              certificates and client experience — presented
+              certificates and corporate information presented
               in one professional global destination.
             </Typography>
 
@@ -185,29 +199,12 @@ const certificates = [
               >
                 Licenses & Registrations
               </Button>
-
-              <Button
-                href="#testimonials"
-                variant="outlined"
-                sx={{
-                  px: 4,
-                  py: 1.4,
-                  borderRadius: 2,
-                  color: '#fff',
-                  borderColor:
-                    'rgba(255,255,255,0.45)',
-                }}
-              >
-                Client Testimonials
-              </Button>
             </Stack>
           </Stack>
         </Container>
       </Box>
 
-      {/* =====================================================
-          COMPANY OVERVIEW
-      ====================================================== */}
+      {/* COMPANY OVERVIEW */}
 
       <Container
         maxWidth="lg"
@@ -220,8 +217,7 @@ const certificates = [
         <Card
           sx={{
             borderRadius: 4,
-            boxShadow:
-              '0 25px 70px rgba(3,20,40,0.14)',
+            boxShadow: '0 25px 70px rgba(3,20,40,0.14)',
             overflow: 'hidden',
           }}
         >
@@ -279,15 +275,12 @@ const certificates = [
 
                     <Typography
                       color="text.secondary"
-                      sx={{
-                        lineHeight: 1.8,
-                      }}
+                      sx={{ lineHeight: 1.8 }}
                     >
-                      Global Digital Market is presented as
-                      a global digital investment and trading
-                      platform focused on technology,
-                      accessibility, client support and
-                      transparent corporate information.
+                      Global Digital Market is a digital
+                      investment and trading platform focused
+                      on technology, accessibility, client
+                      support and corporate transparency.
                     </Typography>
                   </Box>
                 </Stack>
@@ -299,8 +292,7 @@ const certificates = [
                     p: 3,
                     borderRadius: 3,
                     background: '#F5F8FC',
-                    border:
-                      '1px solid #E0E7EF',
+                    border: '1px solid #E0E7EF',
                   }}
                 >
                   <Typography
@@ -311,7 +303,7 @@ const certificates = [
                   </Typography>
 
                   <Link
-                    href="https://www.globaldigitalmarket.online"
+                    href="https://globaldigitalmarket.online"
                     target="_blank"
                     rel="noopener noreferrer"
                     underline="hover"
@@ -383,9 +375,7 @@ const certificates = [
         </Card>
       </Container>
 
-      {/* =====================================================
-          CERTIFICATES
-      ====================================================== */}
+      {/* LICENSES AND REGISTRATIONS */}
 
       <Container
         maxWidth="lg"
@@ -427,10 +417,9 @@ const certificates = [
               lineHeight: 1.8,
             }}
           >
-            Regulatory information is presented for
-            reference. Visitors should independently
-            verify registrations and licenses through
-            the relevant official regulator.
+            Regulatory information is presented for reference.
+            Visitors should independently verify registrations
+            and licenses through the relevant official regulator.
           </Typography>
         </Stack>
 
@@ -447,15 +436,13 @@ const certificates = [
                 sx={{
                   height: '100%',
                   borderRadius: 3,
-                  border:
-                    '1px solid #DCE5EE',
+                  border: '1px solid #DCE5EE',
                   boxShadow:
                     '0 12px 35px rgba(7,27,51,0.07)',
                   transition:
                     'transform .25s, box-shadow .25s',
                   '&:hover': {
-                    transform:
-                      'translateY(-6px)',
+                    transform: 'translateY(-6px)',
                     boxShadow:
                       '0 20px 45px rgba(7,27,51,0.14)',
                   },
@@ -582,14 +569,15 @@ const certificates = [
           ))}
         </Grid>
 
+        {/* REGULATORY INFORMATION */}
+
         <Box
           sx={{
             mt: 4,
             p: 3,
             borderRadius: 3,
             background: '#FFF8E8',
-            border:
-              '1px solid #EAD9A7',
+            border: '1px solid #EAD9A7',
           }}
         >
           <Stack
@@ -619,155 +607,6 @@ const certificates = [
           </Stack>
         </Box>
       </Container>
-
-      {/* =====================================================
-          TESTIMONIALS
-      ====================================================== */}
-
-      <Box
-        id="testimonials"
-        sx={{
-          background:
-            'linear-gradient(135deg, #020D1C 0%, #071B33 55%, #0B3158 100%)',
-          py: { xs: 7, md: 10 },
-        }}
-      >
-        <Container maxWidth="lg">
-          <Stack
-            alignItems="center"
-            textAlign="center"
-            spacing={1}
-            sx={{ mb: 5 }}
-          >
-            <Typography
-              variant="overline"
-              sx={{
-                color: '#D8B45A',
-                fontWeight: 900,
-                letterSpacing: 2,
-              }}
-            >
-              WHAT OUR CLIENTS SAY
-            </Typography>
-
-            <Typography
-              variant="h3"
-              sx={{
-                color: '#fff',
-                fontWeight: 900,
-                fontSize: { xs: '2rem', md: '3rem' },
-              }}
-            >
-              Client Testimonials
-            </Typography>
-
-            <Typography
-              sx={{
-                maxWidth: 760,
-                color:
-                  'rgba(255,255,255,0.65)',
-                lineHeight: 1.8,
-              }}
-            >
-              A dedicated space for genuine customer
-              experiences and feedback.
-            </Typography>
-          </Stack>
-
-          <Grid container spacing={3}>
-            {testimonials.map((testimonial) => (
-              <Grid
-                item
-                xs={12}
-                sm={6}
-                md={4}
-                lg={3}
-                key={testimonial.name}
-              >
-                <Card
-                  sx={{
-                    height: '100%',
-                    minHeight: 235,
-                    borderRadius: 3,
-                    background:
-                      'linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.025))',
-                    border:
-                      '1px solid rgba(255,255,255,0.12)',
-                    color: '#fff',
-                  }}
-                >
-                  <CardContent sx={{ p: 3 }}>
-                    <Stack spacing={2}>
-                      <Rating
-                        value={5}
-                        readOnly
-                        size="small"
-                      />
-
-                      <Typography
-                        sx={{
-                          lineHeight: 1.7,
-                          color:
-                            'rgba(255,255,255,0.8)',
-                        }}
-                      >
-                        “{testimonial.text}”
-                      </Typography>
-
-                      <Divider
-                        sx={{
-                          borderColor:
-                            'rgba(255,255,255,0.12)',
-                        }}
-                      />
-
-                      <Box>
-                        <Typography
-                          fontWeight={900}
-                        >
-                          {testimonial.name}
-                        </Typography>
-
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color:
-                              'rgba(255,255,255,0.5)',
-                          }}
-                        >
-                          {testimonial.country}
-                        </Typography>
-                      </Box>
-                    </Stack>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-
-          <Stack
-            direction="row"
-            justifyContent="center"
-            spacing={1}
-            sx={{ mt: 5 }}
-          >
-            <CheckCircle
-              sx={{ color: '#D8B45A' }}
-            />
-
-            <Typography
-              variant="body2"
-              sx={{
-                color:
-                  'rgba(255,255,255,0.55)',
-              }}
-            >
-              Testimonials should be replaced with
-              genuine customer feedback before publication.
-            </Typography>
-          </Stack>
-        </Container>
-      </Box>
     </Box>
   );
 };
