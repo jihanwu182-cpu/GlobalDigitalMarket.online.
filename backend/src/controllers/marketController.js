@@ -1,13 +1,17 @@
 
-const axios = require('axios');
-const logger = require('../utils/logger');
 
-const API_KEY = process.env.TWELVE_DATA_API_KEY;
-const BASE_URL = 'https://api.twelvedata.com';
+const axios = require("axios");
+const logger = require("../utils/logger");
 
 // ============================================================
 // CONFIGURATION
 // ============================================================
+
+const API_KEY = String(
+  process.env.TWELVE_DATA_API_KEY || ""
+).trim();
+
+const BASE_URL = "https://api.twelvedata.com";
 
 const CACHE_TTL = {
   quote: 15000,
@@ -15,13 +19,15 @@ const CACHE_TTL = {
   search: 300000,
 };
 
+const MAX_CACHE_SIZE = 500;
+
 const requestCache = new Map();
 
 const apiClient = axios.create({
   baseURL: BASE_URL,
   timeout: 12000,
   headers: {
-    Accept: 'application/json',
+    Accept: "application/json",
   },
 });
 
@@ -30,17 +36,24 @@ const apiClient = axios.create({
 // ============================================================
 
 const normalizeSymbol = (symbol) => {
-  const value = String(symbol || '')
+  const value = String(symbol || "")
     .trim()
     .toUpperCase();
 
   const symbolMap = {
-    'GOLD/USD': 'XAU/USD',
-    'SILVER/USD': 'XAG/USD',
-    'OIL/USD': 'WTI/USD',
+    "GOLD/USD": "XAU/USD",
+    "SILVER/USD": "XAG/USD",
+    "OIL/USD": "WTI/USD",
   };
 
   return symbolMap[value] || value;
+};
+
+const isValidSymbol = (symbol) => {
+  return (
+    typeof symbol === "string" &&
+    /^[A-Z0-9][A-Z0-9./_-]{0,39}$/.test(symbol)
+  );
 };
 
 // ============================================================
@@ -50,11 +63,11 @@ const normalizeSymbol = (symbol) => {
 const requireApiKey = () => {
   if (!API_KEY) {
     const error = new Error(
-      'Market data API key is not configured.'
+      "Market data API key is not configured on the server."
     );
 
     error.status = 500;
-    error.code = 'MARKET_API_KEY_MISSING';
+    error.code = "MARKET_API_KEY_MISSING";
 
     throw error;
   }
@@ -69,7 +82,7 @@ const getCached = (key) => {
 
   if (!cached) return null;
 
-  if (Date.now() > cached.expiresAt) {
+  if (Date.now() >= cached.expiresAt) {
     requestCache.delete(key);
     return null;
   }
@@ -83,59 +96,153 @@ const setCached = (key, data, ttl) => {
     expiresAt: Date.now() + ttl,
   });
 
-  // Prevent unlimited cache growth.
-  if (requestCache.size > 500) {
-    const firstKey = requestCache.keys().next().value;
+  // Keep the cache from growing indefinitely.
+  while (requestCache.size > MAX_CACHE_SIZE) {
+    const oldestKey = requestCache.keys().next().value;
 
-    if (firstKey) {
-      requestCache.delete(firstKey);
-    }
+    if (!oldestKey) break;
+
+    requestCache.delete(oldestKey);
   }
 };
 
 // ============================================================
-// ERROR HANDLING
+// PROVIDER ERROR RESPONSE
 // ============================================================
 
-const handleProviderError = (error, res, label) => {
-  const providerData = error.response?.data;
+const respondProviderError = (
+  providerData,
+  res,
+  label,
+  httpStatus = null
+) => {
+  const providerMessage =
+    providerData?.message ||
+    providerData?.error ||
+    "Market data provider returned an error.";
+
+  const providerCode = Number(providerData?.code);
+  const message = String(providerMessage).toLowerCase();
 
   logger.error(`${label}:`, {
-    message: error.message,
-    status: error.response?.status,
-    provider: providerData || null,
-    code: error.code || null,
+    message: providerMessage,
+    providerCode: Number.isFinite(providerCode)
+      ? providerCode
+      : null,
+    httpStatus,
   });
 
+  // Provider rate limit or exhausted credits.
   if (
-    error.code === 'ECONNABORTED' ||
-    error.code === 'ETIMEDOUT'
+    httpStatus === 429 ||
+    providerCode === 429 ||
+    message.includes("rate limit") ||
+    message.includes("credits")
   ) {
-    return res.status(504).json({
-      message: 'Market data provider timed out. Please try again.',
-      code: 'MARKET_PROVIDER_TIMEOUT',
-    });
-  }
-
-  if (!error.response) {
-    return res.status(502).json({
-      message: 'Unable to connect to the market data provider.',
-      code: 'MARKET_PROVIDER_UNAVAILABLE',
-    });
-  }
-
-  if (error.response.status === 429) {
     return res.status(503).json({
-      message: 'Market data request limit reached. Please try again shortly.',
-      code: 'MARKET_RATE_LIMIT',
+      message:
+        "Market data request limit reached. Please try again shortly.",
+      code: "MARKET_RATE_LIMIT",
+    });
+  }
+
+  // Provider authentication problems.
+  if (
+    httpStatus === 401 ||
+    httpStatus === 403 ||
+    providerCode === 401 ||
+    providerCode === 403 ||
+    message.includes("invalid api key") ||
+    message.includes("api key")
+  ) {
+    return res.status(502).json({
+      message:
+        "Market data provider authentication failed. Please check the server API configuration.",
+      code: "MARKET_PROVIDER_AUTH_ERROR",
+    });
+  }
+
+  // Invalid or unsupported market symbol.
+  if (
+    message.includes("symbol not found") ||
+    message.includes("invalid symbol") ||
+    message.includes("symbol is not supported")
+  ) {
+    return res.status(400).json({
+      message: providerMessage,
+      code: "INVALID_MARKET_SYMBOL",
     });
   }
 
   return res.status(502).json({
+    message: providerMessage,
+    code: "MARKET_PROVIDER_ERROR",
+  });
+};
+
+// ============================================================
+// GENERAL ERROR HANDLING
+// ============================================================
+
+const handleProviderError = (error, res, label) => {
+  // Local server configuration errors.
+  if (error.status && error.code) {
+    logger.error(`${label}:`, {
+      message: error.message,
+      code: error.code,
+    });
+
+    return res.status(error.status).json({
+      message: error.message,
+      code: error.code,
+    });
+  }
+
+  // Provider returned an error inside a successful HTTP response.
+  if (error.providerError) {
+    return respondProviderError(
+      error.providerData,
+      res,
+      label
+    );
+  }
+
+  const providerData = error.response?.data;
+
+  logger.error(`${label}:`, {
+    message: error.message,
+    status: error.response?.status || null,
+    code: error.code || null,
+    provider: providerData || null,
+  });
+
+  // Request timed out.
+  if (
+    error.code === "ECONNABORTED" ||
+    error.code === "ETIMEDOUT"
+  ) {
+    return res.status(504).json({
+      message:
+        "Market data provider timed out. Please try again.",
+      code: "MARKET_PROVIDER_TIMEOUT",
+    });
+  }
+
+  // Provider returned an HTTP error.
+  if (error.response) {
+    return respondProviderError(
+      providerData,
+      res,
+      label,
+      error.response.status
+    );
+  }
+
+  // Network or connection failure.
+  return res.status(502).json({
     message:
-      providerData?.message ||
-      'Market data provider returned an error.',
-    code: 'MARKET_PROVIDER_ERROR',
+      "Unable to connect to the market data provider.",
+    code: "MARKET_PROVIDER_UNAVAILABLE",
   });
 };
 
@@ -156,12 +263,34 @@ const fetchProvider = async (endpoint, params) => {
   const data = response.data;
 
   if (
-    data?.status === 'error' ||
-    data?.code >= 400 ||
-    data?.status === 'failed'
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data)
   ) {
     const error = new Error(
-      data.message || 'Market provider returned an error.'
+      "Market provider returned an invalid response."
+    );
+
+    error.providerError = true;
+    error.providerData = {
+      message: error.message,
+    };
+
+    throw error;
+  }
+
+  const providerCode = Number(data.code);
+
+  if (
+    data.status === "error" ||
+    data.status === "failed" ||
+    (
+      Number.isFinite(providerCode) &&
+      providerCode >= 400
+    )
+  ) {
+    const error = new Error(
+      data.message || "Market provider returned an error."
     );
 
     error.providerError = true;
@@ -179,17 +308,21 @@ const fetchProvider = async (endpoint, params) => {
 // ============================================================
 
 const getQuote = async (req, res) => {
-  const originalSymbol = req.params.symbol;
+  const originalSymbol = String(
+    req.params.symbol || ""
+  ).trim();
+
   const symbol = normalizeSymbol(originalSymbol);
 
-  const cacheKey = `quote:${symbol}`;
-
   try {
-    if (!symbol) {
+    if (!isValidSymbol(symbol)) {
       return res.status(400).json({
-        message: 'A valid market symbol is required.',
+        message: "A valid market symbol is required.",
+        code: "INVALID_MARKET_SYMBOL",
       });
     }
+
+    const cacheKey = `quote:${symbol}`;
 
     const cached = getCached(cacheKey);
 
@@ -202,15 +335,23 @@ const getQuote = async (req, res) => {
 
     logger.info(`Fetching market quote: ${symbol}`);
 
-    const data = await fetchProvider('/quote', {
+    const data = await fetchProvider("/quote", {
       symbol,
     });
 
-    const price = Number(data.close || data.price);
+    const rawPrice = data.close ?? data.price;
+    const price = Number(rawPrice);
 
-    if (!Number.isFinite(price)) {
+    if (
+      rawPrice === undefined ||
+      rawPrice === null ||
+      rawPrice === "" ||
+      !Number.isFinite(price)
+    ) {
       return res.status(502).json({
-        message: 'Provider returned an invalid market price.',
+        message:
+          "Provider returned an invalid market price.",
+        code: "INVALID_MARKET_PRICE",
       });
     }
 
@@ -219,33 +360,27 @@ const getQuote = async (req, res) => {
       providerSymbol: symbol,
       price,
       change: Number(data.change) || 0,
-      changePercent: Number(data.percent_change) || 0,
-      currency: data.currency || 'USD',
+      changePercent:
+        Number(data.percent_change) || 0,
+      currency: data.currency || "USD",
       exchange: data.exchange || null,
       timestamp: data.timestamp || null,
       cached: false,
     };
 
-    setCached(cacheKey, result, CACHE_TTL.quote);
+    setCached(
+      cacheKey,
+      result,
+      CACHE_TTL.quote
+    );
 
     return res.status(200).json(result);
 
   } catch (error) {
-    if (error.providerError) {
-      logger.error('QUOTE PROVIDER ERROR:', error.providerData);
-
-      return res.status(502).json({
-        message:
-          error.providerData?.message ||
-          'Unable to retrieve this market quote.',
-        code: 'QUOTE_PROVIDER_ERROR',
-      });
-    }
-
     return handleProviderError(
       error,
       res,
-      'MARKET QUOTE ERROR'
+      "MARKET QUOTE ERROR"
     );
   }
 };
@@ -256,49 +391,72 @@ const getQuote = async (req, res) => {
 // ============================================================
 
 const getChart = async (req, res) => {
-  const originalSymbol = req.params.symbol;
+  const originalSymbol = String(
+    req.params.symbol || ""
+  ).trim();
+
   const symbol = normalizeSymbol(originalSymbol);
 
   try {
-    if (!symbol) {
+    if (!isValidSymbol(symbol)) {
       return res.status(400).json({
-        message: 'A valid market symbol is required.',
+        message: "A valid market symbol is required.",
+        code: "INVALID_MARKET_SYMBOL",
       });
     }
 
     const requestedInterval = String(
-      req.query.interval || '1h'
-    ).toLowerCase();
-
-    const requestedOutputSize = Number(
-      req.query.outputsize || 100
-    );
+      req.query.interval || "1h"
+    ).trim().toLowerCase();
 
     const intervalMap = {
-      '1m': '1min',
-      '5m': '5min',
-      '15m': '15min',
-      '30m': '30min',
-      '1h': '1h',
-      '4h': '4h',
-      '1d': '1day',
-      '1day': '1day',
+      "1m": "1min",
+      "5m": "5min",
+      "15m": "15min",
+      "30m": "30min",
+      "1h": "1h",
+      "4h": "4h",
+      "1d": "1day",
+      "1day": "1day",
     };
 
     const interval = intervalMap[requestedInterval];
 
     if (!interval) {
       return res.status(400).json({
-        message: 'Unsupported chart interval.',
-        supportedIntervals: Object.keys(intervalMap),
+        message: "Unsupported chart interval.",
+        supportedIntervals: [
+          "1m",
+          "5m",
+          "15m",
+          "30m",
+          "1h",
+          "4h",
+          "1day",
+        ],
+      });
+    }
+
+    const rawOutputSize = req.query.outputsize;
+
+    const requestedOutputSize =
+      rawOutputSize === undefined
+        ? 100
+        : Number(rawOutputSize);
+
+    if (
+      !Number.isFinite(requestedOutputSize) ||
+      requestedOutputSize < 1
+    ) {
+      return res.status(400).json({
+        message: "Invalid chart output size.",
+        code: "INVALID_OUTPUT_SIZE",
       });
     }
 
     const outputsize = Math.min(
       Math.max(
-        Number.isFinite(requestedOutputSize)
-          ? Math.floor(requestedOutputSize)
-          : 100,
+        Math.floor(requestedOutputSize),
         20
       ),
       500
@@ -320,7 +478,7 @@ const getChart = async (req, res) => {
       `Fetching market chart: ${symbol}, interval=${interval}, outputsize=${outputsize}`
     );
 
-    const data = await fetchProvider('/time_series', {
+    const data = await fetchProvider("/time_series", {
       symbol,
       interval,
       outputsize,
@@ -331,48 +489,108 @@ const getChart = async (req, res) => {
       data.values.length === 0
     ) {
       return res.status(502).json({
-        message: 'Market provider returned no chart data.',
-        code: 'EMPTY_CHART_DATA',
+        message:
+          "Market provider returned no chart data.",
+        code: "EMPTY_CHART_DATA",
       });
     }
 
-    const chartData = data.values
-      .map((item) => ({
-        datetime: item.datetime,
-        open: Number(item.open),
-        high: Number(item.high),
-        low: Number(item.low),
-        close: Number(item.close),
-        volume:
+    // Convert and validate every candle.
+    const validCandles = data.values
+      .map((item) => {
+        if (
+          !item ||
+          !item.datetime ||
+          item.open === undefined ||
+          item.high === undefined ||
+          item.low === undefined ||
+          item.close === undefined
+        ) {
+          return null;
+        }
+
+        const open = Number(item.open);
+        const high = Number(item.high);
+        const low = Number(item.low);
+        const close = Number(item.close);
+
+        if (
+          !Number.isFinite(open) ||
+          !Number.isFinite(high) ||
+          !Number.isFinite(low) ||
+          !Number.isFinite(close)
+        ) {
+          return null;
+        }
+
+        if (
+          high < low ||
+          high < open ||
+          high < close ||
+          low > open ||
+          low > close
+        ) {
+          return null;
+        }
+
+        let volume = null;
+
+        if (
           item.volume !== undefined &&
-          item.volume !== null
-            ? Number(item.volume)
-            : null,
-      }))
-      .filter((item) => {
-        return (
-          item.datetime &&
-          Number.isFinite(item.open) &&
-          Number.isFinite(item.high) &&
-          Number.isFinite(item.low) &&
-          Number.isFinite(item.close)
-        );
-      })
-      .reverse();
+          item.volume !== null &&
+          item.volume !== ""
+        ) {
+          const parsedVolume = Number(item.volume);
 
-    if (chartData.length === 0) {
+          volume = Number.isFinite(parsedVolume)
+            ? parsedVolume
+            : null;
+        }
+
+        return {
+          datetime: String(item.datetime),
+          open,
+          high,
+          low,
+          close,
+          volume,
+        };
+      })
+      .filter(Boolean);
+
+    if (validCandles.length === 0) {
       return res.status(502).json({
-        message: 'No valid chart points were returned.',
-        code: 'INVALID_CHART_DATA',
+        message:
+          "Provider did not return valid OHLC candle data.",
+        code: "INVALID_CHART_DATA",
       });
     }
+
+    // Sort chronologically and remove duplicate timestamps.
+    const candleMap = new Map();
+
+    validCandles
+      .sort((a, b) =>
+        a.datetime.localeCompare(b.datetime)
+      )
+      .forEach((candle) => {
+        candleMap.set(candle.datetime, candle);
+      });
+
+    const chartData = Array.from(
+      candleMap.values()
+    );
 
     const result = {
       symbol: originalSymbol,
       providerSymbol: symbol,
       interval,
-      currency: data.meta?.currency || 'USD',
+      currency: data.meta?.currency || "USD",
       exchange: data.meta?.exchange || null,
+      exchangeTimezone:
+        data.meta?.exchange_timezone ||
+        data.meta?.timezone ||
+        null,
       chartData,
       cached: false,
     };
@@ -386,21 +604,10 @@ const getChart = async (req, res) => {
     return res.status(200).json(result);
 
   } catch (error) {
-    if (error.providerError) {
-      logger.error('CHART PROVIDER ERROR:', error.providerData);
-
-      return res.status(502).json({
-        message:
-          error.providerData?.message ||
-          'Unable to retrieve market chart data.',
-        code: 'CHART_PROVIDER_ERROR',
-      });
-    }
-
     return handleProviderError(
       error,
       res,
-      'MARKET CHART ERROR'
+      "MARKET CHART ERROR"
     );
   }
 };
@@ -413,22 +620,23 @@ const getChart = async (req, res) => {
 const searchSecurities = async (req, res) => {
   try {
     const query = String(
-      req.query.query || ''
+      req.query.query || ""
     ).trim();
 
     if (!query) {
       return res.status(400).json({
-        message: 'Search query is required.',
+        message: "Search query is required.",
       });
     }
 
     if (query.length > 100) {
       return res.status(400).json({
-        message: 'Search query is too long.',
+        message: "Search query is too long.",
       });
     }
 
-    const cacheKey = `search:${query.toUpperCase()}`;
+    const cacheKey =
+      `search:${query.toUpperCase()}`;
 
     const cached = getCached(cacheKey);
 
@@ -441,18 +649,24 @@ const searchSecurities = async (req, res) => {
 
     logger.info(`Searching securities: ${query}`);
 
-    const data = await fetchProvider('/symbol_search', {
-      symbol: query,
-    });
+    const data = await fetchProvider(
+      "/symbol_search",
+      {
+        symbol: query,
+      }
+    );
 
     const results = Array.isArray(data.data)
       ? data.data.map((item) => ({
-          symbol: item.symbol,
-          instrumentName: item.instrument_name,
-          exchange: item.exchange,
-          micCode: item.mic_code,
-          exchangeTimezone: item.exchange_timezone,
-          instrumentType: item.instrument_type,
+          symbol: item.symbol || null,
+          instrumentName:
+            item.instrument_name || null,
+          exchange: item.exchange || null,
+          micCode: item.mic_code || null,
+          exchangeTimezone:
+            item.exchange_timezone || null,
+          instrumentType:
+            item.instrument_type || null,
         }))
       : [];
 
@@ -470,21 +684,10 @@ const searchSecurities = async (req, res) => {
     return res.status(200).json(result);
 
   } catch (error) {
-    if (error.providerError) {
-      logger.error('SEARCH PROVIDER ERROR:', error.providerData);
-
-      return res.status(502).json({
-        message:
-          error.providerData?.message ||
-          'Market security search failed.',
-        code: 'SEARCH_PROVIDER_ERROR',
-      });
-    }
-
     return handleProviderError(
       error,
       res,
-      'MARKET SEARCH ERROR'
+      "MARKET SEARCH ERROR"
     );
   }
 };
