@@ -1450,38 +1450,6 @@ const Home: React.FC = () => {
         </Container>
       </Box>
 
-      {/* TESTIMONIALS */}
-
-      <Box sx={{ py: { xs: 8, md: 12 } }}>
-        <Container maxWidth="xl">
-          <SectionHeading
-            eyebrow="Testimonials"
-            title="What Platform Users Say"
-            description="Read feedback from users whose testimonials have been approved for publication."
-          />
-
-          <Grid container spacing={3}>
-            {testimonials.slice(0, 6).map((testimonial, index) => (
-              <Grid
-                item
-                xs={12}
-                sm={6}
-                md={4}
-                key={testimonial.id ?? index}
-              >
-                <TestimonialCard testimonial={testimonial} />
-              </Grid>
-            ))}
-          </Grid>
-
-          {testimonials.length === 0 && (
-            <Typography textAlign="center" color={COLORS.muted}>
-              No published testimonials are available at the moment.
-            </Typography>
-          )}
-        </Container>
-      </Box>
-
       {/* FINAL CTA */}
 
       <Box
