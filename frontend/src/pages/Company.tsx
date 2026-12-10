@@ -69,59 +69,6 @@ const certificates = [
   },
 ];
 
-const testimonials = [
-  {
-    name: 'Customer 1',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 2',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 3',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 4',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 5',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 6',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 7',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 8',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 9',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-  {
-    name: 'Customer 10',
-    country: 'Global Client',
-    text: 'Genuine customer testimonial will be displayed here.',
-  },
-];
-
 const Company: React.FC = () => {
   return (
     <Box
