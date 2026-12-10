@@ -69,14 +69,6 @@ const certificates = [
   },
 ];
 
-const Company: React.FC = () => {
-  return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        background: '#F4F7FB',
-      }}
-    >
       {/* =====================================================
           HERO
       ====================================================== */}
