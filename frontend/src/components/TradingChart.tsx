@@ -23,7 +23,8 @@ import {
 } from "lightweight-charts";
 
 const API_BASE_URL = (
-  process.env.REACT_APP_API_URL || "http://localhost:5000/api"
+  process.env.REACT_APP_API_URL ||
+  "https://globalmarket-com.onrender.com/api"
 ).replace(/\/$/, "");
 
 interface ChartPoint {
@@ -74,23 +75,18 @@ const intervals = [
   { value: "1day", label: "1D" },
 ];
 
-// Twelve Data datetime values commonly arrive as:
-// YYYY-MM-DD HH:mm:ss
-// Convert them consistently into Unix seconds.
 const toChartTime = (datetime: string): Time | null => {
   if (!datetime) return null;
 
   const normalized = datetime.trim().replace(" ", "T");
-
   const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(normalized);
 
+  // Twelve Data timestamps without an offset are treated as UTC.
   const parsed = new Date(
     hasTimezone ? normalized : `${normalized}Z`
   );
 
-  if (Number.isNaN(parsed.getTime())) {
-    return null;
-  }
+  if (Number.isNaN(parsed.getTime())) return null;
 
   return Math.floor(parsed.getTime() / 1000) as Time;
 };
@@ -112,36 +108,48 @@ const TradingChart: React.FC = () => {
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
   const candleSeriesRef = useRef<any>(null);
+  const hasFittedContentRef = useRef(false);
 
-  // Convert API data into candlestick chart data.
   const candleData = useMemo<Candle[]>(() => {
     return data
       .map((point) => {
         const time = toChartTime(point.datetime);
 
+        const values = [
+          point.open,
+          point.high,
+          point.low,
+          point.close,
+        ];
+
         if (
           time === null ||
-          !Number.isFinite(point.open) ||
-          !Number.isFinite(point.high) ||
-          !Number.isFinite(point.low) ||
-          !Number.isFinite(point.close)
+          !values.every((value) => Number.isFinite(Number(value)))
         ) {
           return null;
         }
 
-        return {
-          time,
-          open: Number(point.open),
-          high: Number(point.high),
-          low: Number(point.low),
-          close: Number(point.close),
-        };
+        const open = Number(point.open);
+        const high = Number(point.high);
+        const low = Number(point.low);
+        const close = Number(point.close);
+
+        if (
+          high < low ||
+          high < Math.max(open, close) ||
+          low > Math.min(open, close)
+        ) {
+          return null;
+        }
+
+        return { time, open, high, low, close };
       })
       .filter((item): item is Candle => item !== null)
       .sort((a, b) => Number(a.time) - Number(b.time))
       .filter(
         (item, index, array) =>
-          index === 0 || Number(item.time) !== Number(array[index - 1].time)
+          index === 0 ||
+          Number(item.time) !== Number(array[index - 1].time)
       );
   }, [data]);
 
@@ -151,9 +159,7 @@ const TradingChart: React.FC = () => {
       : null;
 
   const firstPrice =
-    candleData.length > 0
-      ? candleData[0].close
-      : null;
+    candleData.length > 0 ? candleData[0].close : null;
 
   const percentageChange =
     latestPrice !== null &&
@@ -162,16 +168,17 @@ const TradingChart: React.FC = () => {
       ? ((latestPrice - firstPrice) / firstPrice) * 100
       : null;
 
-  // Load real market data from the backend.
+  // Load chart data from the production backend.
   useEffect(() => {
     const controller = new AbortController();
     let firstLoad = true;
 
-    const loadChart = async () => {
-      if (firstLoad) {
-        setLoading(true);
-      }
+    hasFittedContentRef.current = false;
+    setData([]);
+    setError("");
+    setLoading(true);
 
+    const loadChart = async () => {
       try {
         const url =
           `${API_BASE_URL}/market/chart/${encodeURIComponent(symbol)}` +
@@ -189,7 +196,9 @@ const TradingChart: React.FC = () => {
 
         if (!response.ok) {
           throw new Error(
-            result.message || "Unable to load market chart."
+            result.message ||
+              result.error ||
+              `Market API returned status ${response.status}.`
           );
         }
 
@@ -211,12 +220,11 @@ const TradingChart: React.FC = () => {
       } catch (err: unknown) {
         if (controller.signal.aborted) return;
 
-        const message =
+        setError(
           err instanceof Error
             ? err.message
-            : "Market chart could not be loaded.";
-
-        setError(message);
+            : "Market chart could not be loaded."
+        );
       } finally {
         if (!controller.signal.aborted && firstLoad) {
           firstLoad = false;
@@ -227,7 +235,6 @@ const TradingChart: React.FC = () => {
 
     loadChart();
 
-    // Refresh chart data every 60 seconds.
     const refreshTimer = window.setInterval(loadChart, 60000);
 
     return () => {
@@ -236,14 +243,14 @@ const TradingChart: React.FC = () => {
     };
   }, [symbol, interval]);
 
-  // Create the candlestick chart once.
+  // Create the chart while its container is already mounted.
   useEffect(() => {
     const container = chartContainerRef.current;
 
     if (!container) return;
 
     const chart = createChart(container, {
-      width: container.clientWidth,
+      width: Math.max(container.clientWidth, 300),
       height: 350,
 
       layout: {
@@ -256,12 +263,8 @@ const TradingChart: React.FC = () => {
       },
 
       grid: {
-        vertLines: {
-          color: "#F0F3F6",
-        },
-        horzLines: {
-          color: "#F0F3F6",
-        },
+        vertLines: { color: "#F0F3F6" },
+        horzLines: { color: "#F0F3F6" },
       },
 
       crosshair: {
@@ -285,7 +288,7 @@ const TradingChart: React.FC = () => {
       },
 
       localization: {
-        priceFormatter: (price: number) => formatPrice(price),
+        priceFormatter: formatPrice,
       },
 
       handleScroll: {
@@ -315,14 +318,14 @@ const TradingChart: React.FC = () => {
     candleSeriesRef.current = candleSeries;
 
     const resizeObserver = new ResizeObserver((entries) => {
-      if (!entries.length) return;
+      const entry = entries[0];
 
-      const { width } = entries[0].contentRect;
+      if (!entry) return;
+
+      const width = Math.floor(entry.contentRect.width);
 
       if (width > 0) {
-        chart.applyOptions({
-          width: Math.floor(width),
-        });
+        chart.applyOptions({ width });
       }
     });
 
@@ -337,7 +340,7 @@ const TradingChart: React.FC = () => {
     };
   }, []);
 
-  // Update chart whenever new candles arrive.
+  // Update candles without resetting the user's zoom on every refresh.
   useEffect(() => {
     const series = candleSeriesRef.current;
     const chart = chartRef.current;
@@ -345,7 +348,11 @@ const TradingChart: React.FC = () => {
     if (!series || !chart || candleData.length === 0) return;
 
     series.setData(candleData);
-    chart.timeScale().fitContent();
+
+    if (!hasFittedContentRef.current) {
+      chart.timeScale().fitContent();
+      hasFittedContentRef.current = true;
+    }
   }, [candleData]);
 
   return (
@@ -368,11 +375,7 @@ const TradingChart: React.FC = () => {
           mb={3}
         >
           <Box>
-            <Typography
-              fontWeight={800}
-              fontSize={18}
-              color="#102A43"
-            >
+            <Typography fontWeight={800} fontSize={18} color="#102A43">
               Live Market Chart
             </Typography>
 
@@ -446,14 +449,9 @@ const TradingChart: React.FC = () => {
                 label={`${percentageChange >= 0 ? "+" : ""}${percentageChange.toFixed(2)}%`}
                 sx={{
                   mt: 0.5,
-                  color:
-                    percentageChange >= 0
-                      ? "#16845B"
-                      : "#C03939",
+                  color: percentageChange >= 0 ? "#16845B" : "#C03939",
                   background:
-                    percentageChange >= 0
-                      ? "#E5F7EF"
-                      : "#FDECEC",
+                    percentageChange >= 0 ? "#E5F7EF" : "#FDECEC",
                   fontWeight: 800,
                 }}
               />
@@ -480,59 +478,67 @@ const TradingChart: React.FC = () => {
           </Stack>
         </Stack>
 
-        {loading && (
-          <Box
-            sx={{
-              minHeight: 350,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <CircularProgress />
-          </Box>
-        )}
-
-        {!loading && error && (
+        {error && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             {error}
           </Alert>
         )}
 
-        {!loading && candleData.length > 0 && (
+        {/* Keep this container mounted so the chart can initialize. */}
+        <Box
+          sx={{
+            position: "relative",
+            width: "100%",
+            height: 350,
+            minWidth: 0,
+          }}
+        >
           <Box
             ref={chartContainerRef}
             sx={{
               width: "100%",
-              height: { xs: 300, md: 350 },
-              minWidth: 0,
+              height: "100%",
             }}
           />
-        )}
 
-        {!loading && !error && candleData.length === 0 && (
-          <Box
-            sx={{
-              minHeight: 250,
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Typography color="#627D98">
-              No chart data available.
-            </Typography>
-          </Box>
-        )}
+          {loading && (
+            <Box
+              sx={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "rgba(255,255,255,0.82)",
+                zIndex: 2,
+              }}
+            >
+              <CircularProgress />
+            </Box>
+          )}
 
-        <Typography
-          fontSize={11}
-          color="#8299AD"
-          mt={2}
-        >
-          Candlesticks display opening, highest, lowest and closing
-          prices. Chart data refreshes every 60 seconds. Availability
-          and update frequency depend on the Twelve Data API plan.
+          {!loading && error && candleData.length === 0 && (
+            <Box
+              sx={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "#FFFFFF",
+              }}
+            >
+              <Typography color="#627D98" textAlign="center">
+                Market chart is temporarily unavailable.
+              </Typography>
+            </Box>
+          )}
+        </Box>
+
+        <Typography fontSize={11} color="#8299AD" mt={2}>
+          Candlesticks display opening, highest, lowest and closing prices.
+          Chart data refreshes every 60 seconds. Availability and update
+          frequency depend on your Twelve Data API plan.
         </Typography>
       </CardContent>
     </Card>
