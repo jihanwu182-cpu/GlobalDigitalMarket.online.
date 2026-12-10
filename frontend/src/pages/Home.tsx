@@ -889,9 +889,17 @@ const Home: React.FC = () => {
                   mb: 4,
                 }}
               >
-                Access market information, explore trading opportunities
-                and discover a digital platform designed to bring global
-                financial markets closer to you.
+                Trade Global Currency Markets With Tight Spreads and Fast Execution
+                Access major, minor, and exotic FX pairs on institutional-grade liquidity with transparent pricing, multi-currency funding, and dedicated support.
+               Open Live Account | Try Free Demo
+                Competitive Pricing
+              Trade with tight spreads starting from [X.X] pips and clear commission structures—no hidden markups.
+              Execution & Liquidity
+              Built for speed and reliability with low-latency order routing and deep liquidity across peak market hours.
+              Account Flexibility
+               Choose account tiers tailored to your strategy, capital size, and preferred leverage—from beginner-friendly setups to high-volume accounts.
+               Seamless Funding & Security
+               Deposit and withdraw in multiple currencies via bank transfer, cards, and supported e-wallets, protected by encryption and segregated client accounts.
               </Typography>
 
               <Stack
