@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from "react";
-import { Box, Chip, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 
 type Transaction = {
   id: number;
@@ -12,7 +12,6 @@ type Transaction = {
 };
 
 const transactions: Transaction[] = [
-  // Africa
   { id: 1, name: "Chinedu Okafor", country: "Nigeria", flag: "🇳🇬", type: "DEPOSIT", amount: 25000 },
   { id: 2, name: "Thabo Mokoena", country: "South Africa", flag: "🇿🇦", type: "WITHDRAWAL", amount: 50000 },
   { id: 3, name: "Kwame Mensah", country: "Ghana", flag: "🇬🇭", type: "DEPOSIT", amount: 15000 },
@@ -33,8 +32,6 @@ const transactions: Transaction[] = [
   { id: 18, name: "Jean Baptiste Koffi", country: "Ivory Coast", flag: "🇨🇮", type: "WITHDRAWAL", amount: 23000 },
   { id: 19, name: "Fatima Abdullahi", country: "Niger", flag: "🇳🇪", type: "DEPOSIT", amount: 10500 },
   { id: 20, name: "Mohamed Ali", country: "Tunisia", flag: "🇹🇳", type: "WITHDRAWAL", amount: 19500 },
-
-  // Other countries
   { id: 21, name: "James Anderson", country: "United States", flag: "🇺🇸", type: "DEPOSIT", amount: 25000 },
   { id: 22, name: "Oliver Thompson", country: "United Kingdom", flag: "🇬🇧", type: "WITHDRAWAL", amount: 50000 },
   { id: 23, name: "Ethan Wilson", country: "Canada", flag: "🇨🇦", type: "DEPOSIT", amount: 12500 },
@@ -47,121 +44,95 @@ const transactions: Transaction[] = [
   { id: 30, name: "Daniel Smith", country: "New Zealand", flag: "🇳🇿", type: "WITHDRAWAL", amount: 16500 },
 ];
 
-const positions = [
-  { top: "14%", left: "3%" },
-  { top: "25%", right: "3%" },
-  { top: "48%", left: "2%" },
-  { top: "58%", right: "3%" },
-  { top: "72%", left: "8%" },
-  { top: "38%", right: "12%" },
-  { top: "82%", right: "8%" },
-  { top: "12%", right: "22%" },
-];
-
 const TransactionNotifications: React.FC = () => {
-  const [displayedTransactions, setDisplayedTransactions] = useState(
-    transactions.slice(0, 8)
-  );
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setDisplayedTransactions((previous) => {
-        const shuffled = [...transactions].sort(
-          () => Math.random() - 0.5
-        );
-        return shuffled.slice(0, 8);
-      });
-    }, 6000);
+    setVisible(true);
 
-    return () => clearInterval(interval);
-  }, []);
+    const hideTimer = setTimeout(() => {
+      setVisible(false);
+    }, 3200);
+
+    const nextTimer = setTimeout(() => {
+      setCurrentIndex((previous) => 
+        (previous + 1) % transactions.length
+      );
+    }, 4200);
+
+    return () => {
+      clearTimeout(hideTimer);
+      clearTimeout(nextTimer);
+    };
+  }, [currentIndex]);
+
+  const transaction = transactions[currentIndex];
+  const isDeposit = transaction.type === "DEPOSIT";
 
   return (
     <Box
       sx={{
         position: "fixed",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        pointerEvents: "none",
+        bottom: { xs: 12, sm: 20 },
+        left: { xs: 10, sm: 20 },
         zIndex: 1200,
-        overflow: "hidden",
+        width: { xs: 180, sm: 205 },
+        pointerEvents: "none",
+        opacity: visible ? 1 : 0,
+        transform: visible
+          ? "translateY(0)"
+          : "translateY(10px)",
+        transition: "opacity 0.35s ease, transform 0.35s ease",
       }}
     >
-      {displayedTransactions.map((transaction, index) => {
-        const position = positions[index];
-        const isDeposit = transaction.type === "DEPOSIT";
+      <Box
+        sx={{
+          p: 1,
+          borderRadius: 2,
+          background: "rgba(255,255,255,0.97)",
+          border: `1px solid ${isDeposit ? "#16A36A" : "#3285D5"}`,
+          boxShadow: "0 4px 16px rgba(0,0,0,0.13)",
+        }}
+      >
+        <Box display="flex" alignItems="center" gap={1}>
+          <Typography fontSize={21}>
+            {transaction.flag}
+          </Typography>
 
-        return (
-          <Box
-            key={transaction.id}
-            sx={{
-              position: "absolute",
-              ...position,
-              width: { xs: 175, sm: 235 },
-              p: 1.5,
-              borderRadius: 2.5,
-              background: "rgba(255,255,255,0.97)",
-              border: `1px solid ${
-                isDeposit ? "#16A36A" : "#3285D5"
-              }`,
-              boxShadow: "0 8px 28px rgba(0,0,0,0.16)",
-              animation: `floatNotification ${
-                4 + (index % 3)
-              }s ease-in-out infinite`,
-              animationDelay: `${index * 0.25}s`,
-              "@keyframes floatNotification": {
-                "0%, 100%": {
-                  transform: "translateY(0px)",
-                  opacity: 0.9,
-                },
-                "50%": {
-                  transform: "translateY(-12px)",
-                  opacity: 1,
-                },
-              },
-            }}
-          >
-            <Box display="flex" alignItems="center" gap={1}>
-              <Typography fontSize={23}>
-                {transaction.flag}
-              </Typography>
-
-              <Box flex={1} minWidth={0}>
-                <Typography
-                  fontSize={10}
-                  fontWeight={800}
-                  color={isDeposit ? "#168653" : "#2879C5"}
-                >
-                  {transaction.type}
-                </Typography>
-
-                <Typography
-                  fontSize={12}
-                  fontWeight={700}
-                  color="#183247"
-                  noWrap
-                >
-                  {transaction.name}
-                </Typography>
-
-                <Typography fontSize={10} color="#718096" noWrap>
-                  {transaction.country}
-                </Typography>
-              </Box>
-            </Box>
+          <Box flex={1} minWidth={0}>
+            <Typography
+              fontSize={9}
+              fontWeight={800}
+              color={isDeposit ? "#168653" : "#2879C5"}
+            >
+              {transaction.type}
+            </Typography>
 
             <Typography
-              fontWeight={900}
-              fontSize={19}
-              color={isDeposit ? "#168653" : "#2879C5"}
-              mt={1}
+              fontSize={11}
+              fontWeight={700}
+              color="#183247"
+              noWrap
             >
-              ${transaction.amount.toLocaleString("en-US")}
+              {transaction.name}
+            </Typography>
+
+            <Typography fontSize={9} color="#718096" noWrap>
+              {transaction.country}
             </Typography>
           </Box>
-        );
-      })}
+        </Box>
+
+        <Typography
+          fontWeight={900}
+          fontSize={16}
+          color={isDeposit ? "#168653" : "#2879C5"}
+          mt={0.5}
+        >
+          ${transaction.amount.toLocaleString("en-US")}
+        </Typography>
+      </Box>
     </Box>
   );
 };
