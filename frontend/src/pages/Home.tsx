@@ -1196,10 +1196,28 @@ const Home: React.FC = () => {
                 lineHeight={1.9}
                 mb={3}
               >
-                Access market information and explore financial instruments
-                from one convenient digital destination. Review available
-                market data and make decisions based on your own research
-                and risk tolerance.
+                
+Connect with the right Broker.
+
+Whether you are experienced or a beginner, 
+connecting with the right broker is everything. 
+Global Digital Market in the UK is a leading trade 
+and investment company with years of industry experience. Read More
+
+ High Frequency Trading
+ Guaranteed ROIs
+ Fast and Secure
+ Instant Withdrawals
+ Multiple Funding Options
+ Learn from customer feedback
+Our services include: Forex Trading, 
+Cryptocurrency Investments, Stock & Commodity investments, 
+Real Estate Investment & Development, 
+Market Research and Analysis; 
+assisting both individuals & 
+companies invest in the commercial market; 
+training clients in understanding investment 
+strategies.
               </Typography>
 
               <Stack spacing={2}>
