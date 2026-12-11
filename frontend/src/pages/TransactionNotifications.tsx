@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Box, Typography } from "@mui/material";
 
 type Transaction = {
@@ -45,66 +46,72 @@ const transactions: Transaction[] = [
 ];
 
 const positions = [
-  { top: 18, left: 12 },
-  { top: 18, right: 12 },
-  { top: "35%", left: 12 },
-  { top: "35%", right: 12 },
-  { bottom: 18, left: 12 },
-  { bottom: 18, right: 12 },
-  { top: "52%", left: "50%", transform: "translateX(-50%)" },
+  { top: "100px", left: "16px" },
+  { top: "100px", right: "16px" },
+  { top: "38%", left: "16px" },
+  { top: "38%", right: "16px" },
+  { bottom: "24px", left: "16px" },
+  { bottom: "24px", right: "16px" },
+  { top: "65%", left: "50%", centered: true },
 ];
 
 const TransactionNotifications: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visible, setVisible] = useState(true);
 
-  const position = positions[currentIndex % positions.length];
-
   useEffect(() => {
     setVisible(true);
 
-    const hideTimer = setTimeout(() => {
+    const hideTimer = window.setTimeout(() => {
       setVisible(false);
     }, 3200);
 
-    const nextTimer = setTimeout(() => {
+    const nextTimer = window.setTimeout(() => {
       setCurrentIndex((previous) =>
         (previous + 1) % transactions.length
       );
     }, 4200);
 
     return () => {
-      clearTimeout(hideTimer);
-      clearTimeout(nextTimer);
+      window.clearTimeout(hideTimer);
+      window.clearTimeout(nextTimer);
     };
   }, [currentIndex]);
 
   const transaction = transactions[currentIndex];
   const isDeposit = transaction.type === "DEPOSIT";
+  const position = positions[currentIndex % positions.length];
 
-  return (
+  const notification = (
     <Box
       sx={{
         position: "fixed",
-        ...position,
-        zIndex: 1200,
+        top: position.top,
+        bottom: position.bottom,
+        left: position.left,
+        right: position.right,
+        zIndex: 2147483000,
         width: { xs: 175, sm: 205 },
-        maxWidth: "calc(100vw - 24px)",
+        maxWidth: "calc(100vw - 32px)",
         pointerEvents: "none",
         opacity: visible ? 1 : 0,
-        transform: visible
-          ? position.transform || "translateY(0)"
-          : "translateY(10px)",
-        transition: "opacity 0.35s ease, transform 0.35s ease",
+        transform: position.centered
+          ? visible
+            ? "translate(-50%, 0)"
+            : "translate(-50%, 12px)"
+          : visible
+            ? "translateY(0)"
+            : "translateY(12px)",
+        transition: "opacity 0.4s ease, transform 0.4s ease",
       }}
     >
       <Box
         sx={{
-          p: 1,
+          p: 1.2,
           borderRadius: 2,
-          background: "rgba(255,255,255,0.97)",
+          background: "rgba(255,255,255,0.98)",
           border: `1px solid ${isDeposit ? "#16A36A" : "#3285D5"}`,
-          boxShadow: "0 4px 16px rgba(0,0,0,0.13)",
+          boxShadow: "0 6px 24px rgba(0,0,0,0.18)",
         }}
       >
         <Box display="flex" alignItems="center" gap={1}>
@@ -147,6 +154,8 @@ const TransactionNotifications: React.FC = () => {
       </Box>
     </Box>
   );
+
+  return createPortal(notification, document.body);
 };
 
 export default TransactionNotifications;
