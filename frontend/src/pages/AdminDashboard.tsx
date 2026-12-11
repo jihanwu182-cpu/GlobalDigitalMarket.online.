@@ -4953,6 +4953,177 @@ const rejectKyc = async () => {
     );
 
   // ==========================================================
+  // GLOBAL SIGNAL STRENGTH PANEL
+  // ==========================================================
+
+  const renderGlobalSignalStrength = () => {
+    const signalStatus =
+      globalSignalStrength < 30
+        ? 'Weak'
+        : globalSignalStrength < 70
+          ? 'Medium'
+          : 'Strong';
+
+    const signalColor =
+      globalSignalStrength < 30
+        ? '#D32F2F'
+        : globalSignalStrength < 70
+          ? '#ED9B00'
+          : '#07864B';
+
+    return (
+      <Stack spacing={3}>
+        <Box>
+          <Typography variant="h4" fontWeight={800}>
+            Global Signal Strength
+          </Typography>
+
+          <Typography color="text.secondary">
+            Manage the shared signal percentage displayed
+            across all customer dashboards.
+          </Typography>
+        </Box>
+
+        <Card sx={{ borderRadius: 3 }}>
+          <CardContent>
+            <Stack spacing={3}>
+              <Box>
+                <Typography color="text.secondary">
+                  Current Global Signal Strength
+                </Typography>
+
+                <Typography
+                  variant="h2"
+                  fontWeight={900}
+                  sx={{ color: signalColor }}
+                >
+                  {globalSignalStrength}%
+                </Typography>
+
+                <Chip
+                  label={signalStatus}
+                  sx={{
+                    color: signalColor,
+                    backgroundColor: `${signalColor}18`,
+                    fontWeight: 800,
+                  }}
+                />
+              </Box>
+
+              <Box
+                sx={{
+                  width: '100%',
+                  height: 14,
+                  borderRadius: 10,
+                  backgroundColor: '#E5E7EB',
+                  overflow: 'hidden',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: `${globalSignalStrength}%`,
+                    height: '100%',
+                    borderRadius: 10,
+                    backgroundColor: signalColor,
+                    transition: 'width 0.3s ease',
+                  }}
+                />
+              </Box>
+
+              <Divider />
+
+              <TextField
+                fullWidth
+                type="number"
+                label="Set Global Signal Strength (%)"
+                value={globalSignalInput}
+                onChange={(event) =>
+                  setGlobalSignalInput(event.target.value)
+                }
+                inputProps={{
+                  min: 0,
+                  max: 100,
+                  step: 1,
+                }}
+                helperText="Enter a whole number between 0 and 100."
+              />
+
+              <Button
+                fullWidth
+                variant="contained"
+                onClick={saveGlobalSignalStrength}
+                disabled={
+                  globalSignalSaving ||
+                  globalSignalLoading
+                }
+                sx={{
+                  backgroundColor: '#07864B',
+                  '&:hover': {
+                    backgroundColor: '#056B3D',
+                  },
+                }}
+              >
+                {globalSignalSaving
+                  ? 'Saving...'
+                  : 'Save Global Signal Strength'}
+              </Button>
+
+              {globalSignalLoading && (
+                <Typography color="text.secondary">
+                  Loading global signal settings...
+                </Typography>
+              )}
+
+              {globalSignalUpdatedAt && (
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                >
+                  Last updated:{' '}
+                  {new Date(
+                    globalSignalUpdatedAt
+                  ).toLocaleString()}
+                </Typography>
+              )}
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Paper sx={{ p: 2.5, borderRadius: 3 }}>
+          <Typography fontWeight={800} gutterBottom>
+            Signal Status Levels
+          </Typography>
+
+          <Stack spacing={1}>
+            <Typography sx={{ color: '#D32F2F' }}>
+              Weak: 0% – 29%
+            </Typography>
+
+            <Typography sx={{ color: '#ED9B00' }}>
+              Medium: 30% – 69%
+            </Typography>
+
+            <Typography sx={{ color: '#07864B' }}>
+              Strong: 70% – 100%
+            </Typography>
+          </Stack>
+
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mt: 2 }}
+          >
+            This setting updates the same global signal
+            percentage for all customers. Signal Plans
+            and individual User Signal settings remain
+            separate.
+          </Typography>
+        </Paper>
+      </Stack>
+    );
+  };
+
+  // ==========================================================
   // PAYMENT METHODS
   // ==========================================================
 
@@ -5430,6 +5601,9 @@ case 'investment-plans':
       case 'signal-plans':
         return renderSignalPlans();
 
+     case 'global-signal-strength':
+        return renderGlobalSignalStrength();
+        
       case 'payment-methods':
         return renderPaymentMethods();
 
@@ -5507,6 +5681,11 @@ case 'investment-plans':
     {
       key: 'signal-plans',
       label: 'Signal Plans',
+      icon: <Assessment />,
+    },
+    {
+      key: 'global-signal-strength',
+      label: 'Global Signal Strength',
       icon: <Assessment />,
     },
     {
