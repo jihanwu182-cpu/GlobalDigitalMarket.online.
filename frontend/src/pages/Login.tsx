@@ -143,18 +143,27 @@ const Login: React.FC = () => {
           replace: true,
         });
       }, 500);
+} catch (err: any) {
+  console.error('Login diagnostic:', {
+    message: err?.message,
+    code: err?.code,
+    status: err?.response?.status,
+    response: err?.response?.data,
+    requestUrl: err?.config?.baseURL + err?.config?.url,
+  });
 
-    } catch (err: any) {
-      console.error(
-        'Login error:',
-        err
-      );
+  const status = err?.response?.status;
+  const serverMessage = err?.response?.data?.message;
 
-      setErrorMessage(
-        err?.response?.data?.message ||
-          'Unable to login. Please check your email and password and try again.'
-      );
-
+  if (status) {
+    setErrorMessage(
+      serverMessage || `Login request failed. HTTP ${status}.`
+    );
+  } else {
+    setErrorMessage(
+      `Unable to reach the login server. ${err?.code || err?.message || 'Network error'}`
+    );
+  }
     } finally {
       setLoading(false);
     }
