@@ -62,6 +62,11 @@ const {
   deleteSignalPlan,
   getUserSignal,
   updateUserSignal,
+
+  // Global Signal Strength
+  getGlobalSignalStrength,
+  updateGlobalSignalStrength,
+
   getPaymentMethods,
   createPaymentMethod,
   updatePaymentMethod,
@@ -117,6 +122,11 @@ const requiredHandlers = {
   deleteSignalPlan,
   getUserSignal,
   updateUserSignal,
+
+  // Global Signal Strength
+  getGlobalSignalStrength,
+  updateGlobalSignalStrength,
+
   getPaymentMethods,
   createPaymentMethod,
   updatePaymentMethod,
@@ -147,6 +157,20 @@ router.post('/login', adminLogin);
 // ============================================================
 
 router.use(adminMiddleware);
+
+// ============================================================
+// GLOBAL SIGNAL STRENGTH
+// ============================================================
+
+router.get(
+  '/global-signal-strength',
+  getGlobalSignalStrength
+);
+
+router.patch(
+  '/global-signal-strength',
+  updateGlobalSignalStrength
+);
 
 // ============================================================
 // DASHBOARD
