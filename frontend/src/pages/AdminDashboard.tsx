@@ -600,6 +600,24 @@ const [rejectKycDialogOpen, setRejectKycDialogOpen] =
   const [paymentMethods, setPaymentMethods] =
     useState<PaymentMethod[]>([]);
 
+    // ==========================================================
+  // GLOBAL SIGNAL STRENGTH
+  // ==========================================================
+
+  const [globalSignalStrength, setGlobalSignalStrength] =
+    useState(10);
+
+  const [globalSignalInput, setGlobalSignalInput] =
+    useState('10');
+
+  const [globalSignalLoading, setGlobalSignalLoading] =
+    useState(false);
+
+  const [globalSignalSaving, setGlobalSignalSaving] =
+    useState(false);
+
+  const [globalSignalUpdatedAt, setGlobalSignalUpdatedAt] =
+    useState('');
   // ==========================================================
   // SEARCH
   // ==========================================================
@@ -1179,7 +1197,88 @@ const rejectKyc = async () => {
         []
       );
     }, []);
+  // ==========================================================
+  // LOAD GLOBAL SIGNAL STRENGTH
+  // ==========================================================
 
+  const loadGlobalSignalStrength =
+    useCallback(async () => {
+      setGlobalSignalLoading(true);
+
+      try {
+        const response = await api.get(
+          '/admin/global-signal-strength'
+        );
+
+        const strength = Number(
+          response.data?.strength
+        );
+
+        if (
+          Number.isInteger(strength) &&
+          strength >= 0 &&
+          strength <= 100
+        ) {
+          setGlobalSignalStrength(strength);
+          setGlobalSignalInput(String(strength));
+          setGlobalSignalUpdatedAt(
+            response.data?.updatedAt || ''
+          );
+        }
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setGlobalSignalLoading(false);
+      }
+    }, []);
+    // ==========================================================
+  // SAVE GLOBAL SIGNAL STRENGTH
+  // ==========================================================
+
+  const saveGlobalSignalStrength =
+    async () => {
+      const strength = Number(globalSignalInput);
+
+      if (
+        !Number.isInteger(strength) ||
+        strength < 0 ||
+        strength > 100
+      ) {
+        setError(
+          'Global signal strength must be a whole number between 0 and 100.'
+        );
+        return;
+      }
+
+      setGlobalSignalSaving(true);
+      setError('');
+
+      try {
+        const response = await api.patch(
+          '/admin/global-signal-strength',
+          { strength }
+        );
+
+        const savedStrength = Number(
+          response.data?.strength ?? strength
+        );
+
+        setGlobalSignalStrength(savedStrength);
+        setGlobalSignalInput(String(savedStrength));
+        setGlobalSignalUpdatedAt(
+          response.data?.updatedAt || new Date().toISOString()
+        );
+
+        setSuccess(
+          response.data?.message ||
+          'Global signal strength updated successfully.'
+        );
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setGlobalSignalSaving(false);
+      }
+    };
   // ==========================================================
   // LOAD ALL
   // ==========================================================
@@ -1200,6 +1299,7 @@ const rejectKyc = async () => {
           loadInvestmentPlans(),
           loadSignalPlans(),
           loadPaymentMethods(),
+          loadGlobalSignalStrength(),
         ]);
       } catch (err) {
         setError(
@@ -1218,6 +1318,7 @@ const rejectKyc = async () => {
       loadInvestmentPlans,
       loadSignalPlans,
       loadPaymentMethods,
+      loadGlobalSignalStrength,
     ]);
 
   useEffect(() => {
