@@ -528,6 +528,7 @@ const AdminDashboard: React.FC<
     'funding',
     'withdrawal-code',
     'settings',
+    'global-signal-strength',
   ] as const;
 
   const initialSection =
