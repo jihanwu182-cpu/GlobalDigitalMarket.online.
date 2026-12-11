@@ -84,6 +84,9 @@ const TransactionNotifications: React.FC = () => {
 
   const position = positions[currentIndex % positions.length];
 
+  console.log("NOTIFICATION INDEX:", currentIndex);
+  console.log("NOTIFICATION POSITION:", position);
+  
   const notification = (
     <Box
       key={currentIndex}
