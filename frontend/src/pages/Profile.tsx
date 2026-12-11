@@ -1,3 +1,4 @@
+
 import React, {
   useEffect,
   useMemo,
@@ -44,9 +45,21 @@ import EditIcon from '@mui/icons-material/Edit';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/apiClient';
 
-/* ============================================================
-   TYPES
-============================================================ */
+// ============================================================
+// GDM GREEN AND WHITE THEME
+// ============================================================
+
+const GREEN = '#07864B';
+const DARK_GREEN = '#056B3D';
+const PALE_GREEN = '#E9F7EF';
+const TEXT = '#17251D';
+const MUTED = '#718078';
+const BORDER = '#DCE9E0';
+const WHITE = '#FFFFFF';
+
+// ============================================================
+// TYPES
+// ============================================================
 
 interface UserProfile {
   name: string;
@@ -62,9 +75,9 @@ interface UserProfile {
   referralCode?: string;
 }
 
-/* ============================================================
-   COUNTRIES
-============================================================ */
+// ============================================================
+// COUNTRIES
+// ============================================================
 
 const COUNTRIES = [
   'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Argentina', 'Armenia',
@@ -96,12 +109,12 @@ const COUNTRIES = [
   'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan', 'Tuvalu',
   'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States',
   'Uruguay', 'Uzbekistan', 'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam',
-  'Yemen', 'Zambia', 'Zimbabwe'
+  'Yemen', 'Zambia', 'Zimbabwe',
 ];
 
-/* ============================================================
-   PROFILE COMPONENT
-============================================================ */
+// ============================================================
+// PROFILE COMPONENT
+// ============================================================
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
@@ -110,6 +123,7 @@ const Profile: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -125,9 +139,9 @@ const Profile: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [country, setCountry] = useState('');
 
-  /* ==========================================================
-     LOAD PROFILE
-  ========================================================== */
+  // ==========================================================
+  // LOAD PROFILE
+  // ==========================================================
 
   const loadProfile = async () => {
     try {
@@ -141,16 +155,27 @@ const Profile: React.FC = () => {
         const data = response.data || {};
         loadedUser = data.user || data;
       } catch (backendError) {
-        console.warn('Backend profile endpoint unavailable.', backendError);
+        console.warn(
+          'Backend profile endpoint unavailable.',
+          backendError
+        );
       }
 
       if (!loadedUser) {
-        const possibleKeys = ['user', 'currentUser', 'authUser', 'profile'];
+        const possibleKeys = [
+          'user',
+          'currentUser',
+          'authUser',
+          'profile',
+        ];
+
         for (const key of possibleKeys) {
           const stored = localStorage.getItem(key);
           if (!stored) continue;
+
           try {
             const parsed = JSON.parse(stored);
+
             if (parsed && typeof parsed === 'object') {
               loadedUser = parsed;
               break;
@@ -170,8 +195,12 @@ const Profile: React.FC = () => {
         if (token) {
           try {
             const parts = token.split('.');
+
             if (parts.length === 3) {
-              const normalized = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+              const normalized = parts[1]
+                .replace(/-/g, '+')
+                .replace(/_/g, '/');
+
               loadedUser = JSON.parse(atob(normalized));
             }
           } catch {
@@ -182,24 +211,78 @@ const Profile: React.FC = () => {
 
       const user = loadedUser || {};
 
-      const firstName = String(user.firstName || user.first_name || '').trim();
-      const lastName = String(user.lastName || user.last_name || '').trim();
+      const firstName = String(
+        user.firstName || user.first_name || ''
+      ).trim();
+
+      const lastName = String(
+        user.lastName || user.last_name || ''
+      ).trim();
+
       const combinedName = `${firstName} ${lastName}`.trim();
 
       const loadedProfile: UserProfile = {
-        name: String(user.name || user.fullName || user.full_name || combinedName || '').trim(),
-        email: String(user.email || user.emailAddress || '').trim(),
-        username: String(user.username || user.userName || '').trim(),
-        accountId: String(user.accountId || user.account_id || user.id || user._id || '').trim(),
-        phone: String(user.phone || user.phoneNumber || '').trim(),
+        name: String(
+          user.name ||
+          user.fullName ||
+          user.full_name ||
+          combinedName ||
+          ''
+        ).trim(),
+
+        email: String(
+          user.email || user.emailAddress || ''
+        ).trim(),
+
+        username: String(
+          user.username || user.userName || ''
+        ).trim(),
+
+        accountId: String(
+          user.accountId ||
+          user.account_id ||
+          user.id ||
+          user._id ||
+          ''
+        ).trim(),
+
+        phone: String(
+          user.phone || user.phoneNumber || ''
+        ).trim(),
+
         country: String(user.country || '').trim(),
-        profilePhoto: String(user.profilePhoto || user.avatar || user.photo || user.image || '').trim(),
+
+        profilePhoto: String(
+          user.profilePhoto ||
+          user.avatar ||
+          user.photo ||
+          user.image ||
+          ''
+        ).trim(),
+
         kycStatus: String(
-          user.identityVerificationStatus || user.kycStatus || user.kyc_status || 'PENDING'
+          user.identityVerificationStatus ||
+          user.kycStatus ||
+          user.kyc_status ||
+          'PENDING'
         ).toUpperCase(),
-        balance: Number(user.account?.balance ?? user.balance ?? 0),
-        currency: String(user.account?.currency || user.preferredCurrency || user.currency || 'USD'),
-        referralCode: String(user.referralCode || user.referral_code || '').trim(),
+
+        balance: Number(
+          user.account?.balance ?? user.balance ?? 0
+        ),
+
+        currency: String(
+          user.account?.currency ||
+          user.preferredCurrency ||
+          user.currency ||
+          'USD'
+        ),
+
+        referralCode: String(
+          user.referralCode ||
+          user.referral_code ||
+          ''
+        ).trim(),
       };
 
       setProfile(loadedProfile);
@@ -207,6 +290,7 @@ const Profile: React.FC = () => {
       setUsername(loadedProfile.username);
       setPhone(loadedProfile.phone || '');
       setCountry(loadedProfile.country || '');
+
     } catch (err) {
       console.error('Profile loading error:', err);
       setError('Unable to load your account profile.');
@@ -219,9 +303,9 @@ const Profile: React.FC = () => {
     loadProfile();
   }, []);
 
-  /* ==========================================================
-     HELPERS
-  ========================================================== */
+  // ==========================================================
+  // HELPERS
+  // ==========================================================
 
   const displayName = useMemo(() => {
     if (profile.name) return profile.name;
@@ -232,23 +316,38 @@ const Profile: React.FC = () => {
   const initials = useMemo(() => {
     const source = profile.name || profile.username || 'A';
     const parts = source.trim().split(/\s+/).filter(Boolean);
+
     if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      return (
+        parts[0][0] +
+        parts[parts.length - 1][0]
+      ).toUpperCase();
     }
+
     return (parts[0]?.[0] || 'A').toUpperCase();
   }, [profile.name, profile.username]);
 
   const kycColor = (status?: string) => {
     const s = (status || '').toUpperCase();
-    if (s === 'APPROVED' || s === 'VERIFIED') return 'success';
-    if (s === 'PENDING' || s === 'PROCESSING') return 'warning';
-    if (s === 'REJECTED') return 'error';
+
+    if (s === 'APPROVED' || s === 'VERIFIED') {
+      return 'success';
+    }
+
+    if (s === 'PENDING' || s === 'PROCESSING') {
+      return 'warning';
+    }
+
+    if (s === 'REJECTED') {
+      return 'error';
+    }
+
     return 'default';
   };
 
-  /* ==========================================================
-     SAVE PROFILE
-  ========================================================== */
+  // ==========================================================
+  // SAVE PROFILE
+  // ==========================================================
 
   const handleSave = async () => {
     setError('');
@@ -261,6 +360,7 @@ const Profile: React.FC = () => {
       setError('Please enter your full name.');
       return;
     }
+
     if (!trimmedUsername) {
       setError('Please enter your username.');
       return;
@@ -268,6 +368,7 @@ const Profile: React.FC = () => {
 
     try {
       setSaving(true);
+
       let backendSaved = false;
 
       try {
@@ -277,19 +378,32 @@ const Profile: React.FC = () => {
           phone: phone.trim(),
           country: country.trim(),
         });
+
         backendSaved = true;
+
       } catch (backendError) {
-        console.warn('Backend profile update unavailable.', backendError);
+        console.warn(
+          'Backend profile update unavailable.',
+          backendError
+        );
       }
 
-      const possibleKeys = ['user', 'currentUser', 'authUser', 'profile'];
+      const possibleKeys = [
+        'user',
+        'currentUser',
+        'authUser',
+        'profile',
+      ];
+
       let updated = false;
 
       for (const key of possibleKeys) {
         const stored = localStorage.getItem(key);
         if (!stored) continue;
+
         try {
           const parsed = JSON.parse(stored);
+
           if (parsed && typeof parsed === 'object') {
             localStorage.setItem(
               key,
@@ -301,6 +415,7 @@ const Profile: React.FC = () => {
                 country: country.trim(),
               })
             );
+
             updated = true;
             break;
           }
@@ -337,6 +452,7 @@ const Profile: React.FC = () => {
           ? 'Your profile has been updated successfully.'
           : 'Your profile has been updated on this device.'
       );
+
     } catch (err) {
       console.error('Profile update error:', err);
       setError('Unable to update your profile.');
@@ -345,11 +461,13 @@ const Profile: React.FC = () => {
     }
   };
 
-  /* ==========================================================
-     UPLOAD PHOTO
-  ========================================================== */
+  // ==========================================================
+  // UPLOAD PHOTO
+  // ==========================================================
 
-  const handlePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -357,6 +475,7 @@ const Profile: React.FC = () => {
       setError('Please select a valid image file.');
       return;
     }
+
     if (file.size > 5 * 1024 * 1024) {
       setError('Image must be smaller than 5MB.');
       return;
@@ -370,9 +489,15 @@ const Profile: React.FC = () => {
       const formData = new FormData();
       formData.append('photo', file);
 
-      const response = await apiClient.post('/auth/profile/photo', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const response = await apiClient.post(
+        '/auth/profile/photo',
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
 
       const newPhotoUrl =
         response.data?.url ||
@@ -382,19 +507,34 @@ const Profile: React.FC = () => {
         '';
 
       if (newPhotoUrl) {
-        setProfile((prev) => ({ ...prev, profilePhoto: newPhotoUrl }));
+        setProfile((prev) => ({
+          ...prev,
+          profilePhoto: newPhotoUrl,
+        }));
 
-        const possibleKeys = ['user', 'currentUser', 'authUser', 'profile'];
+        const possibleKeys = [
+          'user',
+          'currentUser',
+          'authUser',
+          'profile',
+        ];
+
         for (const key of possibleKeys) {
           const stored = localStorage.getItem(key);
           if (!stored) continue;
+
           try {
             const parsed = JSON.parse(stored);
+
             if (parsed && typeof parsed === 'object') {
               localStorage.setItem(
                 key,
-                JSON.stringify({ ...parsed, profilePhoto: newPhotoUrl })
+                JSON.stringify({
+                  ...parsed,
+                  profilePhoto: newPhotoUrl,
+                })
               );
+
               break;
             }
           } catch {
@@ -403,92 +543,174 @@ const Profile: React.FC = () => {
         }
 
         setSuccess('Profile photo updated successfully.');
+
       } else {
         setError('Photo uploaded but no URL was returned.');
       }
+
     } catch (err: any) {
       console.error('Photo upload error:', err);
+
       setError(
-        err?.response?.data?.message || 'Unable to upload profile photo. Please try again.'
+        err?.response?.data?.message ||
+        'Unable to upload profile photo. Please try again.'
       );
+
     } finally {
       setUploadingPhoto(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
-  /* ==========================================================
-     LOGOUT
-  ========================================================== */
+  // ==========================================================
+  // LOGOUT
+  // ==========================================================
 
   const handleLogout = () => {
-    ['token', 'accessToken', 'authToken', 'user', 'currentUser', 'authUser', 'profile'].forEach(
-      (key) => localStorage.removeItem(key)
-    );
+    [
+      'token',
+      'accessToken',
+      'authToken',
+      'user',
+      'currentUser',
+      'authUser',
+      'profile',
+    ].forEach((key) => localStorage.removeItem(key));
+
     navigate('/login');
   };
 
-  /* ==========================================================
-     STYLES
-  ========================================================== */
+  // ==========================================================
+  // INPUT STYLES
+  // ==========================================================
 
   const inputSx = {
-    '& .MuiInputLabel-root': { color: '#9eb3ff' },
-    '& .MuiInputLabel-root.Mui-focused': { color: '#5ce8ff' },
+    '& .MuiInputLabel-root': {
+      color: MUTED,
+    },
+
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: GREEN,
+    },
+
     '& .MuiOutlinedInput-root': {
-      color: '#fff',
+      color: TEXT,
       borderRadius: 2.5,
-      backgroundColor: 'rgba(255,255,255,0.03)',
-      '& fieldset': { borderColor: 'rgba(140,170,255,0.25)' },
-      '&:hover fieldset': { borderColor: 'rgba(92,232,255,0.6)' },
-      '&.Mui-focused fieldset': { borderColor: '#5ce8ff' },
+      backgroundColor: WHITE,
+
+      '& fieldset': {
+        borderColor: BORDER,
+      },
+
+      '&:hover fieldset': {
+        borderColor: GREEN,
+      },
+
+      '&.Mui-focused fieldset': {
+        borderColor: GREEN,
+        borderWidth: 2,
+      },
     },
   };
 
-  /* ==========================================================
-     RENDER
-  ========================================================== */
+  // ==========================================================
+  // CARD STYLES
+  // ==========================================================
+
+  const cardSx = {
+    borderRadius: 4,
+    backgroundColor: WHITE,
+    color: TEXT,
+    border: `1px solid ${BORDER}`,
+    boxShadow: '0 8px 28px rgba(5, 107, 61, 0.06)',
+  };
+
+  const sectionTitleSx = {
+    fontSize: 20,
+    fontWeight: 800,
+    color: TEXT,
+  };
+
+  const detailLabelSx = {
+    color: MUTED,
+    fontSize: 11,
+    fontWeight: 800,
+    letterSpacing: 0.8,
+  };
+
+  // ==========================================================
+  // RENDER
+  // ==========================================================
 
   return (
     <Box
       sx={{
         minHeight: '100vh',
-        color: '#fff',
+        color: TEXT,
         background:
-          'radial-gradient(ellipse at top right, rgba(30,90,220,0.18), transparent 45%), radial-gradient(ellipse at bottom left, rgba(10,40,120,0.25), transparent 50%), linear-gradient(180deg, #020617 0%, #0a1628 40%, #0f1c3d 100%)',
+          'linear-gradient(180deg, #FFFFFF 0%, #F4FAF6 55%, #E9F7EF 100%)',
         pb: 8,
       }}
     >
-      {/* TOP BAR */}
+      {/* ======================================================
+          TOP BAR
+      ====================================================== */}
+
       <Box
         sx={{
           position: 'sticky',
           top: 0,
           zIndex: 30,
-          background: 'rgba(2,6,23,0.85)',
+          background: 'rgba(255,255,255,0.94)',
           backdropFilter: 'blur(20px)',
-          borderBottom: '1px solid rgba(100,140,255,0.12)',
+          borderBottom: `1px solid ${BORDER}`,
         }}
       >
         <Container maxWidth="lg">
-          <Stack direction="row" alignItems="center" spacing={2} sx={{ py: 1.75 }}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={2}
+            sx={{ py: 1.75 }}
+          >
             <IconButton
               onClick={() => navigate('/dashboard')}
               sx={{
-                color: '#fff',
-                background: 'rgba(99,102,241,0.15)',
-                border: '1px solid rgba(99,102,241,0.25)',
-                '&:hover': { background: 'rgba(99,102,241,0.3)' },
+                color: GREEN,
+                background: PALE_GREEN,
+                border: `1px solid ${BORDER}`,
+                '&:hover': {
+                  background: '#D5F0E0',
+                },
               }}
             >
               <ArrowBackIcon fontSize="small" />
             </IconButton>
 
             <Box sx={{ flexGrow: 1 }}>
-              <Typography sx={{ fontSize: { xs: 17, sm: 19 }, fontWeight: 800, letterSpacing: -0.3 }}>
+              <Typography
+                sx={{
+                  fontSize: { xs: 17, sm: 19 },
+                  fontWeight: 800,
+                  color: TEXT,
+                  letterSpacing: -0.3,
+                }}
+              >
                 Account Profile
               </Typography>
-              <Typography sx={{ color: '#64748b', fontSize: 11, letterSpacing: 1.2, mt: 0.2 }}>
+
+              <Typography
+                sx={{
+                  color: GREEN,
+                  fontSize: 11,
+                  letterSpacing: 1.2,
+                  fontWeight: 800,
+                  mt: 0.2,
+                }}
+              >
                 GLOBAL DIGITAL MARKET
               </Typography>
             </Box>
@@ -497,11 +719,13 @@ const Profile: React.FC = () => {
               onClick={handleLogout}
               startIcon={<LogoutIcon sx={{ fontSize: 18 }} />}
               sx={{
-                color: '#f87171',
+                color: '#C62828',
                 textTransform: 'none',
-                fontWeight: 600,
+                fontWeight: 700,
                 display: { xs: 'none', sm: 'flex' },
-                '&:hover': { background: 'rgba(248,113,113,0.08)' },
+                '&:hover': {
+                  background: '#FDECEC',
+                },
               }}
             >
               Logout
@@ -510,61 +734,110 @@ const Profile: React.FC = () => {
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: { xs: 3.5, md: 5 } }}>
-        {/* PAGE HEADER */}
+      <Container
+        maxWidth="lg"
+        sx={{
+          py: { xs: 3.5, md: 5 },
+        }}
+      >
+        {/* ======================================================
+            PAGE HEADER
+        ====================================================== */}
+
         <Box sx={{ mb: 4 }}>
           <Typography
             sx={{
               fontSize: { xs: 28, md: 36 },
               fontWeight: 900,
               letterSpacing: -1.2,
-              background: 'linear-gradient(90deg, #fff 0%, #93c5fd 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: DARK_GREEN,
             }}
           >
             Your Profile
           </Typography>
-          <Typography sx={{ color: '#64748b', mt: 0.8, fontSize: 15 }}>
+
+          <Typography
+            sx={{
+              color: MUTED,
+              mt: 0.8,
+              fontSize: 15,
+            }}
+          >
             Manage your personal information and account settings
           </Typography>
         </Box>
 
+        {/* ======================================================
+            ALERTS
+        ====================================================== */}
+
         {error && (
-          <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2.5, borderRadius: 3 }}>
+          <Alert
+            severity="error"
+            onClose={() => setError('')}
+            sx={{
+              mb: 2.5,
+              borderRadius: 3,
+            }}
+          >
             {error}
           </Alert>
         )}
+
         {success && (
-          <Alert severity="success" onClose={() => setSuccess('')} sx={{ mb: 2.5, borderRadius: 3 }}>
+          <Alert
+            severity="success"
+            onClose={() => setSuccess('')}
+            sx={{
+              mb: 2.5,
+              borderRadius: 3,
+            }}
+          >
             {success}
           </Alert>
         )}
 
-        {/* PROFILE HERO */}
+        {/* ======================================================
+            PROFILE HERO
+        ====================================================== */}
+
         <Card
           sx={{
             mb: 4,
             borderRadius: 5,
             overflow: 'hidden',
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%)',
-            border: '1px solid rgba(147,197,253,0.15)',
-            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)',
+            color: WHITE,
+            background:
+              'linear-gradient(135deg, #056B3D 0%, #07864B 55%, #20A464 100%)',
+            border: '1px solid rgba(5,107,61,0.12)',
+            boxShadow: '0 20px 45px rgba(5,107,61,0.16)',
           }}
         >
-          <CardContent sx={{ p: { xs: 3, md: 4.5 } }}>
+          <CardContent
+            sx={{
+              p: { xs: 3, md: 4.5 },
+            }}
+          >
             {loading ? (
-              <Stack alignItems="center" spacing={2} sx={{ py: 5 }}>
-                <CircularProgress sx={{ color: '#60a5fa' }} />
-                <Typography sx={{ color: '#94a3b8' }}>Loading profile...</Typography>
+              <Stack
+                alignItems="center"
+                spacing={2}
+                sx={{ py: 5 }}
+              >
+                <CircularProgress sx={{ color: WHITE }} />
+
+                <Typography sx={{ color: '#E9F7EF' }}>
+                  Loading profile...
+                </Typography>
               </Stack>
             ) : (
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={3.5}
-                alignItems={{ xs: 'center', sm: 'center' }}
+                alignItems="center"
               >
                 {/* AVATAR */}
+
                 <Box sx={{ position: 'relative' }}>
                   <Avatar
                     src={profile.profilePhoto || undefined}
@@ -573,9 +846,11 @@ const Profile: React.FC = () => {
                       height: 110,
                       fontSize: 36,
                       fontWeight: 800,
-                      background: 'linear-gradient(135deg, #38bdf8, #6366f1)',
-                      border: '4px solid rgba(255,255,255,0.15)',
-                      boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
+                      color: DARK_GREEN,
+                      background: WHITE,
+                      border: '4px solid rgba(255,255,255,0.7)',
+                      boxShadow:
+                        '0 10px 30px rgba(0,0,0,0.16)',
                     }}
                   >
                     {!profile.profilePhoto && initials}
@@ -590,15 +865,21 @@ const Profile: React.FC = () => {
                       right: 2,
                       width: 38,
                       height: 38,
-                      background: 'linear-gradient(135deg, #10b981, #059669)',
-                      color: '#fff',
-                      border: '2px solid #0f172a',
-                      boxShadow: '0 4px 12px rgba(16,185,129,0.4)',
-                      '&:hover': { background: 'linear-gradient(135deg, #059669, #047857)' },
+                      background: WHITE,
+                      color: GREEN,
+                      border: '2px solid #D5F0E0',
+                      boxShadow:
+                        '0 4px 12px rgba(0,0,0,0.12)',
+                      '&:hover': {
+                        background: PALE_GREEN,
+                      },
                     }}
                   >
                     {uploadingPhoto ? (
-                      <CircularProgress size={18} color="inherit" />
+                      <CircularProgress
+                        size={18}
+                        sx={{ color: GREEN }}
+                      />
                     ) : (
                       <PhotoCameraIcon sx={{ fontSize: 18 }} />
                     )}
@@ -613,12 +894,35 @@ const Profile: React.FC = () => {
                   />
                 </Box>
 
-                {/* INFO */}
-                <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' } }}>
-                  <Typography sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 900, letterSpacing: -0.8 }}>
+                {/* PROFILE INFORMATION */}
+
+                <Box
+                  sx={{
+                    flexGrow: 1,
+                    textAlign: {
+                      xs: 'center',
+                      sm: 'left',
+                    },
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: { xs: 26, md: 32 },
+                      fontWeight: 900,
+                      letterSpacing: -0.8,
+                      color: WHITE,
+                    }}
+                  >
                     {displayName}
                   </Typography>
-                  <Typography sx={{ color: '#93c5fd', mt: 0.5, fontSize: 15 }}>
+
+                  <Typography
+                    sx={{
+                      color: '#E9F7EF',
+                      mt: 0.5,
+                      fontSize: 15,
+                    }}
+                  >
                     {profile.email || 'Email not available'}
                   </Typography>
 
@@ -626,26 +930,37 @@ const Profile: React.FC = () => {
                     direction="row"
                     spacing={1}
                     sx={{ mt: 2 }}
-                    justifyContent={{ xs: 'center', sm: 'flex-start' }}
+                    justifyContent={{
+                      xs: 'center',
+                      sm: 'flex-start',
+                    }}
                     flexWrap="wrap"
                     useFlexGap
                   >
                     <Chip
-                      icon={<VerifiedUserIcon sx={{ fontSize: 16 }} />}
+                      icon={
+                        <VerifiedUserIcon sx={{ fontSize: 16 }} />
+                      }
                       label={profile.kycStatus || 'PENDING'}
                       size="small"
                       color={kycColor(profile.kycStatus) as any}
-                      sx={{ fontWeight: 700, height: 28 }}
+                      sx={{
+                        fontWeight: 700,
+                        height: 28,
+                      }}
                     />
+
                     <Chip
-                      icon={<SecurityIcon sx={{ fontSize: 16 }} />}
+                      icon={
+                        <SecurityIcon sx={{ fontSize: 16 }} />
+                      }
                       label="Protected"
                       size="small"
                       sx={{
                         fontWeight: 700,
                         height: 28,
-                        background: 'rgba(255,255,255,0.1)',
-                        color: '#e0f2fe',
+                        background: 'rgba(255,255,255,0.18)',
+                        color: WHITE,
                       }}
                     />
                   </Stack>
@@ -655,27 +970,39 @@ const Profile: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* CONTENT GRID */}
+        {/* ======================================================
+            CONTENT GRID
+        ====================================================== */}
+
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: '1.4fr 0.9fr' },
+            gridTemplateColumns: {
+              xs: '1fr',
+              lg: '1.4fr 0.9fr',
+            },
             gap: 3,
           }}
         >
-          {/* LEFT - PERSONAL INFO */}
-          <Card
-            sx={{
-              borderRadius: 4,
-              background: 'rgba(15,23,42,0.7)',
-              border: '1px solid rgba(100,140,255,0.12)',
-              backdropFilter: 'blur(12px)',
-            }}
-          >
-            <CardContent sx={{ p: { xs: 2.5, md: 3.5 } }}>
-              <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 3 }}>
-                <EditIcon sx={{ color: '#60a5fa', fontSize: 22 }} />
-                <Typography sx={{ fontSize: 20, fontWeight: 800 }}>
+          {/* ====================================================
+              LEFT - PERSONAL INFORMATION
+          ==================================================== */}
+
+          <Card sx={cardSx}>
+            <CardContent
+              sx={{
+                p: { xs: 2.5, md: 3.5 },
+              }}
+            >
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={1.5}
+                sx={{ mb: 3 }}
+              >
+                <EditIcon sx={{ color: GREEN, fontSize: 22 }} />
+
+                <Typography sx={sectionTitleSx}>
                   Personal Information
                 </Typography>
               </Stack>
@@ -687,7 +1014,11 @@ const Profile: React.FC = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   InputProps={{
-                    startAdornment: <PersonOutlineIcon sx={{ color: '#60a5fa', mr: 1.2 }} />,
+                    startAdornment: (
+                      <PersonOutlineIcon
+                        sx={{ color: GREEN, mr: 1.2 }}
+                      />
+                    ),
                   }}
                   sx={inputSx}
                 />
@@ -698,12 +1029,16 @@ const Profile: React.FC = () => {
                   value={profile.email || 'Email not available'}
                   disabled
                   InputProps={{
-                    startAdornment: <EmailOutlinedIcon sx={{ color: '#60a5fa', mr: 1.2 }} />,
+                    startAdornment: (
+                      <EmailOutlinedIcon
+                        sx={{ color: GREEN, mr: 1.2 }}
+                      />
+                    ),
                   }}
                   sx={{
                     ...inputSx,
                     '& .MuiInputBase-input.Mui-disabled': {
-                      WebkitTextFillColor: '#94a3b8',
+                      WebkitTextFillColor: MUTED,
                     },
                   }}
                 />
@@ -714,7 +1049,11 @@ const Profile: React.FC = () => {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   InputProps={{
-                    startAdornment: <BadgeOutlinedIcon sx={{ color: '#60a5fa', mr: 1.2 }} />,
+                    startAdornment: (
+                      <BadgeOutlinedIcon
+                        sx={{ color: GREEN, mr: 1.2 }}
+                      />
+                    ),
                   }}
                   sx={inputSx}
                 />
@@ -725,36 +1064,62 @@ const Profile: React.FC = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   InputProps={{
-                    startAdornment: <PhoneIcon sx={{ color: '#60a5fa', mr: 1.2 }} />,
+                    startAdornment: (
+                      <PhoneIcon
+                        sx={{ color: GREEN, mr: 1.2 }}
+                      />
+                    ),
                   }}
                   sx={inputSx}
                 />
 
                 <FormControl fullWidth sx={inputSx}>
                   <InputLabel>Country</InputLabel>
+
                   <Select
                     label="Country"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    startAdornment={<PublicIcon sx={{ color: '#60a5fa', mr: 1.2 }} />}
+                    startAdornment={
+                      <PublicIcon
+                        sx={{ color: GREEN, mr: 1.2 }}
+                      />
+                    }
+                    MenuProps={{
+                      PaperProps: {
+                        sx: {
+                          backgroundColor: WHITE,
+                          color: TEXT,
+                          border: `1px solid ${BORDER}`,
+                          maxHeight: 350,
+                        },
+                      },
+                    }}
                     sx={{
-                      color: '#fff',
+                      color: TEXT,
                       borderRadius: 2.5,
+
                       '.MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(140,170,255,0.25)',
+                        borderColor: BORDER,
                       },
+
                       '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(92,232,255,0.6)',
+                        borderColor: GREEN,
                       },
+
                       '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#5ce8ff',
+                        borderColor: GREEN,
                       },
-                      '.MuiSvgIcon-root': { color: '#9eb3ff' },
+
+                      '.MuiSvgIcon-root': {
+                        color: GREEN,
+                      },
                     }}
                   >
                     <MenuItem value="">
                       <em>Select your country</em>
                     </MenuItem>
+
                     {COUNTRIES.map((c) => (
                       <MenuItem key={c} value={c}>
                         {c}
@@ -776,15 +1141,27 @@ const Profile: React.FC = () => {
                   fontWeight: 800,
                   fontSize: 15,
                   borderRadius: 3,
-                  background: 'linear-gradient(90deg, #10b981, #059669)',
-                  boxShadow: '0 8px 20px rgba(16,185,129,0.25)',
+                  background:
+                    'linear-gradient(90deg, #07864B, #056B3D)',
+                  boxShadow:
+                    '0 8px 20px rgba(7,134,75,0.18)',
+
                   '&:hover': {
-                    background: 'linear-gradient(90deg, #059669, #047857)',
+                    background:
+                      'linear-gradient(90deg, #056B3D, #04552F)',
+                  },
+
+                  '&:disabled': {
+                    background: '#A5D6B9',
+                    color: WHITE,
                   },
                 }}
               >
                 {saving ? (
-                  <CircularProgress size={22} sx={{ color: '#fff' }} />
+                  <CircularProgress
+                    size={22}
+                    sx={{ color: WHITE }}
+                  />
                 ) : (
                   'Save Changes'
                 )}
@@ -792,75 +1169,134 @@ const Profile: React.FC = () => {
             </CardContent>
           </Card>
 
-          {/* RIGHT COLUMN */}
+          {/* ====================================================
+              RIGHT COLUMN
+          ==================================================== */}
+
           <Stack spacing={3}>
             {/* ACCOUNT DETAILS */}
-            <Card
-              sx={{
-                borderRadius: 4,
-                background: 'rgba(15,23,42,0.7)',
-                border: '1px solid rgba(100,140,255,0.12)',
-                backdropFilter: 'blur(12px)',
-              }}
-            >
+
+            <Card sx={cardSx}>
               <CardContent sx={{ p: 3 }}>
-                <Typography sx={{ fontSize: 18, fontWeight: 800, mb: 2.5 }}>
+                <Typography
+                  sx={{
+                    fontSize: 18,
+                    fontWeight: 800,
+                    color: TEXT,
+                    mb: 2.5,
+                  }}
+                >
                   Account Overview
                 </Typography>
 
                 <Stack spacing={2.2}>
                   <Box>
-                    <Typography sx={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: 0.8 }}>
+                    <Typography sx={detailLabelSx}>
                       ACCOUNT ID
                     </Typography>
-                    <Typography sx={{ mt: 0.6, fontSize: 13.5, fontWeight: 600, wordBreak: 'break-all' }}>
+
+                    <Typography
+                      sx={{
+                        mt: 0.6,
+                        fontSize: 13.5,
+                        fontWeight: 600,
+                        color: TEXT,
+                        wordBreak: 'break-all',
+                      }}
+                    >
                       {profile.accountId || 'Not available'}
                     </Typography>
                   </Box>
 
-                  <Divider sx={{ borderColor: 'rgba(255,255,255,0.06)' }} />
+                  <Divider sx={{ borderColor: BORDER }} />
 
                   <Box>
-                    <Typography sx={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: 0.8 }}>
+                    <Typography sx={detailLabelSx}>
                       KYC STATUS
                     </Typography>
+
                     <Chip
-                      icon={<VerifiedUserIcon sx={{ fontSize: 16 }} />}
+                      icon={
+                        <VerifiedUserIcon sx={{ fontSize: 16 }} />
+                      }
                       label={profile.kycStatus || 'PENDING'}
                       size="small"
                       color={kycColor(profile.kycStatus) as any}
-                      sx={{ mt: 1, fontWeight: 700 }}
+                      sx={{
+                        mt: 1,
+                        fontWeight: 700,
+                      }}
                     />
                   </Box>
 
-                  <Divider sx={{ borderColor: 'rgba(255,255,255,0.06)' }} />
+                  <Divider sx={{ borderColor: BORDER }} />
 
                   <Box>
-                    <Typography sx={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: 0.8 }}>
+                    <Typography sx={detailLabelSx}>
                       AVAILABLE BALANCE
                     </Typography>
-                    <Stack direction="row" spacing={1.2} alignItems="center" sx={{ mt: 0.8 }}>
-                      <AccountBalanceWalletIcon sx={{ color: '#38bdf8', fontSize: 22 }} />
-                      <Typography sx={{ fontWeight: 800, fontSize: 18 }}>
+
+                    <Stack
+                      direction="row"
+                      spacing={1.2}
+                      alignItems="center"
+                      sx={{ mt: 0.8 }}
+                    >
+                      <AccountBalanceWalletIcon
+                        sx={{
+                          color: GREEN,
+                          fontSize: 22,
+                        }}
+                      />
+
+                      <Typography
+                        sx={{
+                          color: DARK_GREEN,
+                          fontWeight: 800,
+                          fontSize: 18,
+                        }}
+                      >
                         {profile.currency || 'USD'}{' '}
-                        {Number(profile.balance || 0).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {Number(profile.balance || 0).toLocaleString(
+                          undefined,
+                          {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          }
+                        )}
                       </Typography>
                     </Stack>
                   </Box>
 
                   {profile.referralCode && (
                     <>
-                      <Divider sx={{ borderColor: 'rgba(255,255,255,0.06)' }} />
+                      <Divider sx={{ borderColor: BORDER }} />
+
                       <Box>
-                        <Typography sx={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: 0.8 }}>
+                        <Typography sx={detailLabelSx}>
                           REFERRAL CODE
                         </Typography>
-                        <Stack direction="row" spacing={1.2} alignItems="center" sx={{ mt: 0.8 }}>
-                          <CardGiftcardIcon sx={{ color: '#38bdf8', fontSize: 20 }} />
-                          <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
+
+                        <Stack
+                          direction="row"
+                          spacing={1.2}
+                          alignItems="center"
+                          sx={{ mt: 0.8 }}
+                        >
+                          <CardGiftcardIcon
+                            sx={{
+                              color: GREEN,
+                              fontSize: 20,
+                            }}
+                          />
+
+                          <Typography
+                            sx={{
+                              color: DARK_GREEN,
+                              fontWeight: 700,
+                              fontSize: 15,
+                            }}
+                          >
                             {profile.referralCode}
                           </Typography>
                         </Stack>
@@ -872,37 +1308,57 @@ const Profile: React.FC = () => {
             </Card>
 
             {/* SECURITY */}
-            <Card
-              sx={{
-                borderRadius: 4,
-                background: 'rgba(15,23,42,0.7)',
-                border: '1px solid rgba(100,140,255,0.12)',
-                backdropFilter: 'blur(12px)',
-              }}
-            >
+
+            <Card sx={cardSx}>
               <CardContent sx={{ p: 3 }}>
-                <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1.5 }}>
-                  <SecurityIcon sx={{ color: '#60a5fa' }} />
-                  <Typography sx={{ fontSize: 18, fontWeight: 800 }}>Security</Typography>
+                <Stack
+                  direction="row"
+                  spacing={1.5}
+                  alignItems="center"
+                  sx={{ mb: 1.5 }}
+                >
+                  <SecurityIcon sx={{ color: GREEN }} />
+
+                  <Typography
+                    sx={{
+                      fontSize: 18,
+                      fontWeight: 800,
+                      color: TEXT,
+                    }}
+                  >
+                    Security
+                  </Typography>
                 </Stack>
-                <Typography sx={{ color: '#64748b', fontSize: 13.5, lineHeight: 1.6, mb: 2.5 }}>
-                  Protect your account with strong security settings and review your activity.
+
+                <Typography
+                  sx={{
+                    color: MUTED,
+                    fontSize: 13.5,
+                    lineHeight: 1.6,
+                    mb: 2.5,
+                  }}
+                >
+                  Protect your account with strong security settings
+                  and review your activity.
                 </Typography>
+
                 <Button
                   fullWidth
                   variant="outlined"
                   startIcon={<SecurityIcon />}
                   onClick={() => navigate('/security')}
                   sx={{
-                    color: '#e0f2fe',
-                    borderColor: 'rgba(96,165,250,0.35)',
+                    color: GREEN,
+                    borderColor: GREEN,
                     textTransform: 'none',
                     fontWeight: 700,
                     borderRadius: 2.5,
                     py: 1.2,
+
                     '&:hover': {
-                      borderColor: '#60a5fa',
-                      background: 'rgba(96,165,250,0.08)',
+                      borderColor: DARK_GREEN,
+                      color: DARK_GREEN,
+                      background: PALE_GREEN,
                     },
                   }}
                 >
@@ -912,37 +1368,57 @@ const Profile: React.FC = () => {
             </Card>
 
             {/* SETTINGS */}
-            <Card
-              sx={{
-                borderRadius: 4,
-                background: 'rgba(15,23,42,0.7)',
-                border: '1px solid rgba(100,140,255,0.12)',
-                backdropFilter: 'blur(12px)',
-              }}
-            >
+
+            <Card sx={cardSx}>
               <CardContent sx={{ p: 3 }}>
-                <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1.5 }}>
-                  <SettingsIcon sx={{ color: '#60a5fa' }} />
-                  <Typography sx={{ fontSize: 18, fontWeight: 800 }}>Settings</Typography>
+                <Stack
+                  direction="row"
+                  spacing={1.5}
+                  alignItems="center"
+                  sx={{ mb: 1.5 }}
+                >
+                  <SettingsIcon sx={{ color: GREEN }} />
+
+                  <Typography
+                    sx={{
+                      fontSize: 18,
+                      fontWeight: 800,
+                      color: TEXT,
+                    }}
+                  >
+                    Settings
+                  </Typography>
                 </Stack>
-                <Typography sx={{ color: '#64748b', fontSize: 13.5, lineHeight: 1.6, mb: 2.5 }}>
-                  Customize your preferences and manage platform settings.
+
+                <Typography
+                  sx={{
+                    color: MUTED,
+                    fontSize: 13.5,
+                    lineHeight: 1.6,
+                    mb: 2.5,
+                  }}
+                >
+                  Customize your preferences and manage platform
+                  settings.
                 </Typography>
+
                 <Button
                   fullWidth
                   variant="outlined"
                   startIcon={<SettingsIcon />}
                   onClick={() => navigate('/settings')}
                   sx={{
-                    color: '#e0f2fe',
-                    borderColor: 'rgba(96,165,250,0.35)',
+                    color: GREEN,
+                    borderColor: GREEN,
                     textTransform: 'none',
                     fontWeight: 700,
                     borderRadius: 2.5,
                     py: 1.2,
+
                     '&:hover': {
-                      borderColor: '#60a5fa',
-                      background: 'rgba(96,165,250,0.08)',
+                      borderColor: DARK_GREEN,
+                      color: DARK_GREEN,
+                      background: PALE_GREEN,
                     },
                   }}
                 >
@@ -953,21 +1429,32 @@ const Profile: React.FC = () => {
           </Stack>
         </Box>
 
-        {/* MOBILE LOGOUT */}
+        {/* ======================================================
+            MOBILE LOGOUT
+        ====================================================== */}
+
         <Button
           fullWidth
           variant="outlined"
           startIcon={<LogoutIcon />}
           onClick={handleLogout}
           sx={{
-            display: { xs: 'flex', sm: 'none' },
+            display: {
+              xs: 'flex',
+              sm: 'none',
+            },
             mt: 4,
-            color: '#f87171',
-            borderColor: 'rgba(248,113,113,0.3)',
+            color: '#C62828',
+            borderColor: '#E8B7B7',
             textTransform: 'none',
             fontWeight: 700,
             py: 1.4,
             borderRadius: 3,
+
+            '&:hover': {
+              borderColor: '#C62828',
+              background: '#FDECEC',
+            },
           }}
         >
           Logout
