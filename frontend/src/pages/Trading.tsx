@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -58,154 +59,50 @@ interface QuoteData {
   timestamp?: string | number | null;
 }
 
+const GREEN = '#07864B';
+const DARK_GREEN = '#056B3D';
+const PALE_GREEN = '#E9F7EF';
+const TEXT = '#17251D';
+const MUTED = '#718078';
+const BORDER = '#DCE9E0';
+const WHITE = '#FFFFFF';
+
 const TRADING_PAIRS: TradingPair[] = [
   // FOREX
-  {
-    symbol: 'EUR/USD',
-    name: 'Euro / US Dollar',
-    category: 'Forex',
-  },
-  {
-    symbol: 'GBP/USD',
-    name: 'British Pound / US Dollar',
-    category: 'Forex',
-  },
-  {
-    symbol: 'USD/JPY',
-    name: 'US Dollar / Japanese Yen',
-    category: 'Forex',
-  },
-  {
-    symbol: 'USD/CHF',
-    name: 'US Dollar / Swiss Franc',
-    category: 'Forex',
-  },
-  {
-    symbol: 'AUD/USD',
-    name: 'Australian Dollar / US Dollar',
-    category: 'Forex',
-  },
-  {
-    symbol: 'USD/CAD',
-    name: 'US Dollar / Canadian Dollar',
-    category: 'Forex',
-  },
-  {
-    symbol: 'NZD/USD',
-    name: 'New Zealand Dollar / US Dollar',
-    category: 'Forex',
-  },
-  {
-    symbol: 'EUR/GBP',
-    name: 'Euro / British Pound',
-    category: 'Forex',
-  },
-  {
-    symbol: 'EUR/JPY',
-    name: 'Euro / Japanese Yen',
-    category: 'Forex',
-  },
-  {
-    symbol: 'GBP/JPY',
-    name: 'British Pound / Japanese Yen',
-    category: 'Forex',
-  },
-  {
-    symbol: 'AUD/JPY',
-    name: 'Australian Dollar / Japanese Yen',
-    category: 'Forex',
-  },
-  {
-    symbol: 'USD/NGN',
-    name: 'US Dollar / Nigerian Naira',
-    category: 'Forex',
-  },
+  { symbol: 'EUR/USD', name: 'Euro / US Dollar', category: 'Forex' },
+  { symbol: 'GBP/USD', name: 'British Pound / US Dollar', category: 'Forex' },
+  { symbol: 'USD/JPY', name: 'US Dollar / Japanese Yen', category: 'Forex' },
+  { symbol: 'USD/CHF', name: 'US Dollar / Swiss Franc', category: 'Forex' },
+  { symbol: 'AUD/USD', name: 'Australian Dollar / US Dollar', category: 'Forex' },
+  { symbol: 'USD/CAD', name: 'US Dollar / Canadian Dollar', category: 'Forex' },
+  { symbol: 'NZD/USD', name: 'New Zealand Dollar / US Dollar', category: 'Forex' },
+  { symbol: 'EUR/GBP', name: 'Euro / British Pound', category: 'Forex' },
+  { symbol: 'EUR/JPY', name: 'Euro / Japanese Yen', category: 'Forex' },
+  { symbol: 'GBP/JPY', name: 'British Pound / Japanese Yen', category: 'Forex' },
+  { symbol: 'AUD/JPY', name: 'Australian Dollar / Japanese Yen', category: 'Forex' },
+  { symbol: 'USD/NGN', name: 'US Dollar / Nigerian Naira', category: 'Forex' },
 
   // CRYPTO
-  {
-    symbol: 'BTC/USD',
-    name: 'Bitcoin / US Dollar',
-    category: 'Crypto',
-  },
-  {
-    symbol: 'ETH/USD',
-    name: 'Ethereum / US Dollar',
-    category: 'Crypto',
-  },
-  {
-    symbol: 'BNB/USD',
-    name: 'BNB / US Dollar',
-    category: 'Crypto',
-  },
-  {
-    symbol: 'XRP/USD',
-    name: 'XRP / US Dollar',
-    category: 'Crypto',
-  },
-  {
-    symbol: 'SOL/USD',
-    name: 'Solana / US Dollar',
-    category: 'Crypto',
-  },
-  {
-    symbol: 'ADA/USD',
-    name: 'Cardano / US Dollar',
-    category: 'Crypto',
-  },
-  {
-    symbol: 'DOGE/USD',
-    name: 'Dogecoin / US Dollar',
-    category: 'Crypto',
-  },
+  { symbol: 'BTC/USD', name: 'Bitcoin / US Dollar', category: 'Crypto' },
+  { symbol: 'ETH/USD', name: 'Ethereum / US Dollar', category: 'Crypto' },
+  { symbol: 'BNB/USD', name: 'BNB / US Dollar', category: 'Crypto' },
+  { symbol: 'XRP/USD', name: 'XRP / US Dollar', category: 'Crypto' },
+  { symbol: 'SOL/USD', name: 'Solana / US Dollar', category: 'Crypto' },
+  { symbol: 'ADA/USD', name: 'Cardano / US Dollar', category: 'Crypto' },
+  { symbol: 'DOGE/USD', name: 'Dogecoin / US Dollar', category: 'Crypto' },
 
   // STOCKS
-  {
-    symbol: 'AAPL',
-    name: 'Apple Inc.',
-    category: 'Stocks',
-  },
-  {
-    symbol: 'GOOGL',
-    name: 'Alphabet Inc.',
-    category: 'Stocks',
-  },
-  {
-    symbol: 'MSFT',
-    name: 'Microsoft Corporation',
-    category: 'Stocks',
-  },
-  {
-    symbol: 'TSLA',
-    name: 'Tesla Inc.',
-    category: 'Stocks',
-  },
-  {
-    symbol: 'AMZN',
-    name: 'Amazon.com Inc.',
-    category: 'Stocks',
-  },
-  {
-    symbol: 'NVDA',
-    name: 'NVIDIA Corporation',
-    category: 'Stocks',
-  },
+  { symbol: 'AAPL', name: 'Apple Inc.', category: 'Stocks' },
+  { symbol: 'GOOGL', name: 'Alphabet Inc.', category: 'Stocks' },
+  { symbol: 'MSFT', name: 'Microsoft Corporation', category: 'Stocks' },
+  { symbol: 'TSLA', name: 'Tesla Inc.', category: 'Stocks' },
+  { symbol: 'AMZN', name: 'Amazon.com Inc.', category: 'Stocks' },
+  { symbol: 'NVDA', name: 'NVIDIA Corporation', category: 'Stocks' },
 
   // COMMODITIES
-  {
-    symbol: 'GOLD/USD',
-    name: 'Gold / US Dollar',
-    category: 'Commodities',
-  },
-  {
-    symbol: 'SILVER/USD',
-    name: 'Silver / US Dollar',
-    category: 'Commodities',
-  },
-  {
-    symbol: 'OIL/USD',
-    name: 'Crude Oil / US Dollar',
-    category: 'Commodities',
-  },
+  { symbol: 'GOLD/USD', name: 'Gold / US Dollar', category: 'Commodities' },
+  { symbol: 'SILVER/USD', name: 'Silver / US Dollar', category: 'Commodities' },
+  { symbol: 'OIL/USD', name: 'Crude Oil / US Dollar', category: 'Commodities' },
 ];
 
 const TIMEFRAMES = [
@@ -216,6 +113,40 @@ const TIMEFRAMES = [
   { label: '4H', value: '4h' },
   { label: '1D', value: '1day' },
 ];
+
+const cardSx = {
+  borderRadius: 3,
+  backgroundColor: WHITE,
+  color: TEXT,
+  border: `1px solid ${BORDER}`,
+  boxShadow: '0 4px 18px rgba(23, 37, 29, 0.05)',
+};
+
+const fieldSx = {
+  '& .MuiInputLabel-root': {
+    color: MUTED,
+  },
+  '& .MuiInputLabel-root.Mui-focused': {
+    color: GREEN,
+  },
+  '& .MuiOutlinedInput-root': {
+    color: TEXT,
+    backgroundColor: WHITE,
+    '& fieldset': {
+      borderColor: BORDER,
+    },
+    '&:hover fieldset': {
+      borderColor: GREEN,
+    },
+    '&.Mui-focused fieldset': {
+      borderColor: GREEN,
+      borderWidth: 2,
+    },
+  },
+  '& .MuiSelect-icon': {
+    color: GREEN,
+  },
+};
 
 const Trading: React.FC = () => {
   const navigate = useNavigate();
@@ -236,16 +167,13 @@ const Trading: React.FC = () => {
 
   const selectedPair = useMemo(() => {
     return (
-      TRADING_PAIRS.find(
-        (pair) => pair.symbol === symbol
-      ) || TRADING_PAIRS[0]
+      TRADING_PAIRS.find((pair) => pair.symbol === symbol) ||
+      TRADING_PAIRS[0]
     );
   }, [symbol]);
 
   const formatPrice = (price: number): string => {
-    if (!Number.isFinite(price)) {
-      return '—';
-    }
+    if (!Number.isFinite(price)) return '—';
 
     if (price >= 1000) {
       return price.toLocaleString('en-US', {
@@ -254,23 +182,17 @@ const Trading: React.FC = () => {
       });
     }
 
-    if (price >= 10) {
-      return price.toFixed(2);
-    }
+    if (price >= 10) return price.toFixed(2);
 
     return price.toFixed(4);
   };
 
   const formatDateTime = (value: string): string => {
-    if (!value) {
-      return '';
-    }
+    if (!value) return '';
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
+    if (Number.isNaN(date.getTime())) return value;
 
     return date.toLocaleString('en-US', {
       month: 'short',
@@ -301,8 +223,7 @@ const Trading: React.FC = () => {
         providerSymbol: data.providerSymbol,
         price: Number(data.price),
         change: Number(data.change) || 0,
-        changePercent:
-          Number(data.changePercent) || 0,
+        changePercent: Number(data.changePercent) || 0,
         currency: data.currency || 'USD',
         exchange: data.exchange || null,
         timestamp: data.timestamp || null,
@@ -353,8 +274,7 @@ const Trading: React.FC = () => {
         }))
         .filter(
           (item: ChartPoint) =>
-            item.datetime &&
-            Number.isFinite(item.price)
+            item.datetime && Number.isFinite(item.price)
         );
 
       setChartData(formattedData);
@@ -384,10 +304,7 @@ const Trading: React.FC = () => {
     setErrorMessage('');
     setSuccessMessage('');
 
-    await Promise.all([
-      loadQuote(),
-      loadChart(),
-    ]);
+    await Promise.all([loadQuote(), loadChart()]);
   };
 
   const handleTrade = (
@@ -400,22 +317,12 @@ const Trading: React.FC = () => {
 
     const numericAmount = Number(amount);
 
-    if (
-      !Number.isFinite(numericAmount) ||
-      numericAmount <= 0
-    ) {
-      setErrorMessage(
-        'Please enter a valid trade amount.'
-      );
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setErrorMessage('Please enter a valid trade amount.');
       return;
     }
 
-    /*
-     * This does NOT execute a financial trade.
-     * The backend trade execution endpoint must be
-     * connected and validated before real orders
-     * can change a user's balance or positions.
-     */
+    // This prepares an order only. It does not execute a real trade.
     setSuccessMessage(
       `${side} order prepared for ${symbol} for $${numericAmount.toLocaleString(
         'en-US',
@@ -435,34 +342,32 @@ const Trading: React.FC = () => {
 
   const change = quote?.change ?? 0;
   const changePercent = quote?.changePercent ?? 0;
+  const isPositive = changePercent >= 0;
 
   return (
     <Box
       sx={{
         minHeight: '100vh',
-        background:
-          'linear-gradient(180deg,#030a2c 0%,#071453 50%,#091b68 100%)',
-        color: '#fff',
+        background: '#F6FAF7',
+        color: TEXT,
         pb: 6,
       }}
     >
       {/* HEADER */}
-
       <Box
         sx={{
-          background: 'rgba(3,10,44,0.96)',
-          borderBottom:
-            '1px solid rgba(125,150,255,0.2)',
+          backgroundColor: WHITE,
+          borderBottom: `1px solid ${BORDER}`,
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
         }}
       >
         <Box
           sx={{
             maxWidth: 1400,
             mx: 'auto',
-            px: {
-              xs: 2,
-              md: 4,
-            },
+            px: { xs: 2, md: 4 },
             py: 2,
           }}
         >
@@ -475,11 +380,9 @@ const Trading: React.FC = () => {
             <Box>
               <Typography
                 sx={{
-                  fontSize: {
-                    xs: 20,
-                    sm: 24,
-                  },
+                  fontSize: { xs: 19, sm: 24 },
                   fontWeight: 800,
+                  color: DARK_GREEN,
                 }}
               >
                 Global Digital Market
@@ -487,8 +390,10 @@ const Trading: React.FC = () => {
 
               <Typography
                 sx={{
-                  color: '#8da7ff',
+                  color: MUTED,
                   fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: 1,
                 }}
               >
                 LIVE TRADING WORKSPACE
@@ -498,15 +403,15 @@ const Trading: React.FC = () => {
             <Stack
               direction="row"
               spacing={1}
+              alignItems="center"
             >
               <Button
                 onClick={handleRefresh}
                 startIcon={<RefreshIcon />}
-                disabled={
-                  loadingQuote || loadingChart
-                }
+                disabled={loadingQuote || loadingChart}
                 sx={{
-                  color: '#fff',
+                  color: GREEN,
+                  fontWeight: 700,
                   textTransform: 'none',
                 }}
               >
@@ -517,7 +422,8 @@ const Trading: React.FC = () => {
                 startIcon={<ArrowBackIcon />}
                 onClick={() => navigate('/')}
                 sx={{
-                  color: '#fff',
+                  color: DARK_GREEN,
+                  fontWeight: 700,
                   textTransform: 'none',
                 }}
               >
@@ -529,53 +435,36 @@ const Trading: React.FC = () => {
       </Box>
 
       {/* MAIN */}
-
       <Box
         sx={{
           maxWidth: 1400,
           mx: 'auto',
-          px: {
-            xs: 2,
-            md: 4,
-          },
-          py: {
-            xs: 3,
-            md: 5,
-          },
+          px: { xs: 2, md: 4 },
+          py: { xs: 3, md: 5 },
         }}
       >
         {/* TITLE */}
-
         <Box sx={{ mb: 3 }}>
           <Typography
             sx={{
-              fontSize: {
-                xs: 30,
-                md: 40,
-              },
+              fontSize: { xs: 29, md: 40 },
               fontWeight: 800,
+              color: TEXT,
             }}
           >
             Trading
           </Typography>
 
-          <Typography
-            sx={{
-              color: '#9eaff0',
-              mt: 1,
-            }}
-          >
-            Live market prices and charts for forex,
-            crypto, stocks and commodities.
+          <Typography sx={{ color: MUTED, mt: 1 }}>
+            Live market prices and charts for forex, crypto, stocks and commodities.
           </Typography>
         </Box>
 
         {/* MESSAGES */}
-
         {errorMessage && (
           <Alert
             severity="error"
-            sx={{ mb: 2 }}
+            sx={{ mb: 2, borderRadius: 2 }}
             onClose={() => setErrorMessage('')}
           >
             {errorMessage}
@@ -584,8 +473,8 @@ const Trading: React.FC = () => {
 
         {successMessage && (
           <Alert
-            severity="info"
-            sx={{ mb: 2 }}
+            severity="success"
+            sx={{ mb: 2, borderRadius: 2 }}
             onClose={() => setSuccessMessage('')}
           >
             {successMessage}
@@ -593,57 +482,30 @@ const Trading: React.FC = () => {
         )}
 
         {/* MARKET HEADER */}
-
         <Card
           sx={{
             mb: 3,
-            borderRadius: 4,
-            color: '#fff',
-            background:
-              'linear-gradient(135deg,#172a8a,#1459e8)',
-            border:
-              '1px solid rgba(143,170,255,0.28)',
+            borderRadius: 3,
+            color: WHITE,
+            background: `linear-gradient(120deg, ${DARK_GREEN}, ${GREEN})`,
+            border: 'none',
+            boxShadow: '0 8px 24px rgba(7,134,75,0.15)',
           }}
         >
-          <CardContent
-            sx={{
-              p: {
-                xs: 2.5,
-                md: 4,
-              },
-            }}
-          >
+          <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
             <Stack
-              direction={{
-                xs: 'column',
-                md: 'row',
-              }}
+              direction={{ xs: 'column', md: 'row' }}
               justifyContent="space-between"
-              alignItems={{
-                xs: 'flex-start',
-                md: 'center',
-              }}
+              alignItems={{ xs: 'flex-start', md: 'center' }}
               spacing={3}
             >
               <Box>
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  spacing={1}
-                >
-                  <ShowChartIcon
-                    sx={{
-                      color: '#5ce8ff',
-                      fontSize: 32,
-                    }}
-                  />
+                <Stack direction="row" alignItems="center" spacing={1}>
+                  <ShowChartIcon sx={{ color: '#D7F8E4', fontSize: 32 }} />
 
                   <Typography
                     sx={{
-                      fontSize: {
-                        xs: 26,
-                        md: 34,
-                      },
+                      fontSize: { xs: 26, md: 34 },
                       fontWeight: 800,
                     }}
                   >
@@ -651,48 +513,30 @@ const Trading: React.FC = () => {
                   </Typography>
                 </Stack>
 
-                <Typography
-                  sx={{
-                    color: '#b9c8ff',
-                    mt: 0.5,
-                  }}
-                >
+                <Typography sx={{ color: '#D7F8E4', mt: 0.5 }}>
                   {selectedPair.name}
                 </Typography>
               </Box>
 
               <Stack
-                direction={{
-                  xs: 'column',
-                  sm: 'row',
-                }}
+                direction={{ xs: 'column', sm: 'row' }}
                 spacing={2}
-                alignItems={{
-                  xs: 'flex-start',
-                  sm: 'center',
-                }}
+                alignItems={{ xs: 'flex-start', sm: 'center' }}
               >
                 <Box>
                   <Typography
                     sx={{
-                      color: '#b9c8ff',
+                      color: '#D7F8E4',
                       fontSize: 11,
+                      fontWeight: 700,
                     }}
                   >
                     LIVE PRICE
                   </Typography>
 
-                  <Typography
-                    sx={{
-                      fontSize: 26,
-                      fontWeight: 800,
-                    }}
-                  >
+                  <Typography sx={{ fontSize: 26, fontWeight: 800 }}>
                     {loadingQuote ? (
-                      <CircularProgress
-                        size={25}
-                        sx={{ color: '#fff' }}
-                      />
+                      <CircularProgress size={25} sx={{ color: WHITE }} />
                     ) : (
                       formatPrice(currentPrice)
                     )}
@@ -700,15 +544,12 @@ const Trading: React.FC = () => {
                 </Box>
 
                 <Chip
-                  label={`${
-                    changePercent >= 0 ? '+' : ''
-                  }${changePercent.toFixed(2)}%`}
+                  label={`${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`}
                   sx={{
-                    color: '#fff',
-                    background:
-                      changePercent >= 0
-                        ? 'rgba(19,185,95,0.8)'
-                        : 'rgba(217,54,87,0.8)',
+                    color: WHITE,
+                    backgroundColor: isPositive
+                      ? 'rgba(255,255,255,0.20)'
+                      : '#B52C49',
                     fontWeight: 800,
                   }}
                 />
@@ -716,9 +557,8 @@ const Trading: React.FC = () => {
                 <Chip
                   label={selectedPair.category}
                   sx={{
-                    color: '#fff',
-                    background:
-                      'rgba(255,255,255,0.12)',
+                    color: DARK_GREEN,
+                    backgroundColor: WHITE,
                     fontWeight: 700,
                   }}
                 />
@@ -728,66 +568,32 @@ const Trading: React.FC = () => {
         </Card>
 
         {/* CONTENT */}
-
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: {
               xs: '1fr',
-              lg: '1fr 380px',
+              lg: 'minmax(0, 1fr) 380px',
             },
             gap: 3,
           }}
         >
           {/* CHART */}
-
-          <Card
-            sx={{
-              borderRadius: 4,
-              color: '#fff',
-              background:
-                'linear-gradient(145deg,#11246f,#08164c)',
-              border:
-                '1px solid rgba(100,150,255,0.2)',
-            }}
-          >
-            <CardContent
-              sx={{
-                p: {
-                  xs: 2,
-                  md: 3,
-                },
-              }}
-            >
+          <Card sx={cardSx}>
+            <CardContent sx={{ p: { xs: 2, md: 3 } }}>
               <Stack
-                direction={{
-                  xs: 'column',
-                  sm: 'row',
-                }}
+                direction={{ xs: 'column', sm: 'row' }}
                 justifyContent="space-between"
-                alignItems={{
-                  xs: 'flex-start',
-                  sm: 'center',
-                }}
+                alignItems={{ xs: 'flex-start', sm: 'center' }}
                 spacing={2}
                 sx={{ mb: 2 }}
               >
                 <Box>
-                  <Typography
-                    sx={{
-                      fontSize: 21,
-                      fontWeight: 800,
-                    }}
-                  >
+                  <Typography sx={{ fontSize: 21, fontWeight: 800 }}>
                     {selectedPair.symbol} Chart
                   </Typography>
 
-                  <Typography
-                    sx={{
-                      color: '#8296e0',
-                      fontSize: 12,
-                    }}
-                  >
+                  <Typography sx={{ color: MUTED, fontSize: 12 }}>
                     Live market price history
                   </Typography>
                 </Box>
@@ -798,26 +604,28 @@ const Trading: React.FC = () => {
                   sx={{
                     overflowX: 'auto',
                     maxWidth: '100%',
+                    pb: 0.5,
                   }}
                 >
                   {TIMEFRAMES.map((item) => (
                     <Button
                       key={item.value}
                       size="small"
-                      onClick={() =>
-                        setTimeframe(item.value)
-                      }
-                      variant={
-                        timeframe === item.value
-                          ? 'contained'
-                          : 'outlined'
-                      }
+                      onClick={() => setTimeframe(item.value)}
+                      variant={timeframe === item.value ? 'contained' : 'outlined'}
                       sx={{
                         minWidth: 48,
-                        color: '#fff',
+                        color: timeframe === item.value ? WHITE : GREEN,
+                        backgroundColor:
+                          timeframe === item.value ? GREEN : WHITE,
+                        borderColor: GREEN,
+                        fontWeight: 700,
                         textTransform: 'none',
-                        borderColor:
-                          'rgba(120,160,255,0.35)',
+                        '&:hover': {
+                          backgroundColor:
+                            timeframe === item.value ? DARK_GREEN : PALE_GREEN,
+                          borderColor: DARK_GREEN,
+                        },
                       }}
                     >
                       {item.label}
@@ -826,23 +634,13 @@ const Trading: React.FC = () => {
                 </Stack>
               </Stack>
 
-              <Divider
-                sx={{
-                  borderColor:
-                    'rgba(255,255,255,0.08)',
-                  mb: 3,
-                }}
-              />
+              <Divider sx={{ borderColor: BORDER, mb: 3 }} />
 
               {/* LIVE CHART */}
-
               <Box
                 sx={{
                   width: '100%',
-                  height: {
-                    xs: 320,
-                    md: 430,
-                  },
+                  height: { xs: 320, md: 430 },
                   position: 'relative',
                 }}
               >
@@ -853,15 +651,9 @@ const Trading: React.FC = () => {
                     sx={{ height: '100%' }}
                     spacing={2}
                   >
-                    <CircularProgress
-                      sx={{ color: '#5ce8ff' }}
-                    />
+                    <CircularProgress sx={{ color: GREEN }} />
 
-                    <Typography
-                      sx={{
-                        color: '#8296e0',
-                      }}
-                    >
+                    <Typography sx={{ color: MUTED }}>
                       Loading live market data...
                     </Typography>
                   </Stack>
@@ -872,36 +664,24 @@ const Trading: React.FC = () => {
                     sx={{ height: '100%' }}
                     spacing={1}
                   >
-                    <ShowChartIcon
-                      sx={{
-                        fontSize: 55,
-                        color: '#5ce8ff',
-                      }}
-                    />
+                    <ShowChartIcon sx={{ fontSize: 55, color: GREEN }} />
 
                     <Typography
                       sx={{
                         fontWeight: 800,
                         fontSize: 18,
+                        color: TEXT,
                       }}
                     >
                       No chart data available
                     </Typography>
 
-                    <Typography
-                      sx={{
-                        color: '#8296e0',
-                        fontSize: 13,
-                      }}
-                    >
+                    <Typography sx={{ color: MUTED, fontSize: 13 }}>
                       Try another pair or timeframe.
                     </Typography>
                   </Stack>
                 ) : (
-                  <ResponsiveContainer
-                    width="100%"
-                    height="100%"
-                  >
+                  <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={chartData}
                       margin={{
@@ -912,78 +692,64 @@ const Trading: React.FC = () => {
                       }}
                     >
                       <CartesianGrid
-                        stroke="rgba(255,255,255,0.10)"
+                        stroke={BORDER}
                         strokeDasharray="3 3"
                       />
 
                       <XAxis
                         dataKey="datetime"
                         tick={{
-                          fill: '#8296e0',
+                          fill: MUTED,
                           fontSize: 10,
                         }}
-                        axisLine={{
-                          stroke:
-                            'rgba(255,255,255,0.15)',
-                        }}
+                        axisLine={{ stroke: BORDER }}
                         tickLine={false}
-                        tickFormatter={(
-                          value
-                        ) =>
-                          String(value).slice(
-                            11,
-                            16
-                          )
+                        tickFormatter={(value) =>
+                          String(value).slice(11, 16)
                         }
                       />
 
                       <YAxis
                         domain={['auto', 'auto']}
                         tick={{
-                          fill: '#8296e0',
+                          fill: MUTED,
                           fontSize: 10,
                         }}
-                        axisLine={{
-                          stroke:
-                            'rgba(255,255,255,0.15)',
-                        }}
+                        axisLine={{ stroke: BORDER }}
                         tickLine={false}
                         tickFormatter={(value) =>
-                          formatPrice(
-                            Number(value)
-                          )
+                          formatPrice(Number(value))
                         }
                       />
 
                       <Tooltip
                         contentStyle={{
-                          background: '#071453',
-                          border:
-                            '1px solid rgba(120,160,255,0.4)',
+                          backgroundColor: WHITE,
+                          border: `1px solid ${BORDER}`,
                           borderRadius: 8,
-                          color: '#fff',
+                          color: TEXT,
+                          boxShadow: '0 4px 14px rgba(23,37,29,0.10)',
                         }}
                         formatter={(value) => [
-                          formatPrice(
-                            Number(value)
-                          ),
+                          formatPrice(Number(value)),
                           'Price',
                         ]}
                         labelFormatter={(label) =>
-                          formatDateTime(
-                            String(label)
-                          )
+                          formatDateTime(String(label))
                         }
                       />
 
                       <Line
                         type="monotone"
                         dataKey="price"
-                        stroke="#5ce8ff"
+                        stroke={GREEN}
                         strokeWidth={3}
                         dot={false}
                         activeDot={{
                           r: 5,
+                          fill: GREEN,
+                          stroke: WHITE,
+                          strokeWidth: 2,
                         }}
                       />
                     </LineChart>
@@ -992,59 +758,38 @@ const Trading: React.FC = () => {
               </Box>
 
               {/* CHART INFORMATION */}
-
               <Box
                 sx={{
                   mt: 2,
                   p: 2,
                   borderRadius: 2,
-                  background:
-                    'rgba(255,255,255,0.04)',
+                  backgroundColor: PALE_GREEN,
+                  border: `1px solid ${BORDER}`,
                 }}
               >
                 <Stack
-                  direction={{
-                    xs: 'column',
-                    sm: 'row',
-                  }}
+                  direction={{ xs: 'column', sm: 'row' }}
                   spacing={3}
                 >
                   <Box>
-                    <Typography
-                      sx={{
-                        color: '#8296e0',
-                        fontSize: 11,
-                      }}
-                    >
+                    <Typography sx={{ color: MUTED, fontSize: 11, fontWeight: 700 }}>
                       PRICE
                     </Typography>
 
-                    <Typography
-                      sx={{
-                        fontWeight: 800,
-                      }}
-                    >
+                    <Typography sx={{ fontWeight: 800, color: TEXT }}>
                       {formatPrice(currentPrice)}
                     </Typography>
                   </Box>
 
                   <Box>
-                    <Typography
-                      sx={{
-                        color: '#8296e0',
-                        fontSize: 11,
-                      }}
-                    >
+                    <Typography sx={{ color: MUTED, fontSize: 11, fontWeight: 700 }}>
                       CHANGE
                     </Typography>
 
                     <Typography
                       sx={{
                         fontWeight: 800,
-                        color:
-                          change >= 0
-                            ? '#4df28d'
-                            : '#ff6681',
+                        color: change >= 0 ? GREEN : '#D32F2F',
                       }}
                     >
                       {change >= 0 ? '+' : ''}
@@ -1053,43 +798,22 @@ const Trading: React.FC = () => {
                   </Box>
 
                   <Box>
-                    <Typography
-                      sx={{
-                        color: '#8296e0',
-                        fontSize: 11,
-                      }}
-                    >
+                    <Typography sx={{ color: MUTED, fontSize: 11, fontWeight: 700 }}>
                       TIMEFRAME
                     </Typography>
 
-                    <Typography
-                      sx={{
-                        fontWeight: 800,
-                      }}
-                    >
-                      {TIMEFRAMES.find(
-                        (item) =>
-                          item.value ===
-                          timeframe
-                      )?.label || timeframe}
+                    <Typography sx={{ fontWeight: 800, color: TEXT }}>
+                      {TIMEFRAMES.find((item) => item.value === timeframe)?.label ||
+                        timeframe}
                     </Typography>
                   </Box>
 
                   <Box>
-                    <Typography
-                      sx={{
-                        color: '#8296e0',
-                        fontSize: 11,
-                      }}
-                    >
+                    <Typography sx={{ color: MUTED, fontSize: 11, fontWeight: 700 }}>
                       DATA
                     </Typography>
 
-                    <Typography
-                      sx={{
-                        fontWeight: 800,
-                      }}
-                    >
+                    <Typography sx={{ fontWeight: 800, color: GREEN }}>
                       LIVE
                     </Typography>
                   </Box>
@@ -1099,69 +823,29 @@ const Trading: React.FC = () => {
           </Card>
 
           {/* ORDER PANEL */}
-
-          <Card
-            sx={{
-              borderRadius: 4,
-              color: '#fff',
-              background:
-                'linear-gradient(145deg,#11246f,#08164c)',
-              border:
-                '1px solid rgba(100,150,255,0.2)',
-              height: 'fit-content',
-            }}
-          >
+          <Card sx={{ ...cardSx, height: 'fit-content' }}>
             <CardContent sx={{ p: 3 }}>
               <Typography
                 sx={{
                   fontSize: 23,
                   fontWeight: 800,
                   mb: 3,
+                  color: TEXT,
                 }}
               >
                 Place Order
               </Typography>
 
-              <Box
-                component="form"
-                onSubmit={handleTrade}
-              >
+              <Box component="form" onSubmit={handleTrade}>
                 {/* PAIR */}
-
-                <FormControl
-                  fullWidth
-                  sx={{ mb: 2 }}
-                >
-                  <InputLabel
-                    sx={{ color: '#aebeff' }}
-                  >
-                    Trading Pair
-                  </InputLabel>
+                <FormControl fullWidth sx={{ mb: 2 }}>
+                  <InputLabel>Trading Pair</InputLabel>
 
                   <Select
                     value={symbol}
                     label="Trading Pair"
-                    onChange={(event) =>
-                      setSymbol(
-                        event.target.value
-                      )
-                    }
-                    sx={{
-                      color: '#fff',
-                      '.MuiOutlinedInput-notchedOutline':
-                        {
-                          borderColor:
-                            'rgba(140,170,255,0.4)',
-                        },
-                      '&:hover .MuiOutlinedInput-notchedOutline':
-                        {
-                          borderColor:
-                            '#5ce8ff',
-                        },
-                      '.MuiSvgIcon-root': {
-                        color: '#fff',
-                      },
-                    }}
+                    onChange={(event) => setSymbol(event.target.value)}
+                    sx={fieldSx}
                     MenuProps={{
                       PaperProps: {
                         sx: {
@@ -1170,73 +854,50 @@ const Trading: React.FC = () => {
                       },
                     }}
                   >
-                    {[
-                      'Forex',
-                      'Crypto',
-                      'Stocks',
-                      'Commodities',
-                    ].map((category) => (
-                      <React.Fragment
-                        key={category}
-                      >
-                        <MenuItem
-                          disabled
-                          sx={{
-                            fontWeight: 800,
-                            color:
-                              '#1976d2 !important',
-                          }}
-                        >
-                          {category}
-                        </MenuItem>
-
-                        {TRADING_PAIRS.filter(
-                          (pair) =>
-                            pair.category ===
-                            category
-                        ).map((pair) => (
+                    {['Forex', 'Crypto', 'Stocks', 'Commodities'].map(
+                      (category) => (
+                        <React.Fragment key={category}>
                           <MenuItem
-                            key={pair.symbol}
-                            value={pair.symbol}
+                            disabled
+                            sx={{
+                              fontWeight: 800,
+                              color: `${GREEN} !important`,
+                              backgroundColor: PALE_GREEN,
+                            }}
                           >
-                            {pair.symbol} —{' '}
-                            {pair.name}
+                            {category}
                           </MenuItem>
-                        ))}
-                      </React.Fragment>
-                    ))}
+
+                          {TRADING_PAIRS.filter(
+                            (pair) => pair.category === category
+                          ).map((pair) => (
+                            <MenuItem key={pair.symbol} value={pair.symbol}>
+                              {pair.symbol} — {pair.name}
+                            </MenuItem>
+                          ))}
+                        </React.Fragment>
+                      )
+                    )}
                   </Select>
                 </FormControl>
 
                 {/* BUY / SELL */}
-
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{ mb: 2 }}
-                >
+                <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
                   <Button
                     fullWidth
                     type="button"
-                    onClick={() =>
-                      setSide('BUY')
-                    }
-                    variant={
-                      side === 'BUY'
-                        ? 'contained'
-                        : 'outlined'
-                    }
+                    onClick={() => setSide('BUY')}
+                    variant={side === 'BUY' ? 'contained' : 'outlined'}
                     sx={{
                       py: 1.4,
                       fontWeight: 800,
                       textTransform: 'none',
-                      color: '#fff',
-                      borderColor:
-                        '#4df28d',
-                      background:
-                        side === 'BUY'
-                          ? '#159447'
-                          : 'transparent',
+                      color: side === 'BUY' ? WHITE : GREEN,
+                      borderColor: GREEN,
+                      backgroundColor: side === 'BUY' ? GREEN : WHITE,
+                      '&:hover': {
+                        backgroundColor: side === 'BUY' ? DARK_GREEN : PALE_GREEN,
+                      },
                     }}
                   >
                     Buy
@@ -1245,25 +906,18 @@ const Trading: React.FC = () => {
                   <Button
                     fullWidth
                     type="button"
-                    onClick={() =>
-                      setSide('SELL')
-                    }
-                    variant={
-                      side === 'SELL'
-                        ? 'contained'
-                        : 'outlined'
-                    }
+                    onClick={() => setSide('SELL')}
+                    variant={side === 'SELL' ? 'contained' : 'outlined'}
                     sx={{
                       py: 1.4,
                       fontWeight: 800,
                       textTransform: 'none',
-                      color: '#fff',
-                      borderColor:
-                        '#ff6681',
-                      background:
-                        side === 'SELL'
-                          ? '#b52c49'
-                          : 'transparent',
+                      color: side === 'SELL' ? WHITE : '#D32F2F',
+                      borderColor: '#D32F2F',
+                      backgroundColor: side === 'SELL' ? '#D32F2F' : WHITE,
+                      '&:hover': {
+                        backgroundColor: side === 'SELL' ? '#B71C1C' : '#FDECEC',
+                      },
                     }}
                   >
                     Sell
@@ -1271,113 +925,78 @@ const Trading: React.FC = () => {
                 </Stack>
 
                 {/* AMOUNT */}
-
                 <TextField
                   fullWidth
                   label="Trade Amount (USD)"
                   type="number"
                   value={amount}
-                  onChange={(event) =>
-                    setAmount(
-                      event.target.value
-                    )
-                  }
+                  onChange={(event) => setAmount(event.target.value)}
                   inputProps={{
                     min: 0,
                     step: '0.01',
                   }}
                   sx={{
+                    ...fieldSx,
                     mb: 2,
-                    '& .MuiInputLabel-root': {
-                      color: '#aebeff',
-                    },
-                    '& .MuiOutlinedInput-root': {
-                      color: '#fff',
-                      '& fieldset': {
-                        borderColor:
-                          'rgba(140,170,255,0.4)',
-                      },
-                      '&:hover fieldset': {
-                        borderColor:
-                          '#5ce8ff',
-                      },
-                    },
                   }}
                 />
 
                 {/* SELECTED INSTRUMENT */}
-
                 <Box
                   sx={{
                     p: 2,
                     mb: 2,
                     borderRadius: 2,
-                    background:
-                      'rgba(255,255,255,0.05)',
+                    backgroundColor: PALE_GREEN,
+                    border: `1px solid ${BORDER}`,
                   }}
                 >
                   <Typography
                     sx={{
-                      color: '#8296e0',
+                      color: MUTED,
                       fontSize: 11,
+                      fontWeight: 700,
                     }}
                   >
                     SELECTED INSTRUMENT
                   </Typography>
 
-                  <Typography
-                    sx={{
-                      fontWeight: 800,
-                      mt: 0.5,
-                    }}
-                  >
+                  <Typography sx={{ fontWeight: 800, mt: 0.5, color: TEXT }}>
                     {selectedPair.symbol}
                   </Typography>
 
-                  <Typography
-                    sx={{
-                      color: '#8296e0',
-                      fontSize: 12,
-                      mt: 0.5,
-                    }}
-                  >
+                  <Typography sx={{ color: MUTED, fontSize: 12, mt: 0.5 }}>
                     {selectedPair.name}
                   </Typography>
 
                   <Typography
                     sx={{
-                      color: '#5ce8ff',
+                      color: GREEN,
                       fontSize: 13,
                       mt: 1,
                       fontWeight: 700,
                     }}
                   >
                     Live Price:{' '}
-                    {loadingQuote ? (
-                      'Loading...'
-                    ) : (
-                      formatPrice(currentPrice)
-                    )}
+                    {loadingQuote ? 'Loading...' : formatPrice(currentPrice)}
                   </Typography>
                 </Box>
 
                 {/* ORDER BUTTON */}
-
                 <Button
                   fullWidth
                   type="submit"
                   variant="contained"
-                  startIcon={
-                    <TrendingUpIcon />
-                  }
+                  startIcon={<TrendingUpIcon />}
                   sx={{
                     py: 1.5,
                     fontWeight: 800,
                     textTransform: 'none',
-                    background:
-                      side === 'BUY'
-                        ? 'linear-gradient(90deg,#13b95f,#18d878)'
-                        : 'linear-gradient(90deg,#d93657,#ff5577)',
+                    backgroundColor: GREEN,
+                    color: WHITE,
+                    '&:hover': {
+                      backgroundColor: DARK_GREEN,
+                    },
                   }}
                 >
                   {side === 'BUY'
@@ -1386,30 +1005,24 @@ const Trading: React.FC = () => {
                 </Button>
               </Box>
 
-              <Divider
-                sx={{
-                  my: 3,
-                  borderColor:
-                    'rgba(255,255,255,0.08)',
-                }}
-              />
+              <Divider sx={{ my: 3, borderColor: BORDER }} />
 
               {/* WALLET */}
-
               <Button
                 fullWidth
                 variant="outlined"
-                startIcon={
-                  <AccountBalanceWalletIcon />
-                }
-                onClick={() =>
-                  navigate('/wallet')
-                }
+                startIcon={<AccountBalanceWalletIcon />}
+                onClick={() => navigate('/wallet')}
                 sx={{
-                  color: '#fff',
-                  borderColor:
-                    'rgba(120,220,255,0.5)',
+                  color: GREEN,
+                  borderColor: GREEN,
+                  fontWeight: 700,
                   textTransform: 'none',
+                  py: 1.2,
+                  '&:hover': {
+                    backgroundColor: PALE_GREEN,
+                    borderColor: DARK_GREEN,
+                  },
                 }}
               >
                 Open Wallet
@@ -1419,24 +1032,14 @@ const Trading: React.FC = () => {
         </Box>
 
         {/* AVAILABLE MARKETS */}
-
-        <Card
-          sx={{
-            mt: 3,
-            borderRadius: 4,
-            color: '#fff',
-            background:
-              'linear-gradient(145deg,#11246f,#08164c)',
-            border:
-              '1px solid rgba(100,150,255,0.2)',
-          }}
-        >
+        <Card sx={{ ...cardSx, mt: 3 }}>
           <CardContent sx={{ p: 3 }}>
             <Typography
               sx={{
                 fontSize: 22,
                 fontWeight: 800,
                 mb: 1,
+                color: TEXT,
               }}
             >
               Available Markets
@@ -1444,13 +1047,12 @@ const Trading: React.FC = () => {
 
             <Typography
               sx={{
-                color: '#8296e0',
+                color: MUTED,
                 fontSize: 12,
                 mb: 2,
               }}
             >
-              Select a market to load its live price
-              and chart.
+              Select a market to load its live price and chart.
             </Typography>
 
             <Stack
@@ -1463,23 +1065,19 @@ const Trading: React.FC = () => {
                 <Chip
                   key={pair.symbol}
                   label={pair.symbol}
-                  onClick={() =>
-                    setSymbol(pair.symbol)
-                  }
-                  variant={
-                    symbol === pair.symbol
-                      ? 'filled'
-                      : 'outlined'
-                  }
+                  onClick={() => setSymbol(pair.symbol)}
+                  variant={symbol === pair.symbol ? 'filled' : 'outlined'}
                   sx={{
-                    color: '#fff',
-                    borderColor:
-                      'rgba(120,160,255,0.35)',
-                    background:
-                      symbol === pair.symbol
-                        ? '#1954c7'
-                        : 'transparent',
+                    color: symbol === pair.symbol ? WHITE : GREEN,
+                    borderColor: GREEN,
+                    backgroundColor:
+                      symbol === pair.symbol ? GREEN : WHITE,
+                    fontWeight: 700,
                     mb: 1,
+                    '&:hover': {
+                      backgroundColor:
+                        symbol === pair.symbol ? DARK_GREEN : PALE_GREEN,
+                    },
                   }}
                 />
               ))}
