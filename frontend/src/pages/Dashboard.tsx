@@ -42,7 +42,6 @@ import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 
@@ -308,6 +307,9 @@ const Dashboard: React.FC = () => {
 
   const [account, setAccount] = useState<AccountData | null>(null);
 
+  // Global Signal Strength shared by all customers.
+  const [globalSignalStrength, setGlobalSignalStrength] = useState(10);
+
   const [notifications, setNotifications] =
     useState<UserNotification[]>([]);
 
@@ -485,6 +487,40 @@ const Dashboard: React.FC = () => {
   };
 
   /* ==========================================================
+     GLOBAL SIGNAL STRENGTH
+     Same percentage for every customer.
+  ========================================================== */
+
+  const loadGlobalSignalStrength = async () => {
+    try {
+      const response = await apiClient.get(
+        '/users/global-signal-strength'
+      );
+
+      const data = response.data;
+
+      if (data?.configured !== true) {
+        return;
+      }
+
+      const strength = Number(data.strength);
+
+      if (
+        Number.isInteger(strength) &&
+        strength >= 0 &&
+        strength <= 100
+      ) {
+        setGlobalSignalStrength(strength);
+      }
+    } catch (signalError) {
+      console.error(
+        'Global signal strength loading error:',
+        signalError
+      );
+    }
+  };
+
+  /* ==========================================================
      INVESTMENT PLANS
      Admin-created plans are read from the backend.
   ========================================================== */
@@ -626,11 +662,31 @@ const Dashboard: React.FC = () => {
     }
   };
 
+  /* ==========================================================
+     INITIAL LOADING
+  ========================================================== */
+
   useEffect(() => {
     loadProfile();
     loadDashboardData();
     loadNotifications();
     loadInvestmentPlans();
+    loadGlobalSignalStrength();
+  }, []);
+
+  /* ==========================================================
+     AUTOMATIC GLOBAL SIGNAL REFRESH
+     Refresh every 15 seconds while dashboard is mounted.
+  ========================================================== */
+
+  useEffect(() => {
+    const signalInterval = window.setInterval(() => {
+      loadGlobalSignalStrength();
+    }, 15000);
+
+    return () => {
+      window.clearInterval(signalInterval);
+    };
   }, []);
 
   /* ==========================================================
@@ -674,34 +730,29 @@ const Dashboard: React.FC = () => {
   ).length;
 
   /* ==========================================================
-     SIGNAL STRENGTH
-     Read-only for customers.
+     GLOBAL SIGNAL STRENGTH DISPLAY
   ========================================================== */
 
-  const rawSignal =
-    account?.signalStrength ?? account?.signal_strength;
+  const signalStatus =
+    globalSignalStrength < 30
+      ? 'Weak'
+      : globalSignalStrength < 70
+        ? 'Medium'
+        : 'Strong';
 
-  const parsedSignal =
-    rawSignal === null ||
-    rawSignal === undefined ||
-    rawSignal === ''
-      ? null
-      : Number(rawSignal);
+  const signalColor =
+    globalSignalStrength < 30
+      ? '#D32F2F'
+      : globalSignalStrength < 70
+        ? '#ED9B18'
+        : '#07864B';
 
-  const signalAvailable =
-    parsedSignal !== null && Number.isFinite(parsedSignal);
-
-  const signalPercentage = signalAvailable
-    ? Math.min(100, Math.max(0, parsedSignal as number))
-    : 0;
-
-  const signalLabel = !signalAvailable
-    ? 'Not available'
-    : signalPercentage >= 75
-      ? 'Strong'
-      : signalPercentage >= 40
-        ? 'Moderate'
-        : 'Low';
+  const signalBackground =
+    globalSignalStrength < 30
+      ? '#FDECEC'
+      : globalSignalStrength < 70
+        ? '#FFF4DF'
+        : '#E9F7EF';
 
   /* ==========================================================
      NAVIGATION
@@ -969,6 +1020,7 @@ const Dashboard: React.FC = () => {
                 loadDashboardData(true);
                 loadInvestmentPlans();
                 loadNotifications();
+                loadGlobalSignalStrength();
               }}
               disabled={loading || refreshing}
               sx={{ color: DARK_GREEN }}
@@ -1288,7 +1340,7 @@ const Dashboard: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* SIGNAL STRENGTH */}
+        {/* GLOBAL SIGNAL STRENGTH */}
 
         <Card
           elevation={0}
@@ -1301,7 +1353,7 @@ const Dashboard: React.FC = () => {
           <Box
             sx={{
               height: 5,
-              background: `linear-gradient(90deg,${DARK_GREEN},${GREEN})`,
+              background: signalColor,
             }}
           />
 
@@ -1319,8 +1371,8 @@ const Dashboard: React.FC = () => {
                     width: 49,
                     height: 49,
                     borderRadius: 2.5,
-                    background: PALE_GREEN,
-                    color: GREEN,
+                    background: signalBackground,
+                    color: signalColor,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1337,7 +1389,7 @@ const Dashboard: React.FC = () => {
                       fontSize: 20,
                     }}
                   >
-                    Signal Strength
+                    Global Signal Strength
                   </Typography>
 
                   <Typography
@@ -1347,16 +1399,16 @@ const Dashboard: React.FC = () => {
                       mt: 0.4,
                     }}
                   >
-                    Your current signal strength level
+                    Current global signal strength level
                   </Typography>
                 </Box>
               </Stack>
 
               <Chip
-                label={signalLabel}
+                label={signalStatus}
                 sx={{
-                  color: signalAvailable ? DARK_GREEN : MUTED,
-                  background: signalAvailable ? PALE_GREEN : '#F0F3F1',
+                  color: signalColor,
+                  background: signalBackground,
                   fontWeight: 900,
                 }}
               />
@@ -1370,20 +1422,18 @@ const Dashboard: React.FC = () => {
             >
               <Typography
                 sx={{
-                  color: TEXT,
+                  color: signalColor,
                   fontSize: { xs: 43, sm: 54 },
                   fontWeight: 900,
                   letterSpacing: -2,
                 }}
               >
-                {signalAvailable
-                  ? signalPercentage.toFixed(1)
-                  : '--'}
+                {globalSignalStrength}
               </Typography>
 
               <Typography
                 sx={{
-                  color: GREEN,
+                  color: signalColor,
                   fontSize: 23,
                   fontWeight: 900,
                 }}
@@ -1393,15 +1443,16 @@ const Dashboard: React.FC = () => {
             </Stack>
 
             <LinearProgress
-              variant={signalAvailable ? 'determinate' : 'indeterminate'}
-              value={signalPercentage}
+              variant="determinate"
+              value={globalSignalStrength}
               sx={{
                 height: 13,
                 borderRadius: 10,
                 background: '#EAF0EC',
+
                 '& .MuiLinearProgress-bar': {
                   borderRadius: 10,
-                  background: `linear-gradient(90deg,${DARK_GREEN},${GREEN})`,
+                  background: signalColor,
                 },
               }}
             />
@@ -1425,7 +1476,7 @@ const Dashboard: React.FC = () => {
             <Stack direction="row" alignItems="flex-start" spacing={1}>
               <VerifiedUserIcon
                 sx={{
-                  color: GREEN,
+                  color: signalColor,
                   fontSize: 19,
                   mt: 0.1,
                 }}
@@ -1438,9 +1489,8 @@ const Dashboard: React.FC = () => {
                   lineHeight: 1.7,
                 }}
               >
-                Signal Strength is managed by the administration.
-                Customers can view their percentage but cannot
-                change or increase it.
+                Customers can view their global signal percentage.
+                This value is shared across all customer accounts.
               </Typography>
             </Stack>
           </CardContent>
