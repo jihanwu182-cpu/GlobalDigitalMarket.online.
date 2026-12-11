@@ -1,21 +1,46 @@
+
 const express = require('express');
 const { authMiddleware } = require('../middleware/auth');
 const userController = require('../controllers/userController');
 
 const router = express.Router();
 
+// ============================================================
+// AUTHENTICATION
+// ============================================================
+
 router.use(authMiddleware);
 
-// Get user profile
+// ============================================================
+// GLOBAL SIGNAL STRENGTH
+// ============================================================
+
+// All authenticated customers can view the same global percentage.
+// Customers cannot modify this setting.
+
+router.get(
+  '/global-signal-strength',
+  userController.getGlobalSignalStrength
+);
+
+// ============================================================
+// USER PROFILE
+// ============================================================
+
 router.get('/:id', userController.getUserProfile);
 
-// Update user profile
 router.put('/:id', userController.updateUserProfile);
 
-// Get user accounts
+// ============================================================
+// USER ACCOUNTS
+// ============================================================
+
 router.get('/:id/accounts', userController.getUserAccounts);
 
-// Create trading account
 router.post('/:id/accounts', userController.createTradingAccount);
+
+// ============================================================
+// EXPORT
+// ============================================================
 
 module.exports = router;
