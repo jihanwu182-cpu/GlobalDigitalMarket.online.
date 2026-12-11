@@ -1,5 +1,60 @@
+
 const pool = require('../config/database');
 const logger = require('../utils/logger');
+
+// ============================================================
+// GLOBAL SIGNAL STRENGTH
+// ============================================================
+
+const getGlobalSignalStrength = async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `
+      SELECT
+        strength,
+        updated_at
+      FROM global_signal_settings
+      WHERE id = 1
+      LIMIT 1
+      `
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(200).json({
+        configured: false,
+      });
+    }
+
+    const strength = Number(
+      result.rows[0].strength
+    );
+
+    const status =
+      strength < 30
+        ? 'Weak'
+        : strength < 70
+          ? 'Medium'
+          : 'Strong';
+
+    return res.status(200).json({
+      configured: true,
+      strength,
+      status,
+      updatedAt: result.rows[0].updated_at,
+    });
+  } catch (error) {
+    logger.error(
+      'Get global signal strength error:',
+      error
+    );
+
+    return next(error);
+  }
+};
+
+// ============================================================
+// GET USER PROFILE
+// ============================================================
 
 const getUserProfile = async (req, res, next) => {
   try {
@@ -73,6 +128,9 @@ const getUserProfile = async (req, res, next) => {
   }
 };
 
+// ============================================================
+// UPDATE USER PROFILE
+// ============================================================
 
 const updateUserProfile = async (req, res, next) => {
   try {
@@ -175,6 +233,9 @@ const updateUserProfile = async (req, res, next) => {
   }
 };
 
+// ============================================================
+// GET USER ACCOUNTS
+// ============================================================
 
 const getUserAccounts = async (req, res, next) => {
   try {
@@ -216,6 +277,9 @@ const getUserAccounts = async (req, res, next) => {
   }
 };
 
+// ============================================================
+// CREATE TRADING ACCOUNT
+// ============================================================
 
 const createTradingAccount = async (req, res, next) => {
   try {
@@ -290,8 +354,12 @@ const createTradingAccount = async (req, res, next) => {
   }
 };
 
+// ============================================================
+// EXPORT
+// ============================================================
 
 module.exports = {
+  getGlobalSignalStrength,
   getUserProfile,
   updateUserProfile,
   getUserAccounts,
