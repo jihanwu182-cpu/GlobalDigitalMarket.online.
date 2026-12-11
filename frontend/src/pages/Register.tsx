@@ -12,9 +12,19 @@ import {
   MenuItem,
   Divider,
 } from '@mui/material';
-
 import apiClient from '../services/apiClient';
-
+/* ============================================================
+   BRAND COLORS
+============================================================ */
+const GREEN = '#07864B';
+const DARK_GREEN = '#056B3D';
+const PALE_GREEN = '#E9F7EF';
+const TEXT = '#17251D';
+const MUTED = '#718078';
+const BORDER = '#E1EAE4';
+/* ============================================================
+   COUNTRIES
+============================================================ */
 const countries = [
   'Nigeria',
   'South Africa',
@@ -34,7 +44,9 @@ const countries = [
   'Switzerland',
   'Other',
 ];
-
+/* ============================================================
+   CURRENCIES
+============================================================ */
 const currencies = [
   { code: 'USD', name: 'US Dollar' },
   { code: 'EUR', name: 'Euro' },
@@ -52,10 +64,39 @@ const currencies = [
   { code: 'SAR', name: 'Saudi Riyal' },
   { code: 'INR', name: 'Indian Rupee' },
 ];
-
+/* ============================================================
+   FIELD STYLING
+============================================================ */
+const fieldSx = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+    backgroundColor: '#FFFFFF',
+    '& fieldset': {
+      borderColor: BORDER,
+    },
+    '&:hover fieldset': {
+      borderColor: GREEN,
+    },
+    '&.Mui-focused fieldset': {
+      borderColor: GREEN,
+      borderWidth: 2,
+    },
+  },
+  '& .MuiInputLabel-root': {
+    color: MUTED,
+  },
+  '& .MuiInputLabel-root.Mui-focused': {
+    color: DARK_GREEN,
+  },
+  '& .MuiFormHelperText-root': {
+    color: MUTED,
+  },
+};
+/* ============================================================
+   REGISTER
+============================================================ */
 const Register: React.FC = () => {
   const navigate = useNavigate();
-
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
@@ -65,111 +106,82 @@ const Register: React.FC = () => {
   const [preferredCurrency, setPreferredCurrency] =
     useState('USD');
   const [referrerCode, setReferrerCode] = useState('');
-
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] =
     useState('');
-
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-
+  /* ==========================================================
+     REGISTRATION HANDLER
+  ========================================================== */
   const handleRegister = async (
     event: React.FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
-
     setErrorMessage('');
     setSuccessMessage('');
-
-    // --------------------------------------------------------
-    // VALIDATION
-    // --------------------------------------------------------
-
     if (!firstName.trim()) {
       setErrorMessage('Please enter your first name.');
       return;
     }
-
     if (!lastName.trim()) {
       setErrorMessage('Please enter your last name.');
       return;
     }
-
     if (!username.trim()) {
       setErrorMessage('Please enter a username.');
       return;
     }
-
     if (username.trim().length < 3) {
       setErrorMessage(
         'Username must contain at least 3 characters.'
       );
       return;
     }
-
     if (!email.trim()) {
       setErrorMessage('Please enter your email address.');
       return;
     }
-
     if (!email.includes('@')) {
       setErrorMessage(
         'Please enter a valid email address.'
       );
       return;
     }
-
-    // PHONE NUMBER IS REQUIRED
     if (!phone.trim()) {
-      setErrorMessage(
-        'Phone number is required.'
-      );
+      setErrorMessage('Phone number is required.');
       return;
     }
-
     if (!country) {
-      setErrorMessage(
-        'Please select your country.'
-      );
+      setErrorMessage('Please select your country.');
       return;
     }
-
     if (!preferredCurrency) {
       setErrorMessage(
         'Please select your preferred currency.'
       );
       return;
     }
-
     if (!password) {
-      setErrorMessage(
-        'Please enter a password.'
-      );
+      setErrorMessage('Please enter a password.');
       return;
     }
-
     if (password.length < 8) {
       setErrorMessage(
         'Password must be at least 8 characters.'
       );
       return;
     }
-
     if (password !== confirmPassword) {
-      setErrorMessage(
-        'Passwords do not match.'
-      );
+      setErrorMessage('Passwords do not match.');
       return;
     }
-
-    // --------------------------------------------------------
-    // REGISTER
-    // --------------------------------------------------------
-
+    /* ========================================================
+       SEND REGISTRATION REQUEST
+    ======================================================== */
     try {
       setLoading(true);
-
       const response = await apiClient.post(
         '/auth/register',
         {
@@ -185,148 +197,103 @@ const Register: React.FC = () => {
             referrerCode.trim() || undefined,
         }
       );
-
       const data = response.data || {};
-
-      console.log(
-        'Registration successful:',
-        data
-      );
-
-      // ------------------------------------------------------
-      // SAVE AUTHENTICATION
-      // ------------------------------------------------------
-
+      console.log('Registration successful:', data);
+      /* ======================================================
+         SAVE AUTHENTICATION
+      ====================================================== */
       if (data?.accessToken) {
         localStorage.setItem(
           'authToken',
           data.accessToken
         );
-
         localStorage.setItem(
           'token',
           data.accessToken
         );
-
         localStorage.setItem(
           'accessToken',
           data.accessToken
         );
       }
-
       if (data?.refreshToken) {
         localStorage.setItem(
           'refreshToken',
           data.refreshToken
         );
       }
-
-      // ------------------------------------------------------
-      // SAVE USER
-      // ------------------------------------------------------
-
+      /* ======================================================
+         SAVE USER
+      ====================================================== */
       if (data?.user) {
         localStorage.setItem(
           'user',
           JSON.stringify(data.user)
         );
-
         localStorage.setItem(
           'currentUser',
           JSON.stringify(data.user)
         );
       } else {
-        // If backend does not return a user object,
-        // save the information we already have.
         const localUser = {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
-          name:
-            `${firstName.trim()} ${lastName.trim()}`.trim(),
+          name: `${firstName.trim()} ${lastName.trim()}`.trim(),
           username: username.trim(),
           email: email.trim().toLowerCase(),
           phone: phone.trim(),
           country: country.trim(),
           preferredCurrency,
         };
-
         localStorage.setItem(
           'user',
           JSON.stringify(localUser)
         );
-
         localStorage.setItem(
           'currentUser',
           JSON.stringify(localUser)
         );
       }
-
-      // ------------------------------------------------------
-      // SAVE ACCOUNT
-      // ------------------------------------------------------
-
+      /* ======================================================
+         SAVE ACCOUNT
+      ====================================================== */
       if (data?.account) {
         localStorage.setItem(
           'account',
           JSON.stringify(data.account)
         );
       }
-
-      // ------------------------------------------------------
-      // SUCCESS
-      // ------------------------------------------------------
-
+      /* ======================================================
+         SUCCESS
+      ====================================================== */
       setSuccessMessage(
         data?.message ||
           'Your account has been created successfully.'
       );
-
       setPassword('');
       setConfirmPassword('');
-
-      /*
-       * Registration completed successfully.
-       *
-       * IMPORTANT:
-       * Go to the USER DASHBOARD, not Home.
-       */
       setTimeout(() => {
         navigate('/dashboard');
       }, 1500);
-
     } catch (error: any) {
-      console.error(
-        'REGISTER ERROR:',
-        error
-      );
-
+      console.error('REGISTER ERROR:', error);
       let message =
         'Registration failed. Please try again.';
-
-      if (
-        error?.response?.data?.message
-      ) {
-        message =
-          error.response.data.message;
-      } else if (
-        error?.response?.data?.error
-      ) {
-        message =
-          error.response.data.error;
-      } else if (
-        error?.message
-      ) {
-        message =
-          error.message;
+      if (error?.response?.data?.message) {
+        message = error.response.data.message;
+      } else if (error?.response?.data?.error) {
+        message = error.response.data.error;
+      } else if (error?.message) {
+        message = error.message;
       }
-
       setErrorMessage(message);
-
     } finally {
       setLoading(false);
     }
   };
-
+  /* ==========================================================
+     USER INTERFACE
+  ========================================================== */
   return (
     <Box
       sx={{
@@ -335,65 +302,83 @@ const Register: React.FC = () => {
         alignItems: 'center',
         justifyContent: 'center',
         background:
-          'radial-gradient(circle at top right, rgba(25,84,199,0.35), transparent 30%), linear-gradient(135deg,#02071f 0%,#071453 50%,#102b82 100%)',
-        p: 2,
+          'linear-gradient(145deg, #F5FAF6 0%, #E9F7EF 55%, #FFFFFF 100%)',
+        p: { xs: 1.5, sm: 3 },
       }}
     >
       <Card
+        elevation={0}
         sx={{
           width: '100%',
           maxWidth: 560,
           borderRadius: 4,
-          color: '#fff',
-          background:
-            'linear-gradient(145deg,#0b1b5a,#07113b)',
-          border:
-            '1px solid rgba(110,190,255,0.25)',
-          boxShadow:
-            '0 25px 70px rgba(0,0,0,0.35)',
+          background: '#FFFFFF',
+          border: `1px solid ${BORDER}`,
+          boxShadow: '0 18px 55px rgba(7, 134, 75, 0.10)',
+          overflow: 'hidden',
         }}
       >
+        <Box
+          sx={{
+            height: 7,
+            background:
+              `linear-gradient(90deg, ${DARK_GREEN}, ${GREEN})`,
+          }}
+        />
         <CardContent
           sx={{
             p: {
-              xs: 3,
-              sm: 5,
+              xs: 2.5,
+              sm: 4.5,
             },
           }}
         >
           {/* HEADER */}
-
-          <Typography
-            variant="h4"
-            component="h1"
-            sx={{
-              textAlign: 'center',
-              fontWeight: 900,
-              mb: 1,
-            }}
-          >
-            Create Your Account
-          </Typography>
-
-          <Typography
-            sx={{
-              textAlign: 'center',
-              color: '#8fa8ed',
-              fontSize: 13,
-              mb: 4,
-            }}
-          >
-            Join Global Digital Market
-          </Typography>
-
+          <Box sx={{ textAlign: 'center', mb: 3.5 }}>
+            <Box
+              sx={{
+                width: 58,
+                height: 58,
+                borderRadius: 3,
+                background: PALE_GREEN,
+                color: GREEN,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                mx: 'auto',
+                mb: 2,
+                fontSize: 25,
+                fontWeight: 900,
+              }}
+            >
+              GDM
+            </Box>
+            <Typography
+              component="h1"
+              sx={{
+                color: TEXT,
+                fontSize: { xs: 25, sm: 30 },
+                fontWeight: 900,
+                letterSpacing: -0.7,
+              }}
+            >
+              Create Your Account
+            </Typography>
+            <Typography
+              sx={{
+                color: MUTED,
+                fontSize: 13,
+                mt: 1,
+              }}
+            >
+              Join Global Digital Market
+            </Typography>
+          </Box>
           {/* ALERTS */}
-
           {errorMessage && (
             <Alert
               severity="error"
-              onClose={() =>
-                setErrorMessage('')
-              }
+              onClose={() => setErrorMessage('')}
               sx={{
                 mb: 2,
                 borderRadius: 2,
@@ -402,13 +387,10 @@ const Register: React.FC = () => {
               {errorMessage}
             </Alert>
           )}
-
           {successMessage && (
             <Alert
               severity="success"
-              onClose={() =>
-                setSuccessMessage('')
-              }
+              onClose={() => setSuccessMessage('')}
               sx={{
                 mb: 2,
                 borderRadius: 2,
@@ -417,9 +399,7 @@ const Register: React.FC = () => {
               {successMessage}
             </Alert>
           )}
-
-          {/* FORM */}
-
+          {/* REGISTRATION FORM */}
           <Box
             component="form"
             onSubmit={handleRegister}
@@ -429,19 +409,18 @@ const Register: React.FC = () => {
               gap: 2,
             }}
           >
+            {/* PERSONAL INFORMATION */}
             <Typography
               sx={{
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: 900,
-                color: '#5ce8ff',
+                color: DARK_GREEN,
+                letterSpacing: 0.8,
                 mt: 1,
               }}
             >
               PERSONAL INFORMATION
             </Typography>
-
-            {/* FIRST + LAST NAME */}
-
             <Box
               sx={{
                 display: 'grid',
@@ -458,60 +437,35 @@ const Register: React.FC = () => {
                 label="First Name"
                 value={firstName}
                 onChange={(e) =>
-                  setFirstName(
-                    e.target.value
-                  )
+                  setFirstName(e.target.value)
                 }
                 disabled={loading}
-                InputLabelProps={{
-                  sx: {
-                    color: '#91a7e9',
-                  },
-                }}
+                sx={fieldSx}
               />
-
               <TextField
                 fullWidth
                 required
                 label="Last Name"
                 value={lastName}
                 onChange={(e) =>
-                  setLastName(
-                    e.target.value
-                  )
+                  setLastName(e.target.value)
                 }
                 disabled={loading}
-                InputLabelProps={{
-                  sx: {
-                    color: '#91a7e9',
-                  },
-                }}
+                sx={fieldSx}
               />
             </Box>
-
-            {/* USERNAME */}
-
             <TextField
               fullWidth
               required
               label="Username"
               value={username}
               onChange={(e) =>
-                setUsername(
-                  e.target.value
-                )
+                setUsername(e.target.value)
               }
               disabled={loading}
               helperText="Minimum 3 characters"
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             />
-
-            {/* EMAIL */}
-
             <TextField
               fullWidth
               required
@@ -519,20 +473,11 @@ const Register: React.FC = () => {
               type="email"
               value={email}
               onChange={(e) =>
-                setEmail(
-                  e.target.value
-                )
+                setEmail(e.target.value)
               }
               disabled={loading}
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             />
-
-            {/* PHONE */}
-
             <TextField
               fullWidth
               required
@@ -540,40 +485,25 @@ const Register: React.FC = () => {
               type="tel"
               value={phone}
               onChange={(e) =>
-                setPhone(
-                  e.target.value
-                )
+                setPhone(e.target.value)
               }
               disabled={loading}
               placeholder="+234 800 000 0000"
               helperText="Required for account security"
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             />
-
-            <Divider
-              sx={{
-                borderColor:
-                  'rgba(255,255,255,0.10)',
-                my: 1,
-              }}
-            />
-
+            <Divider sx={{ borderColor: BORDER, my: 1 }} />
+            {/* ACCOUNT PREFERENCES */}
             <Typography
               sx={{
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: 900,
-                color: '#5ce8ff',
+                color: DARK_GREEN,
+                letterSpacing: 0.8,
               }}
             >
               ACCOUNT PREFERENCES
             </Typography>
-
-            {/* COUNTRY */}
-
             <TextField
               select
               fullWidth
@@ -581,109 +511,62 @@ const Register: React.FC = () => {
               label="Country"
               value={country}
               onChange={(e) =>
-                setCountry(
-                  e.target.value
-                )
+                setCountry(e.target.value)
               }
               disabled={loading}
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             >
-              {countries.map(
-                (item) => (
-                  <MenuItem
-                    key={item}
-                    value={item}
-                  >
-                    {item}
-                  </MenuItem>
-                )
-              )}
+              {countries.map((item) => (
+                <MenuItem key={item} value={item}>
+                  {item}
+                </MenuItem>
+              ))}
             </TextField>
-
-            {/* CURRENCY */}
-
             <TextField
               select
               fullWidth
               required
               label="Preferred Currency"
-              value={
-                preferredCurrency
-              }
+              value={preferredCurrency}
               onChange={(e) =>
-                setPreferredCurrency(
-                  e.target.value
-                )
+                setPreferredCurrency(e.target.value)
               }
               disabled={loading}
               helperText="Your account will use this currency"
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             >
-              {currencies.map(
-                (currency) => (
-                  <MenuItem
-                    key={
-                      currency.code
-                    }
-                    value={
-                      currency.code
-                    }
-                  >
-                    {currency.code} —{' '}
-                    {currency.name}
-                  </MenuItem>
-                )
-              )}
+              {currencies.map((currency) => (
+                <MenuItem
+                  key={currency.code}
+                  value={currency.code}
+                >
+                  {currency.code} — {currency.name}
+                </MenuItem>
+              ))}
             </TextField>
-
-            {/* REFERRER */}
-
             <TextField
               fullWidth
               label="Referrer Code (Optional)"
               value={referrerCode}
               onChange={(e) =>
-                setReferrerCode(
-                  e.target.value
-                )
+                setReferrerCode(e.target.value)
               }
               disabled={loading}
               helperText="Leave blank if you were not referred by someone."
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             />
-
-            <Divider
-              sx={{
-                borderColor:
-                  'rgba(255,255,255,0.10)',
-                my: 1,
-              }}
-            />
-
+            <Divider sx={{ borderColor: BORDER, my: 1 }} />
+            {/* SECURITY */}
             <Typography
               sx={{
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: 900,
-                color: '#5ce8ff',
+                color: DARK_GREEN,
+                letterSpacing: 0.8,
               }}
             >
               SECURITY
             </Typography>
-
-            {/* PASSWORD */}
-
             <TextField
               fullWidth
               required
@@ -691,44 +574,25 @@ const Register: React.FC = () => {
               type="password"
               value={password}
               onChange={(e) =>
-                setPassword(
-                  e.target.value
-                )
+                setPassword(e.target.value)
               }
               disabled={loading}
               helperText="Minimum 8 characters"
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             />
-
-            {/* CONFIRM PASSWORD */}
-
             <TextField
               fullWidth
               required
               label="Confirm Password"
               type="password"
-              value={
-                confirmPassword
-              }
+              value={confirmPassword}
               onChange={(e) =>
-                setConfirmPassword(
-                  e.target.value
-                )
+                setConfirmPassword(e.target.value)
               }
               disabled={loading}
-              InputLabelProps={{
-                sx: {
-                  color: '#91a7e9',
-                },
-              }}
+              sx={fieldSx}
             />
-
-            {/* SUBMIT */}
-
+            {/* CREATE ACCOUNT */}
             <Button
               fullWidth
               type="submit"
@@ -740,23 +604,23 @@ const Register: React.FC = () => {
                 borderRadius: 2,
                 fontWeight: 900,
                 fontSize: 15,
-                textTransform:
-                  'none',
+                textTransform: 'none',
                 background:
-                  'linear-gradient(90deg,#12ccef,#2865ff)',
+                  `linear-gradient(90deg, ${GREEN}, ${DARK_GREEN})`,
+                boxShadow: '0 7px 18px rgba(7, 134, 75, 0.18)',
                 '&:hover': {
-                  background:
-                    'linear-gradient(90deg,#27dcff,#3975ff)',
+                  background: DARK_GREEN,
+                  boxShadow: '0 9px 22px rgba(7, 134, 75, 0.25)',
                 },
               }}
             >
               {loading ? (
                 <>
                   <CircularProgress
-                    size={23}
+                    size={22}
                     sx={{
                       mr: 1,
-                      color: '#fff',
+                      color: '#FFFFFF',
                     }}
                   />
                   Creating Account...
@@ -765,37 +629,31 @@ const Register: React.FC = () => {
                 'CREATE ACCOUNT'
               )}
             </Button>
-
             {/* LOGIN */}
-
             <Button
               type="button"
               disabled={loading}
-              onClick={() =>
-                navigate('/login')
-              }
+              onClick={() => navigate('/login')}
               sx={{
-                color: '#5ce8ff',
-                textTransform:
-                  'none',
-                fontWeight: 700,
+                color: DARK_GREEN,
+                textTransform: 'none',
+                fontWeight: 800,
+                '&:hover': {
+                  background: PALE_GREEN,
+                },
               }}
             >
               Already have an account? Login
             </Button>
-
             {/* HOME */}
-
             <Button
               type="button"
               disabled={loading}
-              onClick={() =>
-                navigate('/')
-              }
+              onClick={() => navigate('/')}
               sx={{
-                color: '#8fa8ed',
-                textTransform:
-                  'none',
+                color: MUTED,
+                textTransform: 'none',
+                fontWeight: 700,
               }}
             >
               Back to Home
@@ -806,5 +664,4 @@ const Register: React.FC = () => {
     </Box>
   );
 };
-
 export default Register;
