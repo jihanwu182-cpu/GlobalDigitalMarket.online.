@@ -44,9 +44,21 @@ const transactions: Transaction[] = [
   { id: 30, name: "Daniel Smith", country: "New Zealand", flag: "🇳🇿", type: "WITHDRAWAL", amount: 16500 },
 ];
 
+const positions = [
+  { top: 18, left: 12 },
+  { top: 18, right: 12 },
+  { top: "35%", left: 12 },
+  { top: "35%", right: 12 },
+  { bottom: 18, left: 12 },
+  { bottom: 18, right: 12 },
+  { top: "52%", left: "50%", transform: "translateX(-50%)" },
+];
+
 const TransactionNotifications: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visible, setVisible] = useState(true);
+
+  const position = positions[currentIndex % positions.length];
 
   useEffect(() => {
     setVisible(true);
@@ -56,7 +68,7 @@ const TransactionNotifications: React.FC = () => {
     }, 3200);
 
     const nextTimer = setTimeout(() => {
-      setCurrentIndex((previous) => 
+      setCurrentIndex((previous) =>
         (previous + 1) % transactions.length
       );
     }, 4200);
@@ -74,14 +86,14 @@ const TransactionNotifications: React.FC = () => {
     <Box
       sx={{
         position: "fixed",
-        bottom: { xs: 12, sm: 20 },
-        left: { xs: 10, sm: 20 },
+        ...position,
         zIndex: 1200,
-        width: { xs: 180, sm: 205 },
+        width: { xs: 175, sm: 205 },
+        maxWidth: "calc(100vw - 24px)",
         pointerEvents: "none",
         opacity: visible ? 1 : 0,
         transform: visible
-          ? "translateY(0)"
+          ? position.transform || "translateY(0)"
           : "translateY(10px)",
         transition: "opacity 0.35s ease, transform 0.35s ease",
       }}
