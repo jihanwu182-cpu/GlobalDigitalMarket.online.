@@ -947,6 +947,56 @@ const initializeDatabase = async () => {
     logger.info(
       'Signal plans table is ready'
     );
+    
+    // ========================================================
+    // GLOBAL SIGNAL STRENGTH
+    // ========================================================
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS global_signal_settings (
+        id SMALLINT PRIMARY KEY
+          CHECK (id = 1),
+
+        strength INTEGER
+          NOT NULL DEFAULT 10,
+
+        updated_by INTEGER
+          REFERENCES users(id)
+          ON DELETE SET NULL,
+
+        created_at TIMESTAMP
+          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+        updated_at TIMESTAMP
+          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+        CONSTRAINT global_signal_strength_check
+        CHECK (
+          strength >= 0
+          AND strength <= 100
+        )
+      );
+    `);
+
+    // Set the initial global signal strength to 10%.
+    // Preserve the existing value on subsequent restarts.
+
+    await pool.query(`
+      INSERT INTO global_signal_settings (
+        id,
+        strength
+      )
+      VALUES (
+        1,
+        10
+      )
+      ON CONFLICT (id)
+      DO NOTHING;
+    `);
+
+    logger.info(
+      'Global signal strength table is ready'
+    );
 
     // ========================================================
     // USER SIGNAL SETTINGS
