@@ -488,7 +488,6 @@ const Dashboard: React.FC = () => {
 
   /* ==========================================================
      GLOBAL SIGNAL STRENGTH
-     Same percentage for every customer.
   ========================================================== */
 
   const loadGlobalSignalStrength = async () => {
@@ -522,7 +521,6 @@ const Dashboard: React.FC = () => {
 
   /* ==========================================================
      INVESTMENT PLANS
-     Admin-created plans are read from the backend.
   ========================================================== */
 
   const loadInvestmentPlans = async () => {
@@ -676,7 +674,6 @@ const Dashboard: React.FC = () => {
 
   /* ==========================================================
      AUTOMATIC GLOBAL SIGNAL REFRESH
-     Refresh every 15 seconds while dashboard is mounted.
   ========================================================== */
 
   useEffect(() => {
@@ -1472,24 +1469,8 @@ const Dashboard: React.FC = () => {
             </Stack>
 
             <Divider sx={{ my: 2.5, borderColor: BORDER }} />
-
-            <Stack direction="row" alignItems="flex-start" spacing={1}>
-              <VerifiedUserIcon
-                sx={{
-                  color: signalColor,
-                  fontSize: 19,
-                  mt: 0.1,
-                }}
-              />
-
-              <Typography
-                sx={{
-                  color: MUTED,
-                  fontSize: 11,
-                  lineHeight: 1.7,
-                }}
-              >
-              
+          </CardContent>
+        </Card>
 
         {/* INVESTMENT PLANS */}
 
@@ -1852,7 +1833,7 @@ const Dashboard: React.FC = () => {
             </Stack>
           </CardContent>
         </Card>
-
+      </Container>
 
       {/* SUBSCRIBE TO PLAN DIALOG */}
 
