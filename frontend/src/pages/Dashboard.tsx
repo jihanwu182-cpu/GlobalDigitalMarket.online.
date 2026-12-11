@@ -1489,12 +1489,7 @@ const Dashboard: React.FC = () => {
                   lineHeight: 1.7,
                 }}
               >
-                Customers can view their global signal percentage.
-                This value is shared across all customer accounts.
-              </Typography>
-            </Stack>
-          </CardContent>
-        </Card>
+              
 
         {/* INVESTMENT PLANS */}
 
