@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 
 import {
@@ -28,6 +29,17 @@ import {
 
 import apiClient from '../services/apiClient';
 
+// ============================================================
+// GDM GREEN AND WHITE THEME
+// ============================================================
+
+const GREEN = '#07864B';
+const DARK_GREEN = '#056B3D';
+const PALE_GREEN = '#E9F7EF';
+const TEXT = '#17251D';
+const MUTED = '#718078';
+const BORDER = '#DCE9E0';
+
 const Login: React.FC = () => {
   const navigate = useNavigate();
 
@@ -35,7 +47,6 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
 
   const [showPassword, setShowPassword] = useState(false);
-
   const [loading, setLoading] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState('');
@@ -83,29 +94,13 @@ const Login: React.FC = () => {
       // ----------------------------------------------------------
 
       if (data?.accessToken) {
-        localStorage.setItem(
-          'accessToken',
-          data.accessToken
-        );
-
-        // Also keep authToken for compatibility
-        // with the existing ProtectedRoute.
-        localStorage.setItem(
-          'authToken',
-          data.accessToken
-        );
-
-        localStorage.setItem(
-          'token',
-          data.accessToken
-        );
+        localStorage.setItem('accessToken', data.accessToken);
+        localStorage.setItem('authToken', data.accessToken);
+        localStorage.setItem('token', data.accessToken);
       }
 
       if (data?.refreshToken) {
-        localStorage.setItem(
-          'refreshToken',
-          data.refreshToken
-        );
+        localStorage.setItem('refreshToken', data.refreshToken);
       }
 
       // ----------------------------------------------------------
@@ -143,27 +138,33 @@ const Login: React.FC = () => {
           replace: true,
         });
       }, 500);
-} catch (err: any) {
-  console.error('Login diagnostic:', {
-    message: err?.message,
-    code: err?.code,
-    status: err?.response?.status,
-    response: err?.response?.data,
-    requestUrl: err?.config?.baseURL + err?.config?.url,
-  });
 
-  const status = err?.response?.status;
-  const serverMessage = err?.response?.data?.message;
+    } catch (err: any) {
+      console.error('Login diagnostic:', {
+        message: err?.message,
+        code: err?.code,
+        status: err?.response?.status,
+        response: err?.response?.data,
+        requestUrl:
+          err?.config?.baseURL + err?.config?.url,
+      });
 
-  if (status) {
-    setErrorMessage(
-      serverMessage || `Login request failed. HTTP ${status}.`
-    );
-  } else {
-    setErrorMessage(
-      `Unable to reach the login server. ${err?.code || err?.message || 'Network error'}`
-    );
-  }
+      const status = err?.response?.status;
+      const serverMessage = err?.response?.data?.message;
+
+      if (status) {
+        setErrorMessage(
+          serverMessage ||
+          `Login request failed. HTTP ${status}.`
+        );
+      } else {
+        setErrorMessage(
+          `Unable to reach the login server. ${
+            err?.code || err?.message || 'Network error'
+          }`
+        );
+      }
+
     } finally {
       setLoading(false);
     }
@@ -175,28 +176,29 @@ const Login: React.FC = () => {
 
   const inputSx = {
     '& .MuiInputLabel-root': {
-      color: '#64748b',
+      color: MUTED,
     },
 
     '& .MuiInputLabel-root.Mui-focused': {
-      color: '#2563eb',
+      color: GREEN,
     },
 
     '& .MuiOutlinedInput-root': {
-      color: '#111827',
-      backgroundColor: '#ffffff',
+      color: TEXT,
+      backgroundColor: '#FFFFFF',
       borderRadius: 2,
 
       '& fieldset': {
-        borderColor: '#d1d5db',
+        borderColor: BORDER,
       },
 
       '&:hover fieldset': {
-        borderColor: '#2563eb',
+        borderColor: GREEN,
       },
 
       '&.Mui-focused fieldset': {
-        borderColor: '#2563eb',
+        borderColor: GREEN,
+        borderWidth: 2,
       },
     },
   };
@@ -209,15 +211,14 @@ const Login: React.FC = () => {
     <Box
       sx={{
         minHeight: '100vh',
-
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-
         py: 5,
+        px: 1.5,
 
         background:
-          'linear-gradient(180deg, #f8fafc 0%, #eef4ff 50%, #e8f0ff 100%)',
+          'linear-gradient(180deg, #FFFFFF 0%, #F1FAF4 55%, #E9F7EF 100%)',
       }}
     >
       <Container
@@ -235,14 +236,9 @@ const Login: React.FC = () => {
           sx={{
             width: '100%',
             borderRadius: 4,
-
-            backgroundColor: '#ffffff',
-
-            border:
-              '1px solid rgba(37,99,235,0.10)',
-
-            boxShadow:
-              '0 20px 60px rgba(15,23,42,0.12)',
+            backgroundColor: '#FFFFFF',
+            border: `1px solid ${BORDER}`,
+            boxShadow: '0 20px 60px rgba(5, 107, 61, 0.10)',
           }}
         >
           <CardContent
@@ -253,7 +249,6 @@ const Login: React.FC = () => {
               },
             }}
           >
-
             {/* ==================================================
                 TITLE
             ================================================== */}
@@ -270,23 +265,19 @@ const Login: React.FC = () => {
                   height: 64,
                   mx: 'auto',
                   mb: 2,
-
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-
                   borderRadius: '50%',
-
                   background:
-                    'linear-gradient(135deg, #2563eb, #1d4ed8)',
-
+                    'linear-gradient(135deg, #07864B, #056B3D)',
                   boxShadow:
-                    '0 10px 30px rgba(37,99,235,0.25)',
+                    '0 10px 30px rgba(7, 134, 75, 0.20)',
                 }}
               >
                 <LockOutlinedIcon
                   sx={{
-                    color: '#ffffff',
+                    color: '#FFFFFF',
                     fontSize: 30,
                   }}
                 />
@@ -296,7 +287,7 @@ const Login: React.FC = () => {
                 sx={{
                   fontSize: 32,
                   fontWeight: 900,
-                  color: '#111827',
+                  color: TEXT,
                 }}
               >
                 Login
@@ -305,13 +296,23 @@ const Login: React.FC = () => {
               <Typography
                 sx={{
                   mt: 0.75,
-                  color: '#64748b',
+                  color: GREEN,
                   fontSize: 13,
-                  fontWeight: 600,
+                  fontWeight: 800,
                   letterSpacing: 1,
                 }}
               >
                 GLOBAL DIGITAL MARKET
+              </Typography>
+
+              <Typography
+                sx={{
+                  mt: 1,
+                  color: MUTED,
+                  fontSize: 13,
+                }}
+              >
+                Welcome back. Sign in to continue.
               </Typography>
             </Box>
 
@@ -326,9 +327,7 @@ const Login: React.FC = () => {
                   mb: 2,
                   borderRadius: 2,
                 }}
-                onClose={() =>
-                  setErrorMessage('')
-                }
+                onClose={() => setErrorMessage('')}
               >
                 {errorMessage}
               </Alert>
@@ -345,9 +344,7 @@ const Login: React.FC = () => {
                   mb: 2,
                   borderRadius: 2,
                 }}
-                onClose={() =>
-                  setSuccessMessage('')
-                }
+                onClose={() => setSuccessMessage('')}
               >
                 {successMessage}
               </Alert>
@@ -363,9 +360,7 @@ const Login: React.FC = () => {
             >
               <Stack spacing={2.5}>
 
-                {/* =================================================
-                    EMAIL
-                ================================================= */}
+                {/* EMAIL */}
 
                 <TextField
                   fullWidth
@@ -375,16 +370,14 @@ const Login: React.FC = () => {
                   value={email}
                   autoComplete="email"
                   onChange={(event) =>
-                    setEmail(
-                      event.target.value
-                    )
+                    setEmail(event.target.value)
                   }
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
                         <EmailOutlinedIcon
                           sx={{
-                            color: '#2563eb',
+                            color: GREEN,
                           }}
                         />
                       </InputAdornment>
@@ -393,32 +386,24 @@ const Login: React.FC = () => {
                   sx={inputSx}
                 />
 
-                {/* =================================================
-                    PASSWORD
-                ================================================= */}
+                {/* PASSWORD */}
 
                 <TextField
                   fullWidth
                   required
                   label="Password"
-                  type={
-                    showPassword
-                      ? 'text'
-                      : 'password'
-                  }
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   autoComplete="current-password"
                   onChange={(event) =>
-                    setPassword(
-                      event.target.value
-                    )
+                    setPassword(event.target.value)
                   }
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
                         <LockOutlinedIcon
                           sx={{
-                            color: '#2563eb',
+                            color: GREEN,
                           }}
                         />
                       </InputAdornment>
@@ -429,10 +414,7 @@ const Login: React.FC = () => {
                         <IconButton
                           type="button"
                           onClick={() =>
-                            setShowPassword(
-                              (previous) =>
-                                !previous
-                            )
+                            setShowPassword((previous) => !previous)
                           }
                           edge="end"
                           aria-label={
@@ -453,9 +435,7 @@ const Login: React.FC = () => {
                   sx={inputSx}
                 />
 
-                {/* =================================================
-                    FORGOT PASSWORD
-                ================================================= */}
+                {/* FORGOT PASSWORD */}
 
                 <Box
                   sx={{
@@ -468,13 +448,13 @@ const Login: React.FC = () => {
                     to="/forgot-password"
                     underline="none"
                     sx={{
-                      color: '#2563eb',
+                      color: GREEN,
                       fontSize: 14,
                       fontWeight: 700,
 
                       '&:hover': {
-                        textDecoration:
-                          'underline',
+                        color: DARK_GREEN,
+                        textDecoration: 'underline',
                       },
                     }}
                   >
@@ -482,9 +462,7 @@ const Login: React.FC = () => {
                   </Link>
                 </Box>
 
-                {/* =================================================
-                    LOGIN BUTTON
-                ================================================= */}
+                {/* LOGIN BUTTON */}
 
                 <Button
                   fullWidth
@@ -493,29 +471,25 @@ const Login: React.FC = () => {
                   disabled={loading}
                   sx={{
                     py: 1.6,
-
                     borderRadius: 2.5,
-
-                    textTransform:
-                      'uppercase',
-
+                    textTransform: 'uppercase',
                     fontSize: 16,
                     fontWeight: 800,
 
                     background:
-                      'linear-gradient(90deg, #2563eb, #1d4ed8)',
+                      'linear-gradient(90deg, #07864B, #056B3D)',
 
                     boxShadow:
-                      '0 10px 25px rgba(37,99,235,0.25)',
+                      '0 10px 25px rgba(7, 134, 75, 0.20)',
 
                     '&:hover': {
                       background:
-                        'linear-gradient(90deg, #1d4ed8, #1e40af)',
+                        'linear-gradient(90deg, #056B3D, #04552F)',
                     },
 
                     '&:disabled': {
-                      background:
-                        '#93c5fd',
+                      background: '#A5D6B9',
+                      color: '#FFFFFF',
                     },
                   }}
                 >
@@ -523,7 +497,7 @@ const Login: React.FC = () => {
                     <CircularProgress
                       size={24}
                       sx={{
-                        color: '#ffffff',
+                        color: '#FFFFFF',
                       }}
                     />
                   ) : (
@@ -531,14 +505,12 @@ const Login: React.FC = () => {
                   )}
                 </Button>
 
-                {/* =================================================
-                    REGISTER
-                ================================================= */}
+                {/* REGISTER */}
 
                 <Typography
                   sx={{
                     textAlign: 'center',
-                    color: '#64748b',
+                    color: MUTED,
                     fontSize: 14,
                     pt: 1,
                   }}
@@ -550,12 +522,12 @@ const Login: React.FC = () => {
                     to="/register"
                     underline="none"
                     sx={{
-                      color: '#2563eb',
+                      color: GREEN,
                       fontWeight: 800,
 
                       '&:hover': {
-                        textDecoration:
-                          'underline',
+                        color: DARK_GREEN,
+                        textDecoration: 'underline',
                       },
                     }}
                   >
@@ -563,9 +535,7 @@ const Login: React.FC = () => {
                   </Link>
                 </Typography>
 
-                {/* =================================================
-                    HOME
-                ================================================= */}
+                {/* HOME */}
 
                 <Typography
                   sx={{
@@ -578,12 +548,12 @@ const Login: React.FC = () => {
                     to="/"
                     underline="none"
                     sx={{
-                      color: '#64748b',
+                      color: MUTED,
                       fontSize: 14,
                       fontWeight: 700,
 
                       '&:hover': {
-                        color: '#2563eb',
+                        color: GREEN,
                       },
                     }}
                   >
@@ -601,3 +571,4 @@ const Login: React.FC = () => {
 };
 
 export default Login;
+
