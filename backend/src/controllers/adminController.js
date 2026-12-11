@@ -4744,6 +4744,159 @@ const updateUserSignal = async (
 };
 
 // ============================================================
+// GLOBAL SIGNAL STRENGTH
+// ============================================================
+
+const getGlobalSignalStrength = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        strength,
+        updated_at
+      FROM global_signal_settings
+      WHERE id = 1
+      LIMIT 1
+    `);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        configured: false,
+        message: 'Global signal strength is not available.',
+      });
+    }
+
+    const strength = Number(
+      result.rows[0].strength
+    );
+
+    const status =
+      strength < 30
+        ? 'Weak'
+        : strength < 70
+          ? 'Medium'
+          : 'Strong';
+
+    return res.status(200).json({
+      configured: true,
+      strength,
+      status,
+      updatedAt: result.rows[0].updated_at,
+    });
+  } catch (error) {
+    logger.error(
+      'Admin get global signal strength error:',
+      error
+    );
+
+    return next(error);
+  }
+};
+
+const updateGlobalSignalStrength = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const strength = Number(
+      req.body?.strength
+    );
+
+    if (
+      req.body?.strength === undefined ||
+      req.body?.strength === null ||
+      req.body?.strength === '' ||
+      !Number.isInteger(strength) ||
+      strength < 0 ||
+      strength > 100
+    ) {
+      return res.status(400).json({
+        message:
+          'Global signal strength must be a whole number between 0 and 100.',
+      });
+    }
+
+    const adminId = Number(req.user?.id);
+
+    if (!isPositiveInteger(adminId)) {
+      return res.status(401).json({
+        message:
+          'Valid administrator authentication is required.',
+      });
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE global_signal_settings
+
+      SET
+        strength = $1,
+        updated_by = $2,
+        updated_at = CURRENT_TIMESTAMP
+
+      WHERE id = 1
+
+      RETURNING
+        strength,
+        updated_at
+      `,
+      [
+        strength,
+        adminId,
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message:
+          'Global signal settings have not been initialized.',
+      });
+    }
+
+    const savedStrength = Number(
+      result.rows[0].strength
+    );
+
+    const status =
+      savedStrength < 30
+        ? 'Weak'
+        : savedStrength < 70
+          ? 'Medium'
+          : 'Strong';
+
+    logger.info(
+      `Admin ${adminId} updated global signal strength to ${savedStrength}%`
+    );
+
+    return res.status(200).json({
+      message:
+        'Global signal strength updated successfully.',
+
+      configured: true,
+
+      strength:
+        savedStrength,
+
+      status,
+
+      updatedAt:
+        result.rows[0].updated_at,
+    });
+  } catch (error) {
+    logger.error(
+      'Admin update global signal strength error:',
+      error
+    );
+
+    return next(error);
+  }
+};
+
+// ============================================================
 // PAYMENT METHODS
 // ============================================================
 
@@ -6462,10 +6615,14 @@ module.exports = {
   updateSignalPlan,
   deleteSignalPlan,
 
-  // User Signal
+    // User Signal
   getUserSignal,
   updateUserSignal,
 
+  // Global Signal Strength
+  getGlobalSignalStrength,
+  updateGlobalSignalStrength,
+  
   // Payment Methods
   getPaymentMethods,
   createPaymentMethod,
