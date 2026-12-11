@@ -1,3 +1,4 @@
+
 require('dotenv').config();
 
 const express = require('express');
@@ -13,7 +14,21 @@ const errorHandler = require('./middleware/errorHandler');
 const app = express();
 
 // ============================================================
-// MIDDLEWARE
+// TEMPORARY REQUEST DIAGNOSTICS
+// ============================================================
+
+app.use((req, res, next) => {
+  logger.info('INCOMING HTTP REQUEST', {
+    method: req.method,
+    path: req.originalUrl,
+    origin: req.headers.origin || 'No origin header',
+  });
+
+  next();
+});
+
+// ============================================================
+// SECURITY MIDDLEWARE
 // ============================================================
 
 app.use(
@@ -22,12 +37,72 @@ app.use(
   })
 );
 
+// ============================================================
+// CORS CONFIGURATION
+// ============================================================
+
+const allowedOrigins = (
+  process.env.CORS_ORIGIN ||
+  'https://globaldigitalmarket.online'
+)
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: (origin, callback) => {
+      // Allow requests without an Origin header,
+      // such as server-to-server requests.
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      const normalizedOrigin = origin
+        .trim()
+        .replace(/\/+$/, '');
+
+      if (
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(normalizedOrigin)
+      ) {
+        return callback(null, true);
+      }
+
+      logger.warn('CORS ORIGIN BLOCKED', {
+        origin: normalizedOrigin,
+        allowedOrigins,
+      });
+
+      return callback(
+        new Error('Origin not allowed by CORS')
+      );
+    },
+
     credentials: true,
+
+    methods: [
+      'GET',
+      'POST',
+      'PUT',
+      'PATCH',
+      'DELETE',
+      'OPTIONS',
+    ],
+
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Requested-With',
+    ],
+
+    optionsSuccessStatus: 204,
   })
 );
+
+// ============================================================
+// BODY PARSERS
+// ============================================================
 
 app.use(
   express.json({
@@ -53,7 +128,7 @@ const API_PREFIX = process.env.API_PREFIX || '/api';
 // ============================================================
 
 app.get('/health', (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     status: 'OK',
     platform: 'GlobalDigitalMarket.online',
     timestamp: new Date().toISOString(),
@@ -92,35 +167,38 @@ app.get('/health/db', async (req, res) => {
           : 'PostgreSQL connected but users table does not exist.',
     });
   } catch (error) {
-    logger.error(
-      'DATABASE HEALTH CHECK FAILED:',
-      error
-    );
+    logger.error('DATABASE HEALTH CHECK FAILED:', {
+      message: error.message,
+      code: error.code || null,
+    });
 
     return res.status(500).json({
       status: 'ERROR',
       database: 'not connected',
-      message: error.message,
+      message: 'Database health check failed.',
       code: error.code || null,
     });
   }
 });
 
 // ============================================================
-// API ROUTES
+// AUTH ROUTES
 // ============================================================
 
-// AUTH
 app.use(
   `${API_PREFIX}/auth`,
   require('./routes/authRoutes')
 );
 
-// USERS
+// ============================================================
+// USER ROUTES
+// ============================================================
+
 app.use(
   `${API_PREFIX}/users`,
   require('./routes/userRoutes')
 );
+
 // ============================================================
 // SUPPORT / LIVE CHAT
 // ============================================================
@@ -129,29 +207,43 @@ app.use(
   `${API_PREFIX}/support`,
   require('./routes/supportRoutes')
 );
-// PORTFOLIO
+
+// ============================================================
+// PORTFOLIO ROUTES
+// ============================================================
+
 app.use(
   `${API_PREFIX}/portfolio`,
   require('./routes/portfolioRoutes')
 );
 
-// TRADING
+// ============================================================
+// TRADING ROUTES
+// ============================================================
+
 app.use(
   `${API_PREFIX}/trades`,
   require('./routes/tradeRoutes')
 );
 
-// MARKET
+// ============================================================
+// MARKET ROUTES
+// ============================================================
+
 app.use(
   `${API_PREFIX}/market`,
   require('./routes/marketRoutes')
 );
 
-// WALLET
+// ============================================================
+// WALLET ROUTES
+// ============================================================
+
 app.use(
   `${API_PREFIX}/wallet`,
   require('./routes/walletRoutes')
 );
+
 // ============================================================
 // KYC / IDENTITY VERIFICATION
 // ============================================================
@@ -161,13 +253,17 @@ app.use(
   require('./routes/kycRoutes')
 );
 
-// ADMIN
+// ============================================================
+// ADMIN ROUTES
+// ============================================================
+
 app.use(
   `${API_PREFIX}/admin`,
   require('./routes/adminRoutes')
 );
+
 // ============================================================
-// TESTIMONIALS
+// TESTIMONIAL ROUTES
 // ============================================================
 
 app.use(
@@ -176,7 +272,7 @@ app.use(
 );
 
 // ============================================================
-// NOTIFICATIONS
+// NOTIFICATION ROUTES
 // ============================================================
 
 app.use(
@@ -185,19 +281,20 @@ app.use(
 );
 
 // ============================================================
-// EMAIL
+// EMAIL ROUTES
 // ============================================================
 
 app.use(
   `${API_PREFIX}/email`,
   require('./routes/emailRoutes')
 );
+
 // ============================================================
 // LEGACY SIGNUP REDIRECT
 // ============================================================
 
 app.get('/signup.html', (req, res) => {
-  res.redirect(
+  return res.redirect(
     `${API_PREFIX}/auth/register`
   );
 });
@@ -207,20 +304,25 @@ app.get('/signup.html', (req, res) => {
 // ============================================================
 
 app.use((req, res) => {
-  res.status(404).json({
+  logger.warn('API ENDPOINT NOT FOUND', {
+    method: req.method,
+    path: req.originalUrl,
+  });
+
+  return res.status(404).json({
     error: 'Endpoint not found',
     path: req.originalUrl,
   });
 });
 
 // ============================================================
-// ERROR HANDLER
+// GLOBAL ERROR HANDLER
 // ============================================================
 
 app.use(errorHandler);
 
 // ============================================================
-// SERVER
+// SERVER CONFIGURATION
 // ============================================================
 
 const PORT = process.env.PORT || 5000;
@@ -238,27 +340,23 @@ const startServer = async () => {
       'Database initialization completed successfully'
     );
 
-    app.listen(
-      PORT,
-      HOST,
-      () => {
-        logger.info(
-          `GlobalDigitalMarket.online API running on ${HOST}:${PORT}`
-        );
-      }
-    );
+    app.listen(PORT, HOST, () => {
+      logger.info(
+        `GlobalDigitalMarket.online API running on ${HOST}:${PORT}`
+      );
+    });
   } catch (error) {
-    logger.error(
-      'Server startup failed:',
-      error
-    );
+    logger.error('Server startup failed:', {
+      message: error.message,
+      stack: error.stack,
+    });
 
     process.exit(1);
   }
 };
 
 // ============================================================
-// START
+// START APPLICATION
 // ============================================================
 
 if (require.main === module) {
@@ -266,3 +364,4 @@ if (require.main === module) {
 }
 
 module.exports = app;
+
