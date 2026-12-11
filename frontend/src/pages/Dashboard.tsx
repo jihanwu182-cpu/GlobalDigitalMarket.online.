@@ -1853,17 +1853,6 @@ const Dashboard: React.FC = () => {
           </CardContent>
         </Card>
 
-        <Typography
-          sx={{
-            color: '#91A198',
-            fontSize: 10,
-            textAlign: 'center',
-            mt: 3,
-          }}
-        >
-          Global Digital Market
-        </Typography>
-      </Container>
 
       {/* SUBSCRIBE TO PLAN DIALOG */}
 
