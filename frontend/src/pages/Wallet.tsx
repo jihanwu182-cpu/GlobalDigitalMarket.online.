@@ -53,6 +53,7 @@ const Wallet: React.FC = () => {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
+
   const [wallet, setWallet] = useState<WalletData>({
     balance: 0,
     deposit: 0,
@@ -65,6 +66,8 @@ const Wallet: React.FC = () => {
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
+
+  // FORMAT MONEY
 
   const formatMoney = (value: number) => {
     const currency = wallet.currency || 'USD';
@@ -80,6 +83,8 @@ const Wallet: React.FC = () => {
       return `${currency} ${Number(value || 0).toFixed(2)}`;
     }
   };
+
+  // LOAD WALLET DATA
 
   const loadWallet = async () => {
     try {
@@ -112,6 +117,7 @@ const Wallet: React.FC = () => {
           ? serverTransactions
           : []
       );
+
     } catch (error: any) {
       console.error('WALLET LOAD ERROR:', error);
 
@@ -128,6 +134,8 @@ const Wallet: React.FC = () => {
   useEffect(() => {
     loadWallet();
   }, []);
+
+  // TRANSACTION STATUS COLOR
 
   const getStatusColor = (
     status: string
@@ -155,6 +163,8 @@ const Wallet: React.FC = () => {
     return 'default';
   };
 
+  // FORMAT DATE
+
   const formatDate = (value?: string) => {
     if (!value) return '-';
 
@@ -170,6 +180,8 @@ const Wallet: React.FC = () => {
       day: 'numeric',
     });
   };
+
+  // ACCOUNT SUMMARY
 
   const summaryCards = [
     { title: 'Total Deposits', value: wallet.deposit },
@@ -187,6 +199,9 @@ const Wallet: React.FC = () => {
         pb: 6,
       }}
     >
+
+      {/* HEADER */}
+
       <Box
         sx={{
           background: '#FFFFFF',
@@ -204,6 +219,7 @@ const Wallet: React.FC = () => {
               <Typography fontSize={22} fontWeight={800}>
                 Global Digital Market
               </Typography>
+
               <Typography
                 fontSize={11}
                 color="text.secondary"
@@ -213,7 +229,11 @@ const Wallet: React.FC = () => {
               </Typography>
             </Box>
 
-            <Stack direction="row" spacing={1}>
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+            >
               <Button
                 onClick={loadWallet}
                 disabled={loading}
@@ -242,7 +262,13 @@ const Wallet: React.FC = () => {
         </Container>
       </Box>
 
-      <Container maxWidth="xl" sx={{ py: { xs: 3, md: 5 } }}>
+      <Container
+        maxWidth="xl"
+        sx={{ py: { xs: 3, md: 5 } }}
+      >
+
+        {/* PAGE TITLE */}
+
         <Box mb={3}>
           <Typography
             fontSize={{ xs: 30, md: 38 }}
@@ -250,10 +276,13 @@ const Wallet: React.FC = () => {
           >
             My Wallet
           </Typography>
+
           <Typography color="text.secondary" mt={0.5}>
             View your account balance and transaction activity.
           </Typography>
         </Box>
+
+        {/* ERROR */}
 
         {errorMessage && (
           <Alert
@@ -265,13 +294,16 @@ const Wallet: React.FC = () => {
           </Alert>
         )}
 
+        {/* AVAILABLE BALANCE - WHITE CARD */}
+
         <Card
+          elevation={0}
           sx={{
             mb: 3,
-            borderRadius: 4,
-            color: '#FFFFFF',
-            background: `linear-gradient(135deg, ${GREEN}, ${DARK_GREEN})`,
-            boxShadow: '0 12px 35px rgba(0,100,45,0.15)',
+            borderRadius: 3,
+            background: '#FFFFFF',
+            border: `1px solid ${BORDER}`,
+            boxShadow: 'none',
           }}
         >
           <CardContent sx={{ p: { xs: 3, md: 4 } }}>
@@ -282,16 +314,28 @@ const Wallet: React.FC = () => {
               spacing={3}
             >
               <Box>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <AccountBalanceWalletIcon />
-                  <Typography fontWeight={700} fontSize={13}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                >
+                  <AccountBalanceWalletIcon
+                    sx={{ color: GREEN }}
+                  />
+
+                  <Typography
+                    fontWeight={700}
+                    fontSize={13}
+                    color="text.secondary"
+                  >
                     AVAILABLE WALLET BALANCE
                   </Typography>
                 </Stack>
 
                 <Typography
-                  fontSize={{ xs: 34, md: 48 }}
+                  fontSize={{ xs: 32, md: 42 }}
                   fontWeight={800}
+                  color={DARK_GREEN}
                   mt={1}
                 >
                   {loading
@@ -299,10 +343,15 @@ const Wallet: React.FC = () => {
                     : formatMoney(wallet.availableBalance)}
                 </Typography>
 
-                <Typography fontSize={13} sx={{ opacity: 0.85 }}>
+                <Typography
+                  fontSize={13}
+                  color="text.secondary"
+                >
                   Currency: {wallet.currency}
                 </Typography>
               </Box>
+
+              {/* WALLET ACTIONS */}
 
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
@@ -315,14 +364,14 @@ const Wallet: React.FC = () => {
                   startIcon={<AddIcon />}
                   onClick={() => navigate('/deposit')}
                   sx={{
-                    background: '#FFFFFF',
-                    color: GREEN,
+                    background: GREEN,
+                    color: '#FFFFFF',
                     px: 3,
                     py: 1.4,
                     fontWeight: 800,
                     textTransform: 'none',
                     '&:hover': {
-                      background: '#EDF7EF',
+                      background: DARK_GREEN,
                     },
                   }}
                 >
@@ -335,15 +384,15 @@ const Wallet: React.FC = () => {
                   startIcon={<SendIcon />}
                   onClick={() => navigate('/withdrawal')}
                   sx={{
-                    color: '#FFFFFF',
-                    borderColor: '#FFFFFF',
+                    color: GREEN,
+                    borderColor: GREEN,
                     px: 3,
                     py: 1.4,
                     fontWeight: 800,
                     textTransform: 'none',
                     '&:hover': {
-                      borderColor: '#FFFFFF',
-                      background: 'rgba(255,255,255,0.1)',
+                      borderColor: DARK_GREEN,
+                      background: '#EDF7EF',
                     },
                   }}
                 >
@@ -354,7 +403,13 @@ const Wallet: React.FC = () => {
           </CardContent>
         </Card>
 
-        <Typography fontSize={21} fontWeight={800} mb={2}>
+        {/* ACCOUNT SUMMARY */}
+
+        <Typography
+          fontSize={21}
+          fontWeight={800}
+          mb={2}
+        >
           Account Summary
         </Typography>
 
@@ -372,10 +427,12 @@ const Wallet: React.FC = () => {
           {summaryCards.map((item) => (
             <Card
               key={item.title}
+              elevation={0}
               sx={{
                 borderRadius: 3,
                 border: `1px solid ${BORDER}`,
                 boxShadow: 'none',
+                background: '#FFFFFF',
               }}
             >
               <CardContent>
@@ -400,11 +457,15 @@ const Wallet: React.FC = () => {
           ))}
         </Box>
 
+        {/* TRANSACTION HISTORY */}
+
         <Card
+          elevation={0}
           sx={{
             borderRadius: 3,
             border: `1px solid ${BORDER}`,
             boxShadow: 'none',
+            background: '#FFFFFF',
           }}
         >
           <CardContent sx={{ p: { xs: 2, md: 3 } }}>
@@ -416,10 +477,17 @@ const Wallet: React.FC = () => {
               mb={2}
             >
               <Box>
-                <Typography fontSize={21} fontWeight={800}>
+                <Typography
+                  fontSize={21}
+                  fontWeight={800}
+                >
                   Transaction History
                 </Typography>
-                <Typography color="text.secondary" fontSize={12}>
+
+                <Typography
+                  color="text.secondary"
+                  fontSize={12}
+                >
                   Your deposits and withdrawals
                 </Typography>
               </Box>
@@ -439,7 +507,11 @@ const Wallet: React.FC = () => {
             </Stack>
 
             {loading ? (
-              <Box display="flex" justifyContent="center" py={5}>
+              <Box
+                display="flex"
+                justifyContent="center"
+                py={5}
+              >
                 <CircularProgress sx={{ color: GREEN }} />
               </Box>
             ) : transactions.length === 0 ? (
@@ -447,6 +519,7 @@ const Wallet: React.FC = () => {
                 <Typography color="text.secondary">
                   No transactions yet.
                 </Typography>
+
                 <Typography
                   color="text.secondary"
                   fontSize={12}
@@ -544,15 +617,23 @@ const Wallet: React.FC = () => {
                         >
                           <Typography
                             fontWeight={800}
-                            color={isDeposit ? GREEN : 'error.main'}
+                            color={
+                              isDeposit ? GREEN : 'error.main'
+                            }
                           >
                             {isDeposit ? '+' : '-'}
-                            {formatMoney(Number(transaction.amount) || 0)}
+                            {formatMoney(
+                              Number(transaction.amount) || 0
+                            )}
                           </Typography>
 
                           <Chip
-                            label={transaction.status || 'PENDING'}
-                            color={getStatusColor(transaction.status)}
+                            label={
+                              transaction.status || 'PENDING'
+                            }
+                            color={getStatusColor(
+                              transaction.status
+                            )}
                             size="small"
                           />
                         </Stack>
@@ -564,9 +645,11 @@ const Wallet: React.FC = () => {
             )}
           </CardContent>
         </Card>
+
       </Container>
     </Box>
   );
 };
 
 export default Wallet;
+
