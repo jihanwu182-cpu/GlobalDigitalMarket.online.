@@ -46,6 +46,7 @@ interface PayoutDetails {
   bankName: string;
   accountName: string;
   accountNumber: string;
+  swiftCode: string;
   cryptoSymbol: string;
   network: string;
   walletAddress: string;
@@ -58,6 +59,7 @@ const emptyPayoutDetails: PayoutDetails = {
   bankName: '',
   accountName: '',
   accountNumber: '',
+  swiftCode: '',
   cryptoSymbol: '',
   network: '',
   walletAddress: '',
@@ -65,6 +67,52 @@ const emptyPayoutDetails: PayoutDetails = {
   mobileNumber: '',
   otherDetails: '',
 };
+
+// CRYPTOCURRENCY NETWORK OPTIONS
+
+const cryptoNetworks: Record<string, string[]> = {
+  BTC: ['Bitcoin'],
+
+  ETH: ['Ethereum (ERC20)', 'Arbitrum One', 'Optimism', 'Base'],
+
+  USDT: [
+    'Tron (TRC20)',
+    'Ethereum (ERC20)',
+    'BNB Smart Chain (BEP20)',
+    'Polygon',
+    'Solana',
+    'Arbitrum One',
+    'Optimism',
+  ],
+
+  USDC: [
+    'Ethereum (ERC20)',
+    'Solana',
+    'Polygon',
+    'Base',
+    'Arbitrum One',
+    'Optimism',
+  ],
+
+  BNB: ['BNB Smart Chain (BEP20)'],
+
+  SOL: ['Solana'],
+
+  XRP: ['XRP Ledger'],
+
+  LTC: ['Litecoin'],
+};
+
+const cryptoAssets = [
+  { symbol: 'BTC', name: 'Bitcoin' },
+  { symbol: 'ETH', name: 'Ethereum' },
+  { symbol: 'USDT', name: 'Tether USD' },
+  { symbol: 'USDC', name: 'USD Coin' },
+  { symbol: 'BNB', name: 'BNB' },
+  { symbol: 'SOL', name: 'Solana' },
+  { symbol: 'XRP', name: 'XRP' },
+  { symbol: 'LTC', name: 'Litecoin' },
+];
 
 const Withdrawal: React.FC = () => {
   const navigate = useNavigate();
@@ -104,7 +152,10 @@ const Withdrawal: React.FC = () => {
   const selectedMethodType =
     selectedMethod?.type?.toUpperCase() || '';
 
-  // UPDATE CUSTOMER PAYOUT DETAILS
+  const availableNetworks =
+    cryptoNetworks[payoutDetails.cryptoSymbol] || [];
+
+  // UPDATE PAYOUT DETAILS
 
   const updatePayoutDetail = (
     field: keyof PayoutDetails,
@@ -132,14 +183,14 @@ const Withdrawal: React.FC = () => {
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-          'Unable to load your available balance. Please try again.'
+          'Unable to load your available balance.'
       );
     } finally {
       setLoadingBalance(false);
     }
   };
 
-  // LOAD ACTIVE WITHDRAWAL METHODS
+  // LOAD WITHDRAWAL METHODS
 
   const loadPaymentMethods = async () => {
     try {
@@ -193,7 +244,7 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  // VALIDATE CUSTOMER PAYOUT DETAILS
+  // VALIDATE PAYOUT DETAILS
 
   const validatePayoutDetails = (): string | null => {
     if (!selectedMethod) {
@@ -208,33 +259,64 @@ const Withdrawal: React.FC = () => {
       ) {
         return 'Please complete your bank name, account name and account number.';
       }
-    } else if (selectedMethodType === 'CRYPTO') {
+
+      const swiftCode = payoutDetails.swiftCode
+        .trim()
+        .toUpperCase();
+
       if (
-        !payoutDetails.cryptoSymbol.trim() ||
-        !payoutDetails.network.trim() ||
-        !payoutDetails.walletAddress.trim()
+        swiftCode &&
+        !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(
+          swiftCode
+        )
       ) {
-        return 'Please complete your cryptocurrency, network and wallet address.';
+        return 'Please enter a valid 8 or 11 character SWIFT/BIC code.';
       }
-    } else if (selectedMethodType === 'MOBILE_MONEY') {
+    }
+
+    else if (selectedMethodType === 'CRYPTO') {
+      if (!payoutDetails.cryptoSymbol) {
+        return 'Please select a cryptocurrency.';
+      }
+
+      if (!payoutDetails.network) {
+        return 'Please select a cryptocurrency network.';
+      }
+
+      if (
+        !availableNetworks.includes(payoutDetails.network)
+      ) {
+        return 'The selected network does not match the cryptocurrency.';
+      }
+
+      if (!payoutDetails.walletAddress.trim()) {
+        return 'Please enter your receiving wallet address.';
+      }
+    }
+
+    else if (selectedMethodType === 'MOBILE_MONEY') {
       if (
         !payoutDetails.provider.trim() ||
         !payoutDetails.mobileNumber.trim()
       ) {
         return 'Please enter your mobile money provider and phone number.';
       }
-    } else if (selectedMethodType === 'OTHER') {
+    }
+
+    else if (selectedMethodType === 'OTHER') {
       if (!payoutDetails.otherDetails.trim()) {
         return 'Please enter your receiving details.';
       }
-    } else {
-      return 'This withdrawal method has an unsupported type. Please contact support.';
+    }
+
+    else {
+      return 'Unsupported withdrawal method. Please contact support.';
     }
 
     return null;
   };
 
-  // GET ONLY THE DETAILS REQUIRED FOR THE SELECTED METHOD
+  // PREPARE PAYOUT DETAILS
 
   const getPayoutDetails = () => {
     switch (selectedMethodType) {
@@ -243,12 +325,15 @@ const Withdrawal: React.FC = () => {
           bankName: payoutDetails.bankName.trim(),
           accountName: payoutDetails.accountName.trim(),
           accountNumber: payoutDetails.accountNumber.trim(),
+          swiftCode: payoutDetails.swiftCode
+            .trim()
+            .toUpperCase(),
         };
 
       case 'CRYPTO':
         return {
-          cryptoSymbol: payoutDetails.cryptoSymbol.trim(),
-          network: payoutDetails.network.trim(),
+          cryptoSymbol: payoutDetails.cryptoSymbol,
+          network: payoutDetails.network,
           walletAddress: payoutDetails.walletAddress.trim(),
         };
 
@@ -289,7 +374,9 @@ const Withdrawal: React.FC = () => {
       return;
     }
 
-    if (numericAmount > availableBalance) {
+    if (
+      numericAmount > availableBalance
+    ) {
       setError(
         'Your withdrawal amount exceeds your available balance.'
       );
@@ -340,15 +427,18 @@ const Withdrawal: React.FC = () => {
           'Your withdrawal request has been submitted successfully.'
       );
 
-      setTransactionReference(
+      const reference =
         response.data?.transaction?.transactionReference ||
-          response.data?.transaction?.reference ||
-          ''
-      );
+        response.data?.transaction?.reference ||
+        '';
+
+      setTransactionReference(reference);
 
       setAmount('');
       setWithdrawalCode('');
       setPayoutDetails(emptyPayoutDetails);
+
+      // REFRESH BALANCE
 
       try {
         const balanceResponse = await apiClient.get(
@@ -366,7 +456,7 @@ const Withdrawal: React.FC = () => {
           balanceData.currency || currency
         );
       } catch {
-        // Withdrawal has already been submitted successfully.
+        // Submission already succeeded.
       }
     } catch (err: any) {
       setError(
@@ -378,7 +468,7 @@ const Withdrawal: React.FC = () => {
     }
   };
 
-  // CUSTOMER PAYOUT FORM
+  // PAYOUT FORM
 
   const renderPayoutFields = () => {
     if (!selectedMethod) return null;
@@ -392,11 +482,7 @@ const Withdrawal: React.FC = () => {
           background: '#F9FCF8',
         }}
       >
-        <Typography
-          fontWeight={800}
-          fontSize={16}
-          mb={0.5}
-        >
+        <Typography fontWeight={800} fontSize={16} mb={0.5}>
           Your Receiving Details
         </Typography>
 
@@ -410,6 +496,9 @@ const Withdrawal: React.FC = () => {
         </Typography>
 
         <Stack spacing={2}>
+
+          {/* BANK DETAILS */}
+
           {selectedMethodType === 'BANK' && (
             <>
               <TextField
@@ -418,10 +507,7 @@ const Withdrawal: React.FC = () => {
                 placeholder="Enter your bank name"
                 value={payoutDetails.bankName}
                 onChange={(e) =>
-                  updatePayoutDetail(
-                    'bankName',
-                    e.target.value
-                  )
+                  updatePayoutDetail('bankName', e.target.value)
                 }
                 required
               />
@@ -429,13 +515,10 @@ const Withdrawal: React.FC = () => {
               <TextField
                 fullWidth
                 label="Account Name"
-                placeholder="Enter the account holder's name"
+                placeholder="Enter account holder's name"
                 value={payoutDetails.accountName}
                 onChange={(e) =>
-                  updatePayoutDetail(
-                    'accountName',
-                    e.target.value
-                  )
+                  updatePayoutDetail('accountName', e.target.value)
                 }
                 required
               />
@@ -443,49 +526,98 @@ const Withdrawal: React.FC = () => {
               <TextField
                 fullWidth
                 label="Account Number"
-                placeholder="Enter your account number"
+                placeholder="Enter account number"
                 value={payoutDetails.accountNumber}
                 onChange={(e) =>
-                  updatePayoutDetail(
-                    'accountNumber',
-                    e.target.value
-                  )
+                  updatePayoutDetail('accountNumber', e.target.value)
                 }
                 inputProps={{ maxLength: 50 }}
                 required
               />
+
+              <TextField
+                fullWidth
+                label="SWIFT / BIC Code"
+                placeholder="e.g. ABCDUS33 or ABCDUS33XXX"
+                value={payoutDetails.swiftCode}
+                onChange={(e) =>
+                  updatePayoutDetail(
+                    'swiftCode',
+                    e.target.value.toUpperCase().replace(/\s/g, '')
+                  )
+                }
+                inputProps={{
+                  maxLength: 11,
+                  style: { textTransform: 'uppercase' },
+                }}
+                helperText="Enter your bank's 8 or 11 character SWIFT/BIC code if required for your transfer."
+              />
             </>
           )}
 
+          {/* CRYPTOCURRENCY DETAILS */}
+
           {selectedMethodType === 'CRYPTO' && (
             <>
-              <TextField
-                fullWidth
-                label="Cryptocurrency"
-                placeholder="e.g. USDT, BTC, ETH"
-                value={payoutDetails.cryptoSymbol}
-                onChange={(e) =>
-                  updatePayoutDetail(
-                    'cryptoSymbol',
-                    e.target.value
-                  )
-                }
-                required
-              />
+              <FormControl fullWidth required>
+                <InputLabel id="crypto-asset-label">
+                  Cryptocurrency
+                </InputLabel>
 
-              <TextField
+                <Select
+                  labelId="crypto-asset-label"
+                  label="Cryptocurrency"
+                  value={payoutDetails.cryptoSymbol}
+                  onChange={(e) => {
+                    setPayoutDetails((previous) => ({
+                      ...previous,
+                      cryptoSymbol: e.target.value,
+                      network: '',
+                      walletAddress: '',
+                    }));
+                  }}
+                >
+                  {cryptoAssets.map((asset) => (
+                    <MenuItem
+                      key={asset.symbol}
+                      value={asset.symbol}
+                    >
+                      {asset.name} ({asset.symbol})
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <FormControl
                 fullWidth
-                label="Network"
-                placeholder="e.g. TRC20, ERC20, BEP20"
-                value={payoutDetails.network}
-                onChange={(e) =>
-                  updatePayoutDetail(
-                    'network',
-                    e.target.value
-                  )
-                }
                 required
-              />
+                disabled={!payoutDetails.cryptoSymbol}
+              >
+                <InputLabel id="crypto-network-label">
+                  Network
+                </InputLabel>
+
+                <Select
+                  labelId="crypto-network-label"
+                  label="Network"
+                  value={payoutDetails.network}
+                  onChange={(e) =>
+                    updatePayoutDetail(
+                      'network',
+                      e.target.value
+                    )
+                  }
+                >
+                  {availableNetworks.map((network) => (
+                    <MenuItem
+                      key={network}
+                      value={network}
+                    >
+                      {network}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
 
               <TextField
                 fullWidth
@@ -501,9 +633,20 @@ const Withdrawal: React.FC = () => {
                 multiline
                 minRows={2}
                 required
+                disabled={!payoutDetails.network}
+                helperText="Make sure your wallet supports the selected cryptocurrency and network."
               />
+
+              <Alert severity="warning">
+                Always verify the receiving address and network
+                before submitting. Sending cryptocurrency to
+                an incompatible network may result in
+                permanent loss of funds.
+              </Alert>
             </>
           )}
+
+          {/* MOBILE MONEY */}
 
           {selectedMethodType === 'MOBILE_MONEY' && (
             <>
@@ -524,7 +667,7 @@ const Withdrawal: React.FC = () => {
               <TextField
                 fullWidth
                 label="Mobile Money Number"
-                placeholder="Enter your receiving phone number"
+                placeholder="Enter receiving phone number"
                 value={payoutDetails.mobileNumber}
                 onChange={(e) =>
                   updatePayoutDetail(
@@ -537,11 +680,13 @@ const Withdrawal: React.FC = () => {
             </>
           )}
 
+          {/* OTHER */}
+
           {selectedMethodType === 'OTHER' && (
             <TextField
               fullWidth
               label="Receiving Details"
-              placeholder="Enter your receiving or payout details"
+              placeholder="Enter your receiving details"
               value={payoutDetails.otherDetails}
               onChange={(e) =>
                 updatePayoutDetail(
@@ -562,8 +707,8 @@ const Withdrawal: React.FC = () => {
             'OTHER',
           ].includes(selectedMethodType) && (
             <Alert severity="warning">
-              This withdrawal method is not supported by the
-              customer payout form. Please contact support.
+              This withdrawal method is not supported.
+              Please contact support.
             </Alert>
           )}
         </Stack>
@@ -580,6 +725,7 @@ const Withdrawal: React.FC = () => {
       }}
     >
       <Container maxWidth="sm">
+
         <Button
           startIcon={<ArrowBackIcon />}
           onClick={() => navigate('/wallet')}
@@ -594,6 +740,9 @@ const Withdrawal: React.FC = () => {
         </Button>
 
         <Stack spacing={2.5}>
+
+          {/* HEADER */}
+
           <Box>
             <Typography
               variant="overline"
@@ -626,7 +775,7 @@ const Withdrawal: React.FC = () => {
             </Typography>
           </Box>
 
-          {/* AVAILABLE BALANCE */}
+          {/* BALANCE */}
 
           <Card
             elevation={0}
@@ -690,8 +839,8 @@ const Withdrawal: React.FC = () => {
           <Alert severity="info">
             Withdrawals require approved identity verification
             and an active authorization code issued by the
-            administrator. Your withdrawal amount will be
-            reserved while the request is reviewed.
+            administrator. Your withdrawal request is subject
+            to review and the backend's reservation process.
           </Alert>
 
           {error && (
@@ -709,8 +858,7 @@ const Withdrawal: React.FC = () => {
                   variant="body2"
                   sx={{ mt: 1 }}
                 >
-                  Transaction Reference:{' '}
-                  {transactionReference}
+                  Transaction Reference: {transactionReference}
                 </Typography>
               )}
             </Alert>
@@ -726,14 +874,14 @@ const Withdrawal: React.FC = () => {
               background: '#FFFFFF',
             }}
           >
-            <CardContent
-              sx={{ p: { xs: 2.5, sm: 3 } }}
-            >
+            <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
+
               <Box
                 component="form"
                 onSubmit={handleSubmit}
               >
                 <Stack spacing={2.5}>
+
                   <Typography
                     variant="h6"
                     sx={{
@@ -761,7 +909,7 @@ const Withdrawal: React.FC = () => {
                     required
                   />
 
-                  {/* WITHDRAWAL METHOD DROPDOWN */}
+                  {/* WITHDRAWAL METHOD */}
 
                   <FormControl fullWidth required>
                     <InputLabel id="withdrawal-method-label">
@@ -795,8 +943,7 @@ const Withdrawal: React.FC = () => {
                     ) : paymentMethods.length === 0 ? (
                       <Alert severity="warning">
                         No active withdrawal methods are
-                        currently available. Please contact
-                        support or try again later.
+                        currently available.
                       </Alert>
                     ) : (
                       <Select
@@ -805,9 +952,7 @@ const Withdrawal: React.FC = () => {
                         label="Withdrawal Method"
                         onChange={(e) => {
                           setMethod(e.target.value);
-                          setPayoutDetails(
-                            emptyPayoutDetails
-                          );
+                          setPayoutDetails(emptyPayoutDetails);
                           setError('');
                           setSuccess('');
                           setTransactionReference('');
@@ -825,9 +970,11 @@ const Withdrawal: React.FC = () => {
                     )}
                   </FormControl>
 
-                  {/* CUSTOMER'S OWN RECEIVING DETAILS */}
+                  {/* RECEIVING DETAILS */}
 
                   {renderPayoutFields()}
+
+                  {/* IDENTITY */}
 
                   <TextField
                     fullWidth
@@ -842,6 +989,8 @@ const Withdrawal: React.FC = () => {
                     required
                   />
 
+                  {/* AUTHORIZATION */}
+
                   <TextField
                     fullWidth
                     label="Withdrawal Authorization Code"
@@ -854,6 +1003,8 @@ const Withdrawal: React.FC = () => {
                     autoComplete="off"
                     required
                   />
+
+                  {/* SUBMIT */}
 
                   <Button
                     type="submit"
@@ -907,6 +1058,7 @@ const Withdrawal: React.FC = () => {
                   >
                     Cancel
                   </Button>
+
                 </Stack>
               </Box>
             </CardContent>
