@@ -45,14 +45,15 @@ const transactions: Transaction[] = [
   { id: 30, name: "Daniel Smith", country: "New Zealand", flag: "🇳🇿", type: "WITHDRAWAL", amount: 16500 },
 ];
 
-const positions = [
-  { top: "100px", left: "16px" },
-  { top: "100px", right: "16px" },
-  { top: "38%", left: "16px" },
-  { top: "38%", right: "16px" },
+
+const positions: React.CSSProperties[] = [
+  { top: "110px", left: "16px" },
+  { top: "110px", right: "16px" },
+  { top: "40%", left: "16px" },
+  { top: "40%", right: "16px" },
   { bottom: "24px", left: "16px" },
   { bottom: "24px", right: "16px" },
-  { top: "65%", left: "50%", centered: true },
+  { top: "68%", left: "50%", transform: "translateX(-50%)" },
 ];
 
 const TransactionNotifications: React.FC = () => {
@@ -80,29 +81,21 @@ const TransactionNotifications: React.FC = () => {
 
   const transaction = transactions[currentIndex];
   const isDeposit = transaction.type === "DEPOSIT";
+
   const position = positions[currentIndex % positions.length];
 
   const notification = (
     <Box
-      sx={{
+      key={currentIndex}
+      style={{
         position: "fixed",
-        top: position.top,
-        bottom: position.bottom,
-        left: position.left,
-        right: position.right,
+        ...position,
         zIndex: 2147483000,
-        width: { xs: 175, sm: 205 },
+        width: window.innerWidth < 600 ? "175px" : "205px",
         maxWidth: "calc(100vw - 32px)",
         pointerEvents: "none",
         opacity: visible ? 1 : 0,
-        transform: position.centered
-          ? visible
-            ? "translate(-50%, 0)"
-            : "translate(-50%, 12px)"
-          : visible
-            ? "translateY(0)"
-            : "translateY(12px)",
-        transition: "opacity 0.4s ease, transform 0.4s ease",
+        transition: "opacity 0.4s ease",
       }}
     >
       <Box
@@ -110,7 +103,9 @@ const TransactionNotifications: React.FC = () => {
           p: 1.2,
           borderRadius: 2,
           background: "rgba(255,255,255,0.98)",
-          border: `1px solid ${isDeposit ? "#16A36A" : "#3285D5"}`,
+          border: `1px solid ${
+            isDeposit ? "#16A36A" : "#3285D5"
+          }`,
           boxShadow: "0 6px 24px rgba(0,0,0,0.18)",
         }}
       >
