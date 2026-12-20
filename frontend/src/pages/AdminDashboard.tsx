@@ -1255,6 +1255,107 @@ const rejectKyc = async () => {
         setGlobalSignalLoading(false);
       }
     }, []);
+const handleSelectSignalUser = async (userIdValue: string) => {
+    setSelectedSignalUserId(userIdValue);
+    setError('');
+
+    if (!userIdValue) {
+      setSelectedUserSignalStrength(null);
+      setSelectedUserSignalInput('');
+      setSelectedUserSignalPlanId(null);
+      setSelectedUserSignalNote('');
+      setSelectedUserSignalHasCustom(false);
+      return;
+    }
+
+    setSelectedUserSignalLoading(true);
+
+    try {
+      const response = await api.get(
+        `/admin/users/${userIdValue}/signal`
+      );
+
+      const signal = response.data?.signal || null;
+
+      if (signal && signal.enabled !== false) {
+        const current = Math.round(Number(signal.strength ?? globalSignalStrength));
+        setSelectedUserSignalStrength(current);
+        setSelectedUserSignalInput(String(current));
+        setSelectedUserSignalPlanId(signal.plan?.id ?? null);
+        setSelectedUserSignalNote(signal.note || '');
+        setSelectedUserSignalHasCustom(true);
+      } else {
+        setSelectedUserSignalStrength(globalSignalStrength);
+        setSelectedUserSignalInput(String(globalSignalStrength));
+        setSelectedUserSignalPlanId(null);
+        setSelectedUserSignalNote('');
+        setSelectedUserSignalHasCustom(false);
+      }
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSelectedUserSignalLoading(false);
+    }
+  };
+
+  const adjustSelectedUserSignal = (delta: number) => {
+    const base = Number(
+      selectedUserSignalInput !== ''
+        ? selectedUserSignalInput
+        : selectedUserSignalStrength ?? globalSignalStrength
+    );
+    const safeBase = Number.isFinite(base) ? base : globalSignalStrength;
+    const nextValue = Math.max(0, Math.min(100, Math.round(safeBase + delta)));
+    setSelectedUserSignalInput(String(nextValue));
+  };
+
+  const saveSelectedUserSignal = async () => {
+    if (!selectedSignalUserId) {
+      setError('Please select a user first.');
+      return;
+    }
+
+    const strength = Number(selectedUserSignalInput);
+
+    if (
+      selectedUserSignalInput.trim() === '' ||
+      !Number.isInteger(strength) ||
+      strength < 0 ||
+      strength > 100
+    ) {
+      setError('User signal strength must be a whole number between 0 and 100.');
+      return;
+    }
+
+    setSelectedUserSignalSaving(true);
+    setError('');
+
+    try {
+      const response = await api.patch(
+        `/admin/users/${selectedSignalUserId}/signal`,
+        {
+          signalPlanId: selectedUserSignalPlanId,
+          strength,
+          enabled: true,
+          status: 'ACTIVE',
+          note: selectedUserSignalNote || null,
+        }
+      );
+
+      setSelectedUserSignalStrength(strength);
+      setSelectedUserSignalInput(String(strength));
+      setSelectedUserSignalHasCustom(true);
+
+      setSuccess(
+        response.data?.message ||
+          `User signal strength updated to ${strength}%.`
+      );
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSelectedUserSignalSaving(false);
+    }
+  };
     // ==========================================================
   // SAVE GLOBAL SIGNAL STRENGTH
   // ==========================================================
