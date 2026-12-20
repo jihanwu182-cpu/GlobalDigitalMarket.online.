@@ -313,7 +313,6 @@ const App: React.FC = () => {
         <HashRouter>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-
               {/* PUBLIC USER ROUTES */}
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
@@ -454,7 +453,6 @@ const App: React.FC = () => {
 
               {/* UNKNOWN ROUTES */}
               <Route path="*" element={<Navigate to="/" replace />} />
-
             </Routes>
           </Suspense>
         </HashRouter>
