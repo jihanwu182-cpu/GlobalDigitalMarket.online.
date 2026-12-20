@@ -619,6 +619,29 @@ const [rejectKycDialogOpen, setRejectKycDialogOpen] =
 
   const [globalSignalUpdatedAt, setGlobalSignalUpdatedAt] =
     useState('');
+const [selectedSignalUserId, setSelectedSignalUserId] =
+    useState('');
+
+  const [selectedUserSignalStrength, setSelectedUserSignalStrength] =
+    useState<number | null>(null);
+
+  const [selectedUserSignalInput, setSelectedUserSignalInput] =
+    useState('');
+
+  const [selectedUserSignalPlanId, setSelectedUserSignalPlanId] =
+    useState<number | null>(null);
+
+  const [selectedUserSignalNote, setSelectedUserSignalNote] =
+    useState('');
+
+  const [selectedUserSignalHasCustom, setSelectedUserSignalHasCustom] =
+    useState(false);
+
+  const [selectedUserSignalLoading, setSelectedUserSignalLoading] =
+    useState(false);
+
+  const [selectedUserSignalSaving, setSelectedUserSignalSaving] =
+    useState(false);
   // ==========================================================
   // SEARCH
   // ==========================================================
@@ -4972,6 +4995,34 @@ const rejectKyc = async () => {
           ? '#ED9B00'
           : '#07864B';
 
+    const previewUserSignal = Math.max(
+      0,
+      Math.min(
+        100,
+        Math.round(
+          Number(
+            selectedUserSignalInput !== ''
+              ? selectedUserSignalInput
+              : selectedUserSignalStrength ?? globalSignalStrength
+          ) || 0
+        )
+      )
+    );
+
+    const userSignalStatus =
+      previewUserSignal < 30
+        ? 'Weak'
+        : previewUserSignal < 70
+          ? 'Medium'
+          : 'Strong';
+
+    const userSignalColor =
+      previewUserSignal < 30
+        ? '#D32F2F'
+        : previewUserSignal < 70
+          ? '#ED9B00'
+          : '#07864B';
+
     return (
       <Stack spacing={3}>
         <Box>
@@ -4980,17 +5031,177 @@ const rejectKyc = async () => {
           </Typography>
 
           <Typography color="text.secondary">
-            Manage the shared signal percentage displayed
-            across all customer dashboards.
+            Select a specific user to increase their signal strength, or update the
+            default global percentage for all other users.
           </Typography>
         </Box>
 
+        {/* SPECIFIC USER SIGNAL STRENGTH */}
+        <Card sx={{ borderRadius: 3 }}>
+          <CardContent>
+            <Stack spacing={2.5}>
+              <Typography variant="h6" fontWeight={800}>
+                Increase Signal Strength for a Selected User
+              </Typography>
+
+              <FormControl fullWidth>
+                <InputLabel>Select User</InputLabel>
+                <Select
+                  label="Select User"
+                  value={selectedSignalUserId}
+                  onChange={(event) =>
+                    handleSelectSignalUser(String(event.target.value))
+                  }
+                >
+                  <MenuItem value="">
+                    <em>Choose a user...</em>
+                  </MenuItem>
+
+                  {users.map((user) => (
+                    <MenuItem key={user.id} value={String(user.id)}>
+                      {[user.firstName, user.lastName]
+                        .filter(Boolean)
+                        .join(' ') ||
+                        user.username ||
+                        `User #${user.id}`}{' '}
+                      — {user.email}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              {selectedUserSignalLoading && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <CircularProgress size={20} />
+                  <Typography color="text.secondary">
+                    Loading user signal strength...
+                  </Typography>
+                </Box>
+              )}
+
+              {selectedSignalUserId && !selectedUserSignalLoading && (
+                <>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    flexWrap="wrap"
+                    gap={1}
+                  >
+                    <Box>
+                      <Typography color="text.secondary" variant="body2">
+                        User Signal Preview{' '}
+                        {selectedUserSignalHasCustom
+                          ? '(Custom User Signal)'
+                          : '(Currently Using Global Default)'}
+                      </Typography>
+
+                      <Typography
+                        variant="h3"
+                        fontWeight={900}
+                        sx={{ color: userSignalColor }}
+                      >
+                        {previewUserSignal}%
+                      </Typography>
+                    </Box>
+
+                    <Chip
+                      label={userSignalStatus}
+                      sx={{
+                        color: userSignalColor,
+                        backgroundColor: `${userSignalColor}18`,
+                        fontWeight: 800,
+                      }}
+                    />
+                  </Stack>
+
+                  <Box
+                    sx={{
+                      width: '100%',
+                      height: 12,
+                      borderRadius: 10,
+                      backgroundColor: '#E5E7EB',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: `${previewUserSignal}%`,
+                        height: '100%',
+                        borderRadius: 10,
+                        backgroundColor: userSignalColor,
+                        transition: 'width 0.3s ease',
+                      }}
+                    />
+                  </Box>
+
+                  <Stack direction="row" flexWrap="wrap" gap={1}>
+                    {[5, 10, 20, 30].map((step) => (
+                      <Button
+                        key={step}
+                        size="small"
+                        variant="outlined"
+                        color="success"
+                        onClick={() => adjustSelectedUserSignal(step)}
+                      >
+                        +{step}%
+                      </Button>
+                    ))}
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="warning"
+                      onClick={() => adjustSelectedUserSignal(-10)}
+                    >
+                      -10%
+                    </Button>
+                  </Stack>
+
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="User Signal Strength (%)"
+                    value={selectedUserSignalInput}
+                    onChange={(event) =>
+                      setSelectedUserSignalInput(event.target.value)
+                    }
+                    inputProps={{
+                      min: 0,
+                      max: 100,
+                      step: 1,
+                    }}
+                    helperText="Enter a whole number between 0 and 100 (or use the + buttons above)."
+                  />
+
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    onClick={saveSelectedUserSignal}
+                    disabled={selectedUserSignalSaving}
+                    sx={{
+                      backgroundColor: '#07864B',
+                      '&:hover': {
+                        backgroundColor: '#056B3D',
+                      },
+                    }}
+                  >
+                    {selectedUserSignalSaving
+                      ? 'Saving User Signal...'
+                      : 'Save User Signal Strength'}
+                  </Button>
+                </>
+              )}
+            </Stack>
+          </CardContent>
+        </Card>
+
+        {/* GLOBAL DEFAULT SIGNAL STRENGTH (ALL OTHER USERS) */}
         <Card sx={{ borderRadius: 3 }}>
           <CardContent>
             <Stack spacing={3}>
               <Box>
                 <Typography color="text.secondary">
-                  Current Global Signal Strength
+                  Current Global Default (For Users Without a Custom Signal)
                 </Typography>
 
                 <Typography
@@ -5036,7 +5247,7 @@ const rejectKyc = async () => {
               <TextField
                 fullWidth
                 type="number"
-                label="Set Global Signal Strength (%)"
+                label="Set Global Default Signal Strength (%)"
                 value={globalSignalInput}
                 onChange={(event) =>
                   setGlobalSignalInput(event.target.value)
@@ -5066,7 +5277,7 @@ const rejectKyc = async () => {
               >
                 {globalSignalSaving
                   ? 'Saving...'
-                  : 'Save Global Signal Strength'}
+                  : 'Save Global Default Signal Strength'}
               </Button>
 
               {globalSignalLoading && (
@@ -5108,22 +5319,10 @@ const rejectKyc = async () => {
               Strong: 70% – 100%
             </Typography>
           </Stack>
-
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mt: 2 }}
-          >
-            This setting updates the same global signal
-            percentage for all customers. Signal Plans
-            and individual User Signal settings remain
-            separate.
-          </Typography>
         </Paper>
       </Stack>
     );
   };
-
   // ==========================================================
   // PAYMENT METHODS
   // ==========================================================
