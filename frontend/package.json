@@ -52,7 +52,10 @@
     "production": [
       ">0.2%",
       "not dead",
-      "not op_mini all"
+      "not op_mini all",
+      "chrome >= 70",
+      "and_chr >= 70",
+      "ios_saf >= 12"
     ],
     "development": [
       "last 1 chrome version",
