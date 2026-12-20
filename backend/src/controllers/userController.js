@@ -1,13 +1,93 @@
-
 const pool = require('../config/database');
 const logger = require('../utils/logger');
 
 // ============================================================
-// GLOBAL SIGNAL STRENGTH
+// HELPER: READ USER ID FROM REQUEST OR BEARER TOKEN
+// ============================================================
+
+const getAuthenticatedUserId = (req) => {
+  if (req.user && req.user.id) {
+    const id = Number(req.user.id);
+    return Number.isInteger(id) && id > 0 ? id : null;
+  }
+
+  try {
+    const authHeader = req.headers?.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return null;
+    }
+
+    const token = authHeader.slice(7).trim();
+    if (!token || !process.env.JWT_SECRET) {
+      return null;
+    }
+
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const id = Number(decoded?.id || decoded?.userId || decoded?.user_id);
+
+    return Number.isInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+};
+
+// ============================================================
+// GLOBAL SIGNAL STRENGTH (USER-SPECIFIC OVERRIDE + GLOBAL FALLBACK)
 // ============================================================
 
 const getGlobalSignalStrength = async (req, res, next) => {
   try {
+    const userId = getAuthenticatedUserId(req);
+
+    // 1. Check if this specific user has a custom active signal strength
+    if (userId) {
+      try {
+        const userSignalResult = await pool.query(
+          `
+          SELECT
+            strength,
+            status,
+            updated_at
+          FROM user_signals
+          WHERE user_id = $1
+            AND UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
+          LIMIT 1
+          `,
+          [userId]
+        );
+
+        if (userSignalResult.rows.length > 0) {
+          const strength = Math.min(
+            100,
+            Math.max(0, Math.round(Number(userSignalResult.rows[0].strength)))
+          );
+
+          const status =
+            strength < 30
+              ? 'Weak'
+              : strength < 70
+                ? 'Medium'
+                : 'Strong';
+
+          return res.status(200).json({
+            configured: true,
+            strength,
+            status,
+            source: 'user',
+            updatedAt: userSignalResult.rows[0].updated_at,
+          });
+        }
+      } catch (userSignalError) {
+        // Ignore if user_signals table has not been initialized yet
+        logger.warn(
+          'User signal lookup skipped:',
+          userSignalError.message
+        );
+      }
+    }
+
+    // 2. Fall back to the shared global signal strength
     const result = await pool.query(
       `
       SELECT
@@ -25,8 +105,9 @@ const getGlobalSignalStrength = async (req, res, next) => {
       });
     }
 
-    const strength = Number(
-      result.rows[0].strength
+    const strength = Math.min(
+      100,
+      Math.max(0, Math.round(Number(result.rows[0].strength)))
     );
 
     const status =
@@ -40,6 +121,7 @@ const getGlobalSignalStrength = async (req, res, next) => {
       configured: true,
       strength,
       status,
+      source: 'global',
       updatedAt: result.rows[0].updated_at,
     });
   } catch (error) {
