@@ -1,5 +1,4 @@
-
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import {
   AppBar,
   Box,
@@ -7,6 +6,7 @@ import {
   Card,
   CardContent,
   Chip,
+  CircularProgress,
   Container,
   Divider,
   Drawer,
@@ -39,8 +39,12 @@ import {
   X as XIcon,
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
-import TransactionNotifications from "./TransactionNotifications";
-import TradingChart from "../components/TradingChart";
+
+// Lazy-load heavy widgets so the homepage opens faster on Android
+const TransactionNotifications = lazy(
+  () => import("./TransactionNotifications")
+);
+const TradingChart = lazy(() => import("../components/TradingChart"));
 
 /* --------------------------------------------------
    TYPES
@@ -141,6 +145,24 @@ const MARKET_INSTRUMENTS = [
     category: "Stocks",
   },
 ];
+
+/* --------------------------------------------------
+   HELPERS
+-------------------------------------------------- */
+
+const fetchWithTimeout = async (
+  url: string,
+  timeoutMs = 8000
+): Promise<Response> => {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+};
 
 /* --------------------------------------------------
    REUSABLE COMPONENTS
@@ -251,11 +273,7 @@ const MarketTicker = ({ markets }: { markets: MarketItem[] }) => (
   >
     <Container maxWidth="xl">
       {markets.length === 0 ? (
-        <Typography
-          textAlign="center"
-          color="#AFC0CF"
-          fontSize={13}
-        >
+        <Typography textAlign="center" color="#AFC0CF" fontSize={13}>
           Market quotes are currently unavailable.
         </Typography>
       ) : (
@@ -407,9 +425,7 @@ const Benefit = ({ icon, title, description }: BenefitProps) => (
     </Box>
 
     <Box>
-      <Typography
-        sx={{ color: COLORS.primary, fontWeight: 800, mb: 0.8 }}
-      >
+      <Typography sx={{ color: COLORS.primary, fontWeight: 800, mb: 0.8 }}>
         {title}
       </Typography>
 
@@ -420,11 +436,7 @@ const Benefit = ({ icon, title, description }: BenefitProps) => (
   </Stack>
 );
 
-const CompanyCard = ({
-  title,
-  description,
-  icon,
-}: CompanyCardProps) => (
+const CompanyCard = ({ title, description, icon }: CompanyCardProps) => (
   <Card
     elevation={0}
     sx={{
@@ -462,17 +474,10 @@ const TestimonialCard = ({
   >
     <CardContent sx={{ p: 3.5 }}>
       <Typography color="#F4AD36" fontSize={19} mb={2}>
-        {"★".repeat(
-          Math.min(5, Math.max(0, testimonial.rating || 5))
-        )}
+        {"★".repeat(Math.min(5, Math.max(0, testimonial.rating || 5)))}
       </Typography>
 
-      <Typography
-        color={COLORS.text}
-        fontSize={14}
-        lineHeight={1.8}
-        mb={3}
-      >
+      <Typography color={COLORS.text} fontSize={14} lineHeight={1.8} mb={3}>
         “{testimonial.message}”
       </Typography>
 
@@ -504,9 +509,7 @@ const Home: React.FC = () => {
   const [marketLoading, setMarketLoading] = useState(true);
   const [marketLive, setMarketLive] = useState(false);
 
-  const [testimonials, setTestimonials] = useState<
-    PublicTestimonial[]
-  >([]);
+  const [testimonials, setTestimonials] = useState<PublicTestimonial[]>([]);
 
   /* -----------------------------------------------
      LOAD TWELVE DATA MARKET QUOTES
@@ -519,9 +522,11 @@ const Home: React.FC = () => {
       try {
         const results = await Promise.allSettled(
           MARKET_INSTRUMENTS.map(async (instrument) => {
-            const response = await fetch(
-              `${API_BASE_URL}/market/quotes/${encodeURIComponent(instrument.symbol)}`
-  
+            const response = await fetchWithTimeout(
+              `${API_BASE_URL}/market/quotes/${encodeURIComponent(
+                instrument.symbol
+              )}`,
+              8000
             );
 
             if (!response.ok) {
@@ -533,9 +538,7 @@ const Home: React.FC = () => {
             const result = await response.json();
 
             const price = Number(result.price);
-            const change = Number(
-              result.changePercent ?? result.change ?? 0
-            );
+            const change = Number(result.changePercent ?? result.change ?? 0);
 
             if (!Number.isFinite(price)) {
               throw new Error(
@@ -555,9 +558,7 @@ const Home: React.FC = () => {
 
         const successfulMarkets = results
           .filter(
-            (
-              result
-            ): result is PromiseFulfilledResult<MarketItem> =>
+            (result): result is PromiseFulfilledResult<MarketItem> =>
               result.status === "fulfilled"
           )
           .map((result) => result.value);
@@ -609,8 +610,9 @@ const Home: React.FC = () => {
 
     const loadTestimonials = async () => {
       try {
-        const response = await fetch(
-          `${API_BASE_URL}/testimonials`
+        const response = await fetchWithTimeout(
+          `${API_BASE_URL}/testimonials`,
+          8000
         );
 
         if (!response.ok) {
@@ -626,8 +628,7 @@ const Home: React.FC = () => {
         if (!Array.isArray(data)) return;
 
         const published = data.filter(
-          (item: PublicTestimonial) =>
-            item.published === true
+          (item: PublicTestimonial) => item.published === true
         );
 
         if (active) {
@@ -842,6 +843,7 @@ const Home: React.FC = () => {
       <Box
         id="home"
         sx={{
+          /* Tip: Compress and convert /global-market-hero.png.PNG to .webp (<200KB) for faster Android load */
           background: `linear-gradient(115deg, rgba(7,27,44,.98), rgba(16,42,67,.91)), url("/global-market-hero.png.PNG")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
@@ -854,7 +856,9 @@ const Home: React.FC = () => {
           <Grid container spacing={5} alignItems="center">
             <Grid item xs={12} md={7}>
               <Chip
-                icon={<CheckCircle sx={{ color: COLORS.accent + " !important" }} />}
+                icon={
+                  <CheckCircle sx={{ color: COLORS.accent + " !important" }} />
+                }
                 label="Your gateway to global markets"
                 sx={{
                   color: COLORS.white,
@@ -876,7 +880,8 @@ const Home: React.FC = () => {
               >
                 Explore the Markets.
                 <Box component="span" sx={{ color: COLORS.accent }}>
-                  {" "}Discover Opportunities.
+                  {" "}
+                  Discover Opportunities.
                 </Box>
               </Typography>
 
@@ -889,23 +894,20 @@ const Home: React.FC = () => {
                   mb: 4,
                 }}
               >
-                Trade Global Currency Markets With Tight Spreads and Fast Execution
-                Access major, minor, and exotic FX pairs on institutional-grade liquidity with transparent pricing, multi-currency funding, and dedicated support.
-               Open Live Account | Try Free Demo
-                Competitive Pricing
-              Trade with tight spreads starting from [X.X] pips and clear commission structures—no hidden markups.
-              Execution & Liquidity
-              Built for speed and reliability with low-latency order routing and deep liquidity across peak market hours.
-              Account Flexibility
-               Choose account tiers tailored to your strategy, capital size, and preferred leverage—from beginner-friendly setups to high-volume accounts.
-               Seamless Funding & Security
-               Deposit and withdraw in multiple currencies via bank transfer, cards, and supported e-wallets, protected by encryption and segregated client accounts.
+                Trade Global Currency Markets With Tight Spreads and Fast
+                Execution. Access major, minor, and exotic FX pairs on
+                institutional-grade liquidity with transparent pricing,
+                multi-currency funding, and dedicated support. Competitive
+                Pricing: Trade with tight spreads and clear commission
+                structures—no hidden markups. Execution & Liquidity: Built for
+                speed and reliability with low-latency order routing and deep
+                liquidity across peak market hours. Seamless Funding &
+                Security: Deposit and withdraw in multiple currencies via bank
+                transfer, cards, and supported e-wallets, protected by
+                encryption and segregated client accounts.
               </Typography>
 
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                spacing={2}
-              >
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                 <Button
                   variant="contained"
                   size="large"
@@ -985,11 +987,10 @@ const Home: React.FC = () => {
             <Grid item xs={12} md={5}>
               <Box
                 sx={{
-                  background: "rgba(255,255,255,0.07)",
+                  background: "rgba(7, 27, 44, 0.85)",
                   border: "1px solid rgba(255,255,255,0.15)",
                   borderRadius: 4,
                   p: { xs: 2.5, md: 4 },
-                  backdropFilter: "blur(10px)",
                 }}
               >
                 <Stack
@@ -1026,11 +1027,7 @@ const Home: React.FC = () => {
                 )}
 
                 {!marketLoading && markets.length === 0 && (
-                  <Typography
-                    color="#C5D2DF"
-                    fontSize={13}
-                    sx={{ py: 2 }}
-                  >
+                  <Typography color="#C5D2DF" fontSize={13} sx={{ py: 2 }}>
                     Market quotes are temporarily unavailable. Please try again
                     later.
                   </Typography>
@@ -1068,11 +1065,7 @@ const Home: React.FC = () => {
                         <Typography
                           fontSize={12}
                           fontWeight={700}
-                          color={
-                            market.change >= 0
-                              ? "#42D6A4"
-                              : "#FF8585"
-                          }
+                          color={market.change >= 0 ? "#42D6A4" : "#FF8585"}
                         >
                           {market.change >= 0 ? "+" : ""}
                           {market.change.toFixed(2)}%
@@ -1129,11 +1122,7 @@ const Home: React.FC = () => {
           )}
 
           {!marketLoading && markets.length === 0 && (
-            <Typography
-              textAlign="center"
-              color={COLORS.muted}
-              sx={{ py: 4 }}
-            >
+            <Typography textAlign="center" color={COLORS.muted} sx={{ py: 4 }}>
               Market data is currently unavailable. Please check again shortly.
             </Typography>
           )}
@@ -1199,33 +1188,16 @@ const Home: React.FC = () => {
                 Make Better Decisions.
               </Typography>
 
-              <Typography
-                color={COLORS.muted}
-                lineHeight={1.9}
-                mb={3}
-              >
-                
-Connect with the right Broker.
-
-Whether you are experienced or a beginner, 
-connecting with the right broker is everything. 
-Global Digital Market in the UK is a leading trade 
-and investment company with years of industry experience. Read More
-
- High Frequency Trading
- Guaranteed ROIs
- Fast and Secure
- Instant Withdrawals
- Multiple Funding Options
- Learn from customer feedback
-Our services include: Forex Trading, 
-Cryptocurrency Investments, Stock & Commodity investments, 
-Real Estate Investment & Development, 
-Market Research and Analysis; 
-assisting both individuals & 
-companies invest in the commercial market; 
-training clients in understanding investment 
-strategies.
+              <Typography color={COLORS.muted} lineHeight={1.9} mb={3}>
+                Connect with the right Broker. Whether you are experienced or a
+                beginner, connecting with the right broker is everything. Global
+                Digital Market in the UK is a leading trade and investment
+                company with years of industry experience. Our services include:
+                Forex Trading, Cryptocurrency Investments, Stock & Commodity
+                investments, Real Estate Investment & Development, Market Research
+                and Analysis; assisting both individuals & companies invest in
+                the commercial market; training clients in understanding
+                investment strategies.
               </Typography>
 
               <Stack spacing={2}>
@@ -1240,9 +1212,7 @@ strategies.
                     alignItems="center"
                     key={item}
                   >
-                    <CheckCircle
-                      sx={{ color: COLORS.accent, fontSize: 19 }}
-                    />
+                    <CheckCircle sx={{ color: COLORS.accent, fontSize: 19 }} />
                     <Typography color={COLORS.text} fontSize={14}>
                       {item}
                     </Typography>
@@ -1268,7 +1238,25 @@ strategies.
             </Grid>
 
             <Grid item xs={12} md={7}>
-              <TradingChart />
+              <Suspense
+                fallback={
+                  <Box
+                    sx={{
+                      height: 360,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      bgcolor: COLORS.white,
+                      borderRadius: 3,
+                      border: `1px solid ${COLORS.border}`,
+                    }}
+                  >
+                    <CircularProgress />
+                  </Box>
+                }
+              >
+                <TradingChart />
+              </Suspense>
             </Grid>
           </Grid>
         </Container>
@@ -1281,9 +1269,7 @@ strategies.
           <Grid container alignItems="center" spacing={3}>
             <Grid item xs={12} md={8}>
               <Stack direction="row" spacing={2} alignItems="center">
-                <SupportAgent
-                  sx={{ color: COLORS.accent, fontSize: 43 }}
-                />
+                <SupportAgent sx={{ color: COLORS.accent, fontSize: 43 }} />
                 <Box>
                   <Typography
                     fontWeight={800}
@@ -1385,14 +1371,10 @@ strategies.
                   Your Digital Market Journey Starts Here
                 </Typography>
 
-                <Typography
-                  color="#D2DFE9"
-                  lineHeight={1.9}
-                  mb={4}
-                >
+                <Typography color="#D2DFE9" lineHeight={1.9} mb={4}>
                   Create an account to explore the platform, review its
-                  available features and access the services offered by
-                  Global Digital Market.
+                  available features and access the services offered by Global
+                  Digital Market.
                 </Typography>
 
                 <Button
@@ -1497,8 +1479,8 @@ strategies.
           </Typography>
 
           <Typography color="#C5D2DF" lineHeight={1.8} mb={4}>
-            Discover the platform, explore available market information
-            and find the support you need.
+            Discover the platform, explore available market information and
+            find the support you need.
           </Typography>
 
           <Stack
@@ -1554,8 +1536,7 @@ strategies.
                 maxWidth={330}
               >
                 Global Digital Market provides a digital destination for
-                exploring market information and accessing platform
-                services.
+                exploring market information and accessing platform services.
               </Typography>
 
               <Stack direction="row" spacing={1} mt={3}>
@@ -1649,9 +1630,7 @@ strategies.
                 </Stack>
 
                 <Stack direction="row" spacing={1.5} alignItems="center">
-                  <SupportAgent
-                    sx={{ color: COLORS.accent, fontSize: 19 }}
-                  />
+                  <SupportAgent sx={{ color: COLORS.accent, fontSize: 19 }} />
                   <Typography color="#AFC0CF" fontSize={13}>
                     Customer Support
                   </Typography>
@@ -1682,16 +1661,11 @@ strategies.
             spacing={2}
           >
             <Typography color="#8299AD" fontSize={12}>
-              © {new Date().getFullYear()} Global Digital Market. All
-              rights reserved.
+              © {new Date().getFullYear()} Global Digital Market. All rights
+              reserved.
             </Typography>
 
-            <Stack
-              direction="row"
-              spacing={2}
-              flexWrap="wrap"
-              useFlexGap
-            >
+            <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
               <Typography
                 color="#8299AD"
                 fontSize={12}
@@ -1723,7 +1697,9 @@ strategies.
         </Container>
       </Box>
 
-      <TransactionNotifications />
+      <Suspense fallback={null}>
+        <TransactionNotifications />
+      </Suspense>
     </Box>
   );
 };
