@@ -843,7 +843,7 @@ const Home: React.FC = () => {
       <Box
         id="home"
         sx={{
-          /* Tip: Compress and convert /global-market-hero.png.PNG to .webp (<200KB) for faster Android load */
+          /* Tip: If you compress and convert public/global-market-hero.png.PNG to public/global-market-hero.webp, update the url below */
           background: `linear-gradient(115deg, rgba(7,27,44,.98), rgba(16,42,67,.91)), url("/global-market-hero.png.PNG")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
