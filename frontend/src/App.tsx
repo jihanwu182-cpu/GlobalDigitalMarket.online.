@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 
 import {
   HashRouter,
@@ -14,38 +13,60 @@ import {
 } from '@mui/material/styles';
 
 import CssBaseline from '@mui/material/CssBaseline';
+import CircularProgress from '@mui/material/CircularProgress';
+import Box from '@mui/material/Box';
 import Header from './components/Header';
 
-// ============================================================
-// USER PAGES
-// ============================================================
-
+// Keep Home eager so the landing page opens immediately
 import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Company from './pages/Company';
-import Dashboard from './pages/Dashboard';
-import Profile from './pages/Profile';
-import AccountStatement from './pages/AccountStatement';
-import Portfolio from './pages/Portfolio';
-import Trading from './pages/Trading';
-import Market from './pages/Market';
-import Wallet from './pages/Wallet';
-import Deposit from './pages/Deposit';
-import Withdrawal from './pages/Withdrawal';
-import ContactSupport from './pages/ContactSupport';
-import KYC from './pages/KYC';
-import Settings from './pages/Settings';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import VerifyEmail from './pages/VerifyEmail';
 
 // ============================================================
-// ADMIN PAGES
+// LAZY-LOADED USER PAGES (Downloaded only when visited)
 // ============================================================
 
-import AdminLogin from './pages/AdminLogin';
-import AdminDashboard from './pages/AdminDashboard';
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Company = lazy(() => import('./pages/Company'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Profile = lazy(() => import('./pages/Profile'));
+const AccountStatement = lazy(() => import('./pages/AccountStatement'));
+const Portfolio = lazy(() => import('./pages/Portfolio'));
+const Trading = lazy(() => import('./pages/Trading'));
+const Market = lazy(() => import('./pages/Market'));
+const Wallet = lazy(() => import('./pages/Wallet'));
+const Deposit = lazy(() => import('./pages/Deposit'));
+const Withdrawal = lazy(() => import('./pages/Withdrawal'));
+const ContactSupport = lazy(() => import('./pages/ContactSupport'));
+const KYC = lazy(() => import('./pages/KYC'));
+const Settings = lazy(() => import('./pages/Settings'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+
+// ============================================================
+// LAZY-LOADED ADMIN PAGES
+// ============================================================
+
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+
+// ============================================================
+// PAGE LOADING FALLBACK
+// ============================================================
+
+const PageLoader: React.FC = () => (
+  <Box
+    sx={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#f5f5f5',
+    }}
+  >
+    <CircularProgress />
+  </Box>
+);
 
 // ============================================================
 // PROTECTED USER ROUTE
@@ -211,9 +232,7 @@ class ErrorBoundary extends React.Component<
               }}
             >
               <strong>Error:</strong>
-
               <br />
-
               {this.state.errorMessage}
             </div>
 
@@ -292,355 +311,152 @@ const App: React.FC = () => {
         <CssBaseline />
 
         <HashRouter>
-          <Routes>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
 
-            {/* ==================================================
-                PUBLIC USER ROUTES
-            ================================================== */}
+              {/* PUBLIC USER ROUTES */}
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/company" element={<Company />} />
+              <Route path="/kyc" element={<KYC />} />
 
-            <Route
-              path="/"
-              element={<Home />}
-            />
+              {/* PROTECTED USER ROUTES */}
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/login"
-              element={<Login />}
-            />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/register"
-              element={<Register />}
-            />
+              <Route
+                path="/account-statement"
+                element={
+                  <ProtectedRoute>
+                    <AccountStatement />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/company"
-              element={<Company />}
-            />
+              <Route
+                path="/portfolio"
+                element={
+                  <ProtectedRoute>
+                    <Portfolio />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/kyc"
-              element={<KYC />}
-            />
+              <Route
+                path="/wallet"
+                element={
+                  <ProtectedRoute>
+                    <Wallet />
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* ==================================================
-                PROTECTED USER ROUTES
-            ================================================== */}
+              <Route
+                path="/deposit"
+                element={
+                  <ProtectedRoute>
+                    <Deposit />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/withdrawal"
+                element={
+                  <ProtectedRoute>
+                    <Withdrawal />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/trading"
+                element={
+                  <ProtectedRoute>
+                    <Trading />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/account-statement"
-              element={
-                <ProtectedRoute>
-                  <AccountStatement />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/market"
+                element={
+                  <ProtectedRoute>
+                    <Market />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/portfolio"
-              element={
-                <ProtectedRoute>
-                  <Portfolio />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/support"
+                element={
+                  <ProtectedRoute>
+                    <ContactSupport />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/wallet"
-              element={
-                <ProtectedRoute>
-                  <Wallet />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/security"
+                element={
+                  <ProtectedRoute>
+                    <Navigate to="/profile" replace />
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* ==================================================
-                DEPOSIT PAGE
-            ================================================== */}
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute>
+                    <Settings />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/deposit"
-              element={
-                <ProtectedRoute>
-                  <Deposit />
-                </ProtectedRoute>
-              }
-            />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
 
-            {/* ==================================================
-                WITHDRAWAL PAGE
-            ================================================== */}
+              {/* ADMIN LOGIN */}
+              <Route path="/admin/login" element={<AdminLogin />} />
 
-            <Route
-              path="/withdrawal"
-              element={
-                <ProtectedRoute>
-                  <Withdrawal />
-                </ProtectedRoute>
-              }
-            />
+              {/* ADMIN ROUTES */}
+              <Route path="/admin" element={<AdminSection tab={0} />} />
+              <Route path="/admin/users" element={<AdminSection tab={1} />} />
+              <Route path="/admin/accounts" element={<AdminSection tab={2} />} />
+              <Route path="/admin/transactions" element={<AdminSection tab={3} />} />
+              <Route path="/admin/deposits" element={<AdminSection tab={4} />} />
+              <Route path="/admin/withdrawals" element={<AdminSection tab={5} />} />
+              <Route path="/admin/kyc" element={<AdminSection tab={6} />} />
+              <Route path="/admin/investments" element={<AdminSection tab={7} />} />
+              <Route path="/admin/signals" element={<AdminSection tab={8} />} />
+              <Route path="/admin/settings/payment-methods" element={<AdminSection tab={9} />} />
+              <Route path="/admin/funding" element={<AdminSection tab={10} />} />
+              <Route path="/admin/settings" element={<AdminSection tab={11} />} />
+              <Route path="/admin/withdrawal-code" element={<AdminSection tab={12} />} />
 
-            <Route
-              path="/trading"
-              element={
-                <ProtectedRoute>
-                  <Trading />
-                </ProtectedRoute>
-              }
-            />
+              {/* UNKNOWN ROUTES */}
+              <Route path="*" element={<Navigate to="/" replace />} />
 
-            <Route
-              path="/market"
-              element={
-                <ProtectedRoute>
-                  <Market />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/support"
-              element={
-                <ProtectedRoute>
-                  <ContactSupport />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/security"
-              element={
-                <ProtectedRoute>
-                  <Navigate
-                    to="/profile"
-                    replace
-                  />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute>
-                  <Settings />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/forgot-password"
-              element={<ForgotPassword />}
-            />
-
-            <Route
-              path="/reset-password"
-              element={<ResetPassword />}
-            />
-
-            <Route
-              path="/verify-email"
-              element={<VerifyEmail />}
-            />
-
-            {/* ==================================================
-                ADMIN LOGIN
-            ================================================== */}
-
-            <Route
-              path="/admin/login"
-              element={<AdminLogin />}
-            />
-
-            {/* ==================================================
-                ADMIN DASHBOARD
-                tab 0
-            ================================================== */}
-
-            <Route
-              path="/admin"
-              element={
-                <AdminSection tab={0} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN USERS
-                tab 1
-            ================================================== */}
-
-            <Route
-              path="/admin/users"
-              element={
-                <AdminSection tab={1} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN ACCOUNTS
-                tab 2
-            ================================================== */}
-
-            <Route
-              path="/admin/accounts"
-              element={
-                <AdminSection tab={2} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN TRANSACTIONS
-                tab 3
-            ================================================== */}
-
-            <Route
-              path="/admin/transactions"
-              element={
-                <AdminSection tab={3} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN DEPOSITS
-                tab 4
-            ================================================== */}
-
-            <Route
-              path="/admin/deposits"
-              element={
-                <AdminSection tab={4} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN WITHDRAWALS
-                tab 5
-            ================================================== */}
-
-            <Route
-              path="/admin/withdrawals"
-              element={
-                <AdminSection tab={5} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN KYC
-                tab 6
-            ================================================== */}
-
-            <Route
-              path="/admin/kyc"
-              element={
-                <AdminSection tab={6} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN INVESTMENT PLANS
-                tab 7
-            ================================================== */}
-
-            <Route
-              path="/admin/investments"
-              element={
-                <AdminSection tab={7} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN SIGNAL PLANS
-                tab 8
-            ================================================== */}
-
-            <Route
-              path="/admin/signals"
-              element={
-                <AdminSection tab={8} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN PAYMENT METHODS
-                tab 9
-            ================================================== */}
-
-            <Route
-              path="/admin/settings/payment-methods"
-              element={
-                <AdminSection tab={9} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN USER ACCOUNT FUNDING
-                tab 10
-            ================================================== */}
-
-            <Route
-              path="/admin/funding"
-              element={
-                <AdminSection tab={10} />
-              }
-            />
-
-            {/* ==================================================
-                ADMIN SETTINGS
-                tab 11
-            ================================================== */}
-
-            <Route
-              path="/admin/settings"
-              element={
-                <AdminSection tab={11} />
-              }
-            />
-
-            {/* ==================================================
-                WITHDRAWAL GENERATING CODE
-                tab 12
-            ================================================== */}
-
-            <Route
-              path="/admin/withdrawal-code"
-              element={
-                <AdminSection tab={12} />
-              }
-            />
-
-            {/* ==================================================
-                UNKNOWN ROUTES
-            ================================================== */}
-
-            <Route
-              path="*"
-              element={
-                <Navigate
-                  to="/"
-                  replace
-                />
-              }
-            />
-
-          </Routes>
+            </Routes>
+          </Suspense>
         </HashRouter>
       </ThemeProvider>
     </ErrorBoundary>
